@@ -3,16 +3,11 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {
-  Box,
-  CheckCircle2,
+  Check,
   Clock,
-  Cpu,
   Eye,
-  Layers,
   MessageCircle,
-  MousePointerClick,
   RotateCcw,
-  Sparkles,
 } from 'lucide-react';
 import { buildWhatsappUrl, DENTAL_3D_SERVICES } from '@/data/fluxoData';
 import {
@@ -30,12 +25,11 @@ type LabMode = 'odontograma' | 'fresagem' | 'implante';
 interface ArchToothSpec {
   fdi: number;
   kind: ToothKind;
-  angle: number; // radians along arch (-PI/2 .. +PI/2)
+  angle: number;
   scale: [number, number, number];
 }
 
 const UPPER_ARCH_SPECS: ArchToothSpec[] = [
-  // Upper Right (18 -> 11)
   { fdi: 18, kind: 'molar', angle: -1.36, scale: [0.44, 0.38, 0.44] },
   { fdi: 17, kind: 'molar', angle: -1.17, scale: [0.47, 0.4, 0.46] },
   { fdi: 16, kind: 'molar', angle: -0.96, scale: [0.5, 0.42, 0.48] },
@@ -44,7 +38,6 @@ const UPPER_ARCH_SPECS: ArchToothSpec[] = [
   { fdi: 13, kind: 'canine', angle: -0.42, scale: [0.4, 0.54, 0.42] },
   { fdi: 12, kind: 'incisor', angle: -0.25, scale: [0.34, 0.5, 0.34] },
   { fdi: 11, kind: 'incisor', angle: -0.085, scale: [0.42, 0.56, 0.36] },
-  // Upper Left (21 -> 28)
   { fdi: 21, kind: 'incisor', angle: 0.085, scale: [0.42, 0.56, 0.36] },
   { fdi: 22, kind: 'incisor', angle: 0.25, scale: [0.34, 0.5, 0.34] },
   { fdi: 23, kind: 'canine', angle: 0.42, scale: [0.4, 0.54, 0.42] },
@@ -58,19 +51,19 @@ const UPPER_ARCH_SPECS: ArchToothSpec[] = [
 export function DentalLab3DExplorer() {
   const [labMode, setLabMode] = useState<LabMode>('odontograma');
 
-  // Mode 1: Interactive 3D FDI Odontogram state
+  // Mode 1: Interactive 3D FDI Odontogram
   const [selectedTeeth, setSelectedTeeth] = useState<number[]>([13, 12, 11, 21, 22, 23]);
   const [hoveredTooth, setHoveredTooth] = useState<number | null>(null);
   const [selectedServiceId, setSelectedServiceId] = useState<string>('lente');
-  const [shade, setShade] = useState<string>('BL1');
+  const [shade, setShade] = useState<string>('A1');
 
-  // Mode 2: 5-Axis Milling Disc state
+  // Mode 2: 5-Axis Milling Disc
   const [millingSpeed, setMillingSpeed] = useState<number>(1.2);
   const [showToolpath, setShowToolpath] = useState<boolean>(true);
   const [xrayDisc, setXrayDisc] = useState<boolean>(false);
 
-  // Mode 3: Implant Layers inspection state
-  const [layerExplode, setLayerExplode] = useState<number>(48);
+  // Mode 3: Implant Layers
+  const [layerExplode, setLayerExplode] = useState<number>(46);
   const [layers, setLayers] = useState({
     crown: true,
     wireframe: true,
@@ -111,10 +104,10 @@ export function DentalLab3DExplorer() {
     if (!container) return;
 
     const width = container.clientWidth || 720;
-    const height = container.clientHeight || 480;
+    const height = container.clientHeight || 500;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
+    const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: true,
@@ -123,7 +116,7 @@ export function DentalLab3DExplorer() {
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.16;
+    renderer.toneMappingExposure = 1.02;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
@@ -138,21 +131,23 @@ export function DentalLab3DExplorer() {
     controls.minDistance = 3.4;
     controls.maxDistance = 12;
 
-    // Studio Lighting
-    const keyLight = new THREE.DirectionalLight('#ffffff', 1.8);
+    // Studio Lightbox Lighting
+    const hemi = new THREE.HemisphereLight('#ffffff', '#c5d1d4', 0.85);
+    scene.add(hemi);
+
+    const keyLight = new THREE.DirectionalLight('#fffbf2', 1.6);
     keyLight.position.set(5, 8, 6);
     scene.add(keyLight);
 
-    const rimCyan = new THREE.DirectionalLight('#22d3ee', 1.45);
-    rimCyan.position.set(-6, 4, -5);
-    scene.add(rimCyan);
+    const rimTeal = new THREE.DirectionalLight('#8ac4c8', 1.05);
+    rimTeal.position.set(-6, 4, -5);
+    scene.add(rimTeal);
 
-    const fillWarm = new THREE.PointLight('#34d399', 0.95, 16);
-    fillWarm.position.set(3, -3, 4);
-    scene.add(fillWarm);
+    const warmFill = new THREE.DirectionalLight('#e4d2b4', 0.55);
+    warmFill.position.set(3, -3, 4);
+    scene.add(warmFill);
 
-    // Common base CAD polar grid
-    const polarGrid = new THREE.PolarGridHelper(3.4, 16, 6, 64, 0x164e63, 0x0f172a);
+    const polarGrid = new THREE.PolarGridHelper(3.3, 16, 5, 64, 0xcad3d6, 0xe3e6e4);
     polarGrid.position.y = -1.35;
     scene.add(polarGrid);
 
@@ -161,13 +156,13 @@ export function DentalLab3DExplorer() {
     let frameCallback: ((t: number) => void) | null = null;
 
     if (labMode === 'odontograma') {
-      camera.position.set(0, 6.1, 6.2);
+      camera.position.set(0, 5.5, 5.8);
       controls.target.set(0, -0.05, -0.25);
 
       const archGroup = new THREE.Group();
       scene.add(archGroup);
 
-      // Sculpted horseshoe gingival base along parabolic curve
+      // Realistic clinical gingival tissue arch
       const gumPoints: THREE.Vector3[] = [];
       for (let i = 0; i <= 36; i++) {
         const a = -1.46 + (i / 36) * 2.92;
@@ -179,25 +174,25 @@ export function DentalLab3DExplorer() {
       const gumGeo = new THREE.TubeGeometry(gumCurve, 64, 0.44, 18, false);
       gumGeo.scale(1, 0.72, 1);
       const gumMat = new THREE.MeshPhysicalMaterial({
-        color: '#b85c75',
-        roughness: 0.35,
-        metalness: 0.02,
-        clearcoat: 0.65,
-        clearcoatRoughness: 0.2,
+        color: '#d48695',
+        roughness: 0.34,
+        metalness: 0.01,
+        clearcoat: 0.55,
+        clearcoatRoughness: 0.24,
         transparent: true,
-        opacity: 0.82,
+        opacity: 0.9,
       });
       disposables.push(gumGeo, gumMat);
       archGroup.add(new THREE.Mesh(gumGeo, gumMat));
 
-      // Palatal translucent CAD mesh bridge
+      // Subtle translucent palatal base
       const palateRing = new THREE.Mesh(
         new THREE.RingGeometry(0.4, 2.05, 48, 1, 0, Math.PI),
         new THREE.MeshPhysicalMaterial({
-          color: '#0e7490',
-          roughness: 0.4,
+          color: '#dfa3ae',
+          roughness: 0.5,
           transparent: true,
-          opacity: 0.16,
+          opacity: 0.25,
           side: THREE.DoubleSide,
         })
       );
@@ -205,7 +200,6 @@ export function DentalLab3DExplorer() {
       palateRing.position.set(0, -0.52, -0.82);
       archGroup.add(palateRing);
 
-      // Shared geometries per tooth type
       const geoCache: Record<ToothKind, THREE.BufferGeometry> = {
         molar: createAnatomicalCrownGeometry('molar'),
         premolar: createAnatomicalCrownGeometry('premolar'),
@@ -222,7 +216,7 @@ export function DentalLab3DExplorer() {
         mat: THREE.MeshPhysicalMaterial;
       }> = [];
 
-      const haloGeo = new THREE.RingGeometry(0.42, 0.5, 28);
+      const haloGeo = new THREE.RingGeometry(0.42, 0.49, 28);
       disposables.push(haloGeo);
 
       for (const spec of UPPER_ARCH_SPECS) {
@@ -231,10 +225,10 @@ export function DentalLab3DExplorer() {
 
         const mat = new THREE.MeshPhysicalMaterial({
           color: VITA_SHADE_COLORS[shadeRef.current]?.hex || '#F4EFE4',
-          roughness: 0.16,
-          metalness: 0.04,
-          clearcoat: 0.9,
-          clearcoatRoughness: 0.12,
+          roughness: 0.2,
+          metalness: 0.02,
+          clearcoat: 0.85,
+          clearcoatRoughness: 0.14,
         });
         disposables.push(mat);
 
@@ -245,7 +239,7 @@ export function DentalLab3DExplorer() {
         mesh.userData.fdi = spec.fdi;
 
         const haloMat = new THREE.MeshBasicMaterial({
-          color: '#22d3ee',
+          color: '#0D5C63',
           side: THREE.DoubleSide,
           transparent: true,
           opacity: 0,
@@ -253,13 +247,12 @@ export function DentalLab3DExplorer() {
         disposables.push(haloMat);
         const halo = new THREE.Mesh(haloGeo, haloMat);
         halo.rotation.x = -Math.PI / 2;
-        halo.position.set(x, -0.18, z);
+        halo.position.set(x, -0.17, z);
 
         archGroup.add(mesh, halo);
         toothMeshes.push({ fdi: spec.fdi, mesh, halo, baseY: 0.08, mat });
       }
 
-      // Raycaster for direct 3D tooth clicking & hovering!
       const raycaster = new THREE.Raycaster();
       const pointer = new THREE.Vector2();
       let downPos = { x: 0, y: 0 };
@@ -274,10 +267,7 @@ export function DentalLab3DExplorer() {
           toothMeshes.map((t) => t.mesh),
           false
         );
-        if (hits.length > 0) {
-          return Number(hits[0].object.userData.fdi) || null;
-        }
-        return null;
+        return hits.length > 0 ? Number(hits[0].object.userData.fdi) || null : null;
       };
 
       const onPointerMove = (e: PointerEvent) => {
@@ -292,8 +282,7 @@ export function DentalLab3DExplorer() {
       };
 
       const onPointerUp = (e: PointerEvent) => {
-        const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
-        if (dist < 7) {
+        if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) < 7) {
           const fdi = pickTooth(e.clientX, e.clientY);
           if (fdi) toggleTooth(fdi);
         }
@@ -310,13 +299,14 @@ export function DentalLab3DExplorer() {
       };
 
       cameraPresetRef.current = () => {
-        camera.position.set(0, 6.1, 6.2);
+        camera.position.set(0, 5.5, 5.8);
         controls.target.set(0, -0.05, -0.25);
         controls.update();
       };
 
-      const selectedColor = new THREE.Color('#22d3ee');
-      const hoverColor = new THREE.Color('#34d399');
+      const selectedTint = new THREE.Color('#0D5C63');
+      const selectedEmissive = new THREE.Color('#0A494F');
+      const hoverTint = new THREE.Color('#348C92');
       const blackColor = new THREE.Color('#000000');
 
       frameCallback = (t) => {
@@ -328,17 +318,19 @@ export function DentalLab3DExplorer() {
           const isHovered = currentHoverFdi === item.fdi;
 
           const targetY =
-            item.baseY + (isSelected ? 0.24 + Math.sin(t * 2.8 + item.fdi) * 0.025 : 0) + (isHovered ? 0.1 : 0);
+            item.baseY +
+            (isSelected ? 0.22 + Math.sin(t * 2.4 + item.fdi) * 0.02 : 0) +
+            (isHovered ? 0.09 : 0);
           item.mesh.position.y += (targetY - item.mesh.position.y) * 0.16;
 
           if (isSelected) {
-            item.mat.color.lerp(new THREE.Color('#ccfbf1'), 0.16);
-            item.mat.emissive.lerp(selectedColor, 0.18);
-            item.mat.emissiveIntensity = isHovered ? 0.52 : 0.34;
+            item.mat.color.lerp(selectedTint, 0.18);
+            item.mat.emissive.lerp(selectedEmissive, 0.16);
+            item.mat.emissiveIntensity = isHovered ? 0.26 : 0.14;
           } else if (isHovered) {
-            item.mat.color.lerp(baseShade, 0.15);
-            item.mat.emissive.lerp(hoverColor, 0.2);
-            item.mat.emissiveIntensity = 0.25;
+            item.mat.color.lerp(hoverTint, 0.16);
+            item.mat.emissive.lerp(blackColor, 0.16);
+            item.mat.emissiveIntensity = 0;
           } else {
             item.mat.color.lerp(baseShade, 0.16);
             item.mat.emissive.lerp(blackColor, 0.16);
@@ -346,37 +338,36 @@ export function DentalLab3DExplorer() {
           }
 
           const haloMat = item.halo.material as THREE.MeshBasicMaterial;
-          const targetOp = isSelected ? 0.85 : isHovered ? 0.45 : 0;
+          const targetOp = isSelected ? 0.72 : isHovered ? 0.35 : 0;
           haloMat.opacity += (targetOp - haloMat.opacity) * 0.18;
         }
       };
     } else if (labMode === 'fresagem') {
-      // 98.5mm CAD/CAM Zirconia Milling Disc + Nested Crowns + 5-Axis Spindle
-      camera.position.set(4.8, 4.3, 5.3);
-      controls.target.set(0, 0.25, 0);
+      camera.position.set(4.5, 4.0, 5.0);
+      controls.target.set(0, 0.18, 0);
 
       const millingRoot = new THREE.Group();
       scene.add(millingRoot);
 
-      // Clamping outer aluminum fixture ring (Roland/VHF 98mm C-clamp)
+      // Precision anodized aluminum C-clamp ring (Roland / VHF)
       const clampMat = new THREE.MeshPhysicalMaterial({
-        color: '#475569',
-        metalness: 0.92,
+        color: '#4c5f68',
+        metalness: 0.88,
         roughness: 0.28,
-        clearcoat: 0.3,
+        clearcoat: 0.25,
       });
       const clampRing = new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.14, 16, 72), clampMat);
       clampRing.rotation.x = Math.PI / 2;
       millingRoot.add(clampRing);
 
-      // Zirconia 98mm Puck (hollowed outer wall + rim)
+      // Warm bisque 98.5mm Zirconia Milling Puck
       const discMat = new THREE.MeshPhysicalMaterial({
-        color: '#f1ece0',
-        roughness: 0.32,
+        color: '#e8e0d1',
+        roughness: 0.38,
         metalness: 0.02,
-        clearcoat: 0.3,
+        clearcoat: 0.18,
         transparent: true,
-        opacity: 0.92,
+        opacity: 0.94,
       });
       const outerDisc = new THREE.Mesh(
         new THREE.CylinderGeometry(2.05, 2.05, 0.56, 64, 1, true),
@@ -391,19 +382,18 @@ export function DentalLab3DExplorer() {
       const innerWall = new THREE.Mesh(
         new THREE.CylinderGeometry(1.42, 1.42, 0.56, 48, 1, true),
         new THREE.MeshPhysicalMaterial({
-          color: '#e2d9c8',
-          roughness: 0.4,
+          color: '#d8cebc',
+          roughness: 0.45,
           side: THREE.BackSide,
           transparent: true,
-          opacity: 0.78,
+          opacity: 0.85,
         })
       );
       millingRoot.add(outerDisc, topAnnulus, bottomAnnulus, innerWall);
 
-      // 4 Nested Dental Crowns held by milling sprues inside the Zirconia puck
       const nestedCrownGeo = createAnatomicalCrownGeometry('molar');
       const nestedCrownMat = buildCrownMaterial('zirconia', 'A1');
-      const sprueMat = new THREE.MeshPhysicalMaterial({ color: '#e5dccb', roughness: 0.35 });
+      const sprueMat = new THREE.MeshPhysicalMaterial({ color: '#ddd4c4', roughness: 0.38 });
       disposables.push(nestedCrownGeo, nestedCrownMat, sprueMat, clampMat, discMat);
 
       const nestedPositions: Array<[number, number]> = [
@@ -419,10 +409,8 @@ export function DentalLab3DExplorer() {
         crown.scale.set(0.36, 0.32, 0.36);
         millingRoot.add(crown);
 
-        // Connector sprue to disc rim
-        const sprueLen = 0.78;
         const sprue = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.06, 0.06, sprueLen, 12),
+          new THREE.CylinderGeometry(0.06, 0.06, 0.78, 12),
           sprueMat
         );
         const angle = Math.atan2(nz, nx);
@@ -432,96 +420,93 @@ export function DentalLab3DExplorer() {
         millingRoot.add(sprue);
       });
 
-      // Glowing CAM Toolpath Rings
+      // Clinical Teal CAM Toolpath
       const toolpathGroup = new THREE.Group();
       const tpPoints: THREE.Vector3[] = [];
       for (let i = 0; i <= 140; i++) {
         const a = (i / 140) * Math.PI * 2;
         const r = 0.85 + Math.sin(a * 4) * 0.34;
-        tpPoints.push(new THREE.Vector3(Math.cos(a) * r, 0.34 + Math.cos(a * 8) * 0.04, Math.sin(a) * r));
+        tpPoints.push(
+          new THREE.Vector3(Math.cos(a) * r, 0.34 + Math.cos(a * 8) * 0.04, Math.sin(a) * r)
+        );
       }
       const tpGeo = new THREE.BufferGeometry().setFromPoints(tpPoints);
       const tpLine = new THREE.Line(
         tpGeo,
-        new THREE.LineBasicMaterial({ color: '#22d3ee', transparent: true, opacity: 0.85 })
+        new THREE.LineBasicMaterial({ color: '#0D5C63', transparent: true, opacity: 0.85 })
       );
       toolpathGroup.add(tpLine);
       millingRoot.add(toolpathGroup);
       disposables.push(tpGeo);
 
-      // Animated 5-Axis Milling Spindle + Carbide Bur
+      // Brushed Tungsten 5-Axis Milling Spindle
       const spindle = new THREE.Group();
       const colletMat = new THREE.MeshPhysicalMaterial({
-        color: '#94a3b8',
-        metalness: 0.95,
-        roughness: 0.18,
+        color: '#6e7f89',
+        metalness: 0.92,
+        roughness: 0.2,
       });
       const burMat = new THREE.MeshPhysicalMaterial({
-        color: '#22d3ee',
-        emissive: '#0891b2',
-        emissiveIntensity: 0.55,
-        metalness: 0.8,
-        roughness: 0.15,
+        color: '#0D5C63',
+        metalness: 0.78,
+        roughness: 0.18,
       });
       const spindleBody = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 1.0, 24), colletMat);
       spindleBody.position.y = 0.92;
       const burShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.03, 0.62, 16), burMat);
       burShaft.position.y = 0.22;
-      const tipGlow = new THREE.Mesh(
-        new THREE.SphereGeometry(0.065, 16, 16),
-        new THREE.MeshBasicMaterial({ color: '#38bdf8' })
+      const tipPoint = new THREE.Mesh(
+        new THREE.SphereGeometry(0.055, 16, 16),
+        new THREE.MeshPhysicalMaterial({ color: '#B08952', metalness: 0.9, roughness: 0.2 })
       );
-      tipGlow.position.y = -0.08;
-      spindle.add(spindleBody, burShaft, tipGlow);
+      tipPoint.position.y = -0.08;
+      spindle.add(spindleBody, burShaft, tipPoint);
       millingRoot.add(spindle);
       disposables.push(colletMat, burMat);
 
       cameraPresetRef.current = () => {
-        camera.position.set(4.8, 4.3, 5.3);
-        controls.target.set(0, 0.25, 0);
+        camera.position.set(4.5, 4.0, 5.0);
+        controls.target.set(0, 0.18, 0);
         controls.update();
       };
 
       let phase = 0;
       frameCallback = () => {
         const { millingSpeed: spd, showToolpath: showTp, xrayDisc: xray } = millingRef.current;
-        phase += 0.018 * spd;
-
+        phase += 0.016 * spd;
         const r = 0.85 + Math.sin(phase * 4) * 0.34;
         const sx = Math.cos(phase) * r;
         const sz = Math.sin(phase) * r;
         const sy = 0.38 + Math.cos(phase * 8) * 0.05;
 
         spindle.position.set(sx, sy, sz);
-        // Subtle 5-axis tilt angle following surface normal
         spindle.rotation.z = -sx * 0.18;
         spindle.rotation.x = sz * 0.18;
-        burShaft.rotation.y += 0.35 * Math.max(0.2, spd);
+        burShaft.rotation.y += 0.32 * Math.max(0.2, spd);
 
         toolpathGroup.visible = showTp;
-        discMat.opacity = xray ? 0.25 : 0.92;
-        millingRoot.rotation.y += 0.002;
+        discMat.opacity = xray ? 0.28 : 0.94;
+        millingRoot.rotation.y += 0.0018;
       };
     } else {
-      // Mode 3: Full Implant Assembly Layer Inspection
-      camera.position.set(3.5, 2.0, 4.4);
+      camera.position.set(3.6, 2.0, 4.5);
       controls.target.set(0, 0.05, 0);
 
       const assembly = new THREE.Group();
       scene.add(assembly);
 
       const crownGeo = createAnatomicalCrownGeometry('molar');
-      const crownMat = buildCrownMaterial('emax', 'A1');
-      const wireMat = buildCrownMaterial('wireframe', 'A1');
+      const crownMat = buildCrownMaterial('emax', 'A2');
+      const wireMat = buildCrownMaterial('wireframe', 'A2');
       const tiMat = new THREE.MeshPhysicalMaterial({
-        color: '#d4b46e',
-        metalness: 0.92,
-        roughness: 0.2,
+        color: '#c9a66b',
+        metalness: 0.9,
+        roughness: 0.22,
       });
       const impMat = new THREE.MeshPhysicalMaterial({
-        color: '#cbd5e1',
-        metalness: 0.94,
-        roughness: 0.24,
+        color: '#8f9ea8',
+        metalness: 0.9,
+        roughness: 0.26,
       });
       disposables.push(crownGeo, crownMat, wireMat, tiMat, impMat);
 
@@ -544,10 +529,10 @@ export function DentalLab3DExplorer() {
           camera.position.set(0.01, 5.4, 0.5);
           controls.target.set(0, 0.6, 0);
         } else if (preset === 'cervical') {
-          camera.position.set(3.4, -0.25, 2.8);
+          camera.position.set(3.4, -0.2, 2.8);
           controls.target.set(0, -0.1, 0);
         } else {
-          camera.position.set(3.5, 2.0, 4.4);
+          camera.position.set(3.6, 2.0, 4.5);
           controls.target.set(0, 0.05, 0);
         }
         controls.update();
@@ -569,7 +554,7 @@ export function DentalLab3DExplorer() {
         tiBaseMesh.position.y = -0.2 + curExp * 0.04;
         implantGroup.position.y = -0.28 - curExp * 0.4;
 
-        assembly.rotation.y += 0.004;
+        assembly.rotation.y += 0.0038;
       };
     }
 
@@ -586,7 +571,7 @@ export function DentalLab3DExplorer() {
     const resizeObserver = new ResizeObserver(() => {
       if (!container) return;
       const w = container.clientWidth || 720;
-      const h = container.clientHeight || 480;
+      const h = container.clientHeight || 500;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
@@ -606,46 +591,47 @@ export function DentalLab3DExplorer() {
   }, [labMode]);
 
   return (
-    <section id="lab-3d" className="relative py-24 sm:py-28 border-t border-slate-800/70">
+    <section id="lab-3d" className="py-24 sm:py-28 bg-[#F7F6F2] border-t border-[#E6E4DC]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
+        {/* Editorial Section Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
           <div className="max-w-2xl space-y-3">
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono-tech uppercase tracking-wider bg-cyan-500/10 text-cyan-300 border border-cyan-500/25">
-              <Box className="w-3.5 h-3.5" />
-              Laboratório Interativo WebGL 3D
-            </span>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white">
-              Experimente a precisão <span className="text-gradient-cad">CAD/CAM em 3D real</span>
+            <div className="font-mono-tech text-xs uppercase tracking-[0.16em] text-[#0D5C63] font-medium">
+              Estúdio 3D Interativo
+            </div>
+            <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-bold tracking-tight text-[#102027] leading-[1.12]">
+              Da anatomia dental ao orçamento,{' '}
+              <span className="font-serif-accent italic font-normal text-[#0D5C63]">
+                em tempo real
+              </span>
+              .
             </h2>
-            <p className="text-slate-400 text-base sm:text-lg leading-relaxed">
-              Interaja diretamente com nossos modelos 3D: clique nos dentes da arcada para simular um
-              orçamento do Fluxo CAD em tempo real, inspecione camadas de implantes Ti-Base ou veja a
-              fresagem 5 eixos em bloco de Zircônia 98mm.
+            <p className="text-[#52626B] text-base sm:text-lg leading-relaxed">
+              Clique nos elementos da arcada superior 3D para testar a lógica do Odontograma FDI e
+              do orçamento automático, explore o bloco de zircônia 98 mm ou inspecione as camadas do
+              implante.
             </p>
           </div>
 
-          {/* 3D Mode Switcher Pills */}
-          <div className="inline-flex flex-wrap sm:flex-nowrap gap-1.5 p-1.5 rounded-2xl bg-slate-900/90 border border-slate-800 flex-shrink-0">
+          {/* Clean Segmented Underline Switcher */}
+          <div className="inline-flex flex-wrap sm:flex-nowrap gap-1 p-1 rounded-xl bg-[#ECEAE3] border border-[#DFDDD4] self-start lg:self-auto">
             {[
-              { id: 'odontograma' as LabMode, label: 'Odontograma 3D', icon: MousePointerClick },
-              { id: 'fresagem' as LabMode, label: 'Bloco 98mm & 5 Eixos', icon: Cpu },
-              { id: 'implante' as LabMode, label: 'Camadas Implante', icon: Layers },
+              { id: 'odontograma' as LabMode, label: 'Odontograma 3D' },
+              { id: 'fresagem' as LabMode, label: 'Bloco 98mm & 5 Eixos' },
+              { id: 'implante' as LabMode, label: 'Camadas Implante' },
             ].map((tab) => {
-              const Icon = tab.icon;
               const active = labMode === tab.id;
               return (
                 <button
                   key={tab.id}
                   type="button"
                   onClick={() => setLabMode(tab.id)}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer whitespace-nowrap ${
+                  className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer whitespace-nowrap ${
                     active
-                      ? 'bg-gradient-to-r from-cyan-500 to-emerald-500 text-slate-950 shadow-lg'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
+                      ? 'bg-white text-[#102027] shadow-xs'
+                      : 'text-[#52626B] hover:text-[#102027]'
                   }`}
                 >
-                  <Icon className="w-4 h-4 flex-shrink-0" />
                   {tab.label}
                 </button>
               );
@@ -653,41 +639,37 @@ export function DentalLab3DExplorer() {
           </div>
         </div>
 
-        {/* Main Interactive 3D Workspace Grid */}
+        {/* Main 3D Studio Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          {/* Left: 3D WebGL Canvas */}
-          <div className="lg:col-span-7 xl:col-span-8 glass-panel rounded-3xl overflow-hidden flex flex-col border border-cyan-500/20">
-            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-slate-800/80 bg-slate-950/70">
-              <div className="flex items-center gap-2.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse" />
-                <span className="font-mono-tech text-xs font-semibold text-slate-200">
-                  {labMode === 'odontograma'
-                    ? 'ARCADA SUPERIOR FDI 3D — CLIQUE NOS DENTES PARA SELECIONAR'
-                    : labMode === 'fresagem'
-                      ? 'SIMULAÇÃO CAM — DISCO ZIRCÔNIA 98.5MM • FRESADORA 5 EIXOS'
-                      : 'INSPEÇÃO DE CAMADAS PROTÉTICAS — COROA + TI-BASE + IMPLANTE'}
-                </span>
-              </div>
+          {/* Left: Bright Studio Lightbox Canvas */}
+          <div className="lg:col-span-7 xl:col-span-8 bg-white rounded-3xl border border-[#E4E2DA] overflow-hidden shadow-clinical flex flex-col">
+            <div className="flex items-center justify-between gap-2 px-5 py-3.5 border-b border-[#ECEAE3] bg-[#FAF9F6]">
+              <span className="font-mono-tech text-[11px] uppercase tracking-wider text-[#3F535C] font-medium">
+                {labMode === 'odontograma'
+                  ? 'Arcada Superior FDI · Clique nos dentes para marcar'
+                  : labMode === 'fresagem'
+                    ? 'Simulação CAM · Disco Zircônia 98.5 mm · 5 Eixos'
+                    : 'Anatomia Protética · Coroa + Ti-Base + Implante'}
+              </span>
               <button
                 type="button"
                 onClick={() => cameraPresetRef.current?.('iso')}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/70 text-[11px] text-slate-300 transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white hover:bg-[#F2F5F5] border border-[#E2E0D8] text-[11px] font-medium text-[#374B54] transition cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
-                Resetar Câmera
+                Resetar vista
               </button>
             </div>
 
-            <div className="relative flex-1 h-[440px] sm:h-[520px] bg-[radial-gradient(circle_at_50%_42%,_rgba(14,116,144,0.22)_0%,_rgba(4,7,17,0.96)_72%)] bg-cad-grid-fine">
+            <div className="relative flex-1 min-h-[440px] sm:min-h-[540px] w-full studio-lightbox">
               <div ref={mountRef} className="w-full h-full" />
 
-              {/* Dynamic Hover Tooltip for 3D Odontograma */}
               {labMode === 'odontograma' && (
-                <div className="pointer-events-none absolute top-4 left-4 flex flex-wrap items-center gap-2">
-                  <div className="px-3 py-1.5 rounded-xl bg-slate-950/80 border border-cyan-500/30 backdrop-blur-md text-xs font-mono-tech text-cyan-200">
+                <div className="pointer-events-none absolute top-4 left-4">
+                  <div className="px-3.5 py-1.5 rounded-xl bg-white/92 backdrop-blur-sm border border-[#E2E0D8] text-xs font-mono-tech text-[#102027] shadow-xs">
                     {hoveredTooth
-                      ? `Dente FDI #${hoveredTooth} — Clique para ${selectedTeeth.includes(hoveredTooth) ? 'remover' : 'selecionar'}`
-                      : `${selectedTeeth.length} elemento(s) selecionado(s) na arcada 3D`}
+                      ? `Elemento FDI #${hoveredTooth} · Clique para ${selectedTeeth.includes(hoveredTooth) ? 'remover' : 'selecionar'}`
+                      : `${selectedTeeth.length} elemento(s) marcado(s) na arcada`}
                   </div>
                 </div>
               )}
@@ -696,14 +678,14 @@ export function DentalLab3DExplorer() {
                 <div className="absolute bottom-4 left-4 flex flex-wrap gap-1.5">
                   {[
                     { id: 'iso' as const, label: 'Isométrica' },
-                    { id: 'occlusal' as const, label: 'Vista Oclusal' },
+                    { id: 'occlusal' as const, label: 'Oclusal' },
                     { id: 'cervical' as const, label: 'Margem Cervical' },
                   ].map((cam) => (
                     <button
                       key={cam.id}
                       type="button"
                       onClick={() => cameraPresetRef.current?.(cam.id)}
-                      className="px-3 py-1.5 rounded-xl bg-slate-950/85 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-slate-200 transition cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-white/92 hover:bg-white border border-[#DCDAD1] text-xs font-medium text-[#102027] shadow-xs transition cursor-pointer"
                     >
                       {cam.label}
                     </button>
@@ -711,28 +693,29 @@ export function DentalLab3DExplorer() {
                 </div>
               )}
 
-              <div className="pointer-events-none absolute bottom-4 right-4 px-3 py-1 rounded-full bg-slate-950/80 border border-slate-700/70 text-[11px] font-mono-tech text-slate-300 flex items-center gap-1.5">
-                <Sparkles className="w-3 h-3 text-cyan-400" />
-                {labMode === 'odontograma' ? 'Clique no dente ou arraste p/ girar' : 'Arraste 360° • Scroll p/ zoom'}
+              <div className="pointer-events-none absolute bottom-4 right-4 px-3 py-1 rounded-full bg-white/90 border border-[#E2E0D8] text-[11px] text-[#52626B]">
+                {labMode === 'odontograma'
+                  ? 'Clique no dente ou arraste para girar'
+                  : 'Arraste 360° · Scroll para zoom'}
               </div>
             </div>
           </div>
 
-          {/* Right: Contextual Interactive CAD Control Panel */}
-          <div className="lg:col-span-5 xl:col-span-4 glass-panel rounded-3xl p-6 flex flex-col justify-between gap-5">
+          {/* Right: Clean Clinical Specification & Quote Panel */}
+          <div className="lg:col-span-5 xl:col-span-4 bg-white rounded-3xl border border-[#E4E2DA] p-6 sm:p-7 shadow-clinical flex flex-col justify-between gap-6">
             {labMode === 'odontograma' && (
               <>
                 <div className="space-y-4">
                   <div>
-                    <div className="text-xs font-mono-tech uppercase tracking-wider text-cyan-400">
-                      Simulador Integrado Fluxo CAD
+                    <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#0D5C63]">
+                      Simulador de Bancada
                     </div>
-                    <h3 className="text-xl font-bold text-white mt-1">
-                      Odontograma FDI + Orçamento Real
+                    <h3 className="text-xl font-bold text-[#102027] mt-1">
+                      Odontograma FDI & Orçamento
                     </h3>
-                    <p className="text-xs text-slate-400 mt-1">
-                      Selecione os dentes diretamente no modelo 3D ou nos botões abaixo. O cálculo
-                      segue a lógica exata do módulo de trabalhos do Fluxo CAD.
+                    <p className="text-xs text-[#52626B] mt-1 leading-relaxed">
+                      Selecione diretamente nos dentes 3D ou nos botões abaixo. O cálculo acompanha
+                      a lógica real de precificação do Fluxo CAD.
                     </p>
                   </div>
 
@@ -744,7 +727,7 @@ export function DentalLab3DExplorer() {
                         setSelectedServiceId('lente');
                         setSelectedTeeth([13, 12, 11, 21, 22, 23]);
                       }}
-                      className="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-[11px] font-semibold text-cyan-200 cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-[#F0F7F7] hover:bg-[#E2F0F0] border border-[#CBE0E1] text-[11px] font-medium text-[#0D5C63] cursor-pointer"
                     >
                       6 Lentes (13–23)
                     </button>
@@ -754,9 +737,9 @@ export function DentalLab3DExplorer() {
                         setSelectedServiceId('protocolo');
                         setSelectedTeeth([16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26]);
                       }}
-                      className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-[11px] font-semibold text-emerald-200 cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-[#FAF6EE] hover:bg-[#F3EBD9] border border-[#E3D5B9] text-[11px] font-medium text-[#8A6838] cursor-pointer"
                     >
-                      Protocolo 12 Elem.
+                      Protocolo 12 el.
                     </button>
                     <button
                       type="button"
@@ -764,24 +747,26 @@ export function DentalLab3DExplorer() {
                         setSelectedServiceId('ponte');
                         setSelectedTeeth([16, 15, 14]);
                       }}
-                      className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-[#F7F6F2] hover:bg-[#ECEAE3] border border-[#E4E2DA] text-[11px] font-medium text-[#3F535C] cursor-pointer"
                     >
-                      Ponte 3 Elem.
+                      Ponte 3 el.
                     </button>
                     <button
                       type="button"
                       onClick={() => setSelectedTeeth([])}
-                      className="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-[11px] font-semibold text-rose-300 cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-white hover:bg-[#FDF2F2] border border-[#E4E2DA] text-[11px] font-medium text-[#9F3A38] cursor-pointer"
                     >
                       Limpar
                     </button>
                   </div>
 
                   {/* 2D Synced FDI Strip */}
-                  <div className="p-3 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
-                    <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono-tech">
-                      <span>ARCADA SUPERIOR (FDI)</span>
-                      <span className="text-cyan-300">{selectedTeeth.length} selecionados</span>
+                  <div className="p-3 rounded-2xl bg-[#FAF9F6] border border-[#ECEAE3] space-y-2">
+                    <div className="flex items-center justify-between text-[11px] font-mono-tech text-[#637680]">
+                      <span>ARCADA SUPERIOR</span>
+                      <span className="text-[#0D5C63] font-medium">
+                        {selectedTeeth.length} selecionados
+                      </span>
                     </div>
                     <div className="grid grid-cols-8 gap-1">
                       {UPPER_ARCH_SPECS.map((t) => {
@@ -791,10 +776,10 @@ export function DentalLab3DExplorer() {
                             key={t.fdi}
                             type="button"
                             onClick={() => toggleTooth(t.fdi)}
-                            className={`h-7 rounded-lg text-[11px] font-mono-tech font-semibold border transition cursor-pointer ${
+                            className={`h-7 rounded-md text-[11px] font-mono-tech font-medium border transition cursor-pointer ${
                               active
-                                ? 'bg-cyan-500 text-slate-950 border-cyan-300'
-                                : 'bg-slate-900 text-slate-400 border-slate-800 hover:border-slate-600 hover:text-white'
+                                ? 'bg-[#0D5C63] text-white border-[#0D5C63]'
+                                : 'bg-white text-[#52626B] border-[#E4E2DA] hover:border-[#0D5C63]/50'
                             }`}
                           >
                             {t.fdi}
@@ -804,11 +789,11 @@ export function DentalLab3DExplorer() {
                     </div>
                   </div>
 
-                  {/* Service Type Selector */}
+                  {/* Service Selector */}
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-mono-tech uppercase text-slate-400">
-                      Serviço Exocad
-                    </label>
+                    <div className="text-[11px] font-mono-tech uppercase text-[#637680]">
+                      Tipo de trabalho
+                    </div>
                     <div className="grid grid-cols-2 gap-1.5">
                       {DENTAL_3D_SERVICES.map((srv) => {
                         const active = srv.id === selectedServiceId;
@@ -819,12 +804,12 @@ export function DentalLab3DExplorer() {
                             onClick={() => setSelectedServiceId(srv.id)}
                             className={`p-2.5 rounded-xl text-left border transition cursor-pointer ${
                               active
-                                ? 'bg-cyan-500/15 border-cyan-400/50 text-white'
-                                : 'bg-slate-900/70 border-slate-800 text-slate-400 hover:text-slate-200'
+                                ? 'bg-[#F0F7F7] border-[#0D5C63] text-[#102027]'
+                                : 'bg-white border-[#E4E2DA] text-[#52626B] hover:border-[#C5CDD1]'
                             }`}
                           >
                             <div className="text-xs font-semibold truncate">{srv.shortName}</div>
-                            <div className="text-[11px] font-mono-tech text-cyan-300 mt-0.5">
+                            <div className="text-[11px] font-mono-tech text-[#0D5C63] mt-0.5">
                               R$ {srv.unitPrice}/elem.
                             </div>
                           </button>
@@ -835,21 +820,21 @@ export function DentalLab3DExplorer() {
 
                   {/* VITA Shade */}
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs text-slate-400">Escala VITA 3D:</span>
+                    <span className="text-xs text-[#52626B]">Cor na escala VITA:</span>
                     <div className="flex items-center gap-1.5">
                       {Object.values(VITA_SHADE_COLORS).map((sh) => (
                         <button
                           key={sh.label}
                           type="button"
                           onClick={() => setShade(sh.label)}
-                          className={`px-2 py-1 rounded-lg text-[11px] font-mono-tech font-semibold border flex items-center gap-1 cursor-pointer ${
+                          className={`px-2 py-1 rounded-lg text-[11px] font-mono-tech font-medium border flex items-center gap-1 cursor-pointer ${
                             shade === sh.label
-                              ? 'border-cyan-400 bg-slate-800 text-white'
-                              : 'border-slate-800 bg-slate-900 text-slate-400'
+                              ? 'border-[#0D5C63] bg-[#F0F7F7] text-[#0D5C63]'
+                              : 'border-[#E4E2DA] bg-white text-[#52626B]'
                           }`}
                         >
                           <span
-                            className="w-2.5 h-2.5 rounded-full"
+                            className="w-2.5 h-2.5 rounded-full border border-[#C6BFB2]"
                             style={{ backgroundColor: sh.hex }}
                           />
                           {sh.label}
@@ -859,34 +844,36 @@ export function DentalLab3DExplorer() {
                   </div>
                 </div>
 
-                {/* Live Quote Footer */}
-                <div className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-emerald-500/30 space-y-3">
-                  <div className="flex items-baseline justify-between">
+                {/* Quote Total Box */}
+                <div className="p-4 rounded-2xl bg-[#F7F6F2] border border-[#E4E2DA] space-y-3">
+                  <div className="flex items-baseline justify-between gap-2">
                     <div>
-                      <div className="text-[11px] font-mono-tech uppercase text-slate-400">
-                        Total Estimado do Caso
+                      <div className="text-[11px] font-mono-tech uppercase text-[#637680]">
+                        Total estimado
                       </div>
-                      <div className="text-2xl sm:text-3xl font-bold font-mono-tech text-emerald-300 tabular-nums">
+                      <div className="text-2xl sm:text-3xl font-bold font-display text-[#102027] tabular-nums">
                         {totalQuote.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="inline-flex items-center gap-1 text-xs text-cyan-300 font-mono-tech">
+                      <div className="inline-flex items-center gap-1 text-xs text-[#0D5C63] font-mono-tech font-medium">
                         <Clock className="w-3.5 h-3.5" />~{estCadMinutes} min CAD
                       </div>
-                      <div className="text-[11px] text-slate-400 mt-0.5">{activeService.material}</div>
+                      <div className="text-[11px] text-[#637680] mt-0.5">
+                        {activeService.material}
+                      </div>
                     </div>
                   </div>
                   <a
                     href={buildWhatsappUrl(
-                      `Olá! Testei o Odontograma 3D da landing page do Fluxo CAD (${selectedTeeth.length} elem. - ${activeService.name}, cor ${shade}) e quero conhecer o sistema completo.`
+                      `Olá! Simulei um caso no Odontograma 3D do Fluxo CAD (${selectedTeeth.length} elem. - ${activeService.name}, cor ${shade}) e gostaria de ver o sistema completo.`
                     )}
                     target="_blank"
                     rel="noreferrer"
-                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs sm:text-sm transition"
+                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#0D5C63] hover:bg-[#094146] text-white font-semibold text-xs sm:text-sm transition"
                   >
                     <MessageCircle className="w-4 h-4" />
-                    Quero esse controle no meu Lab
+                    Solicitar demonstração guiada
                   </a>
                 </div>
               </>
@@ -896,25 +883,26 @@ export function DentalLab3DExplorer() {
               <>
                 <div className="space-y-4">
                   <div>
-                    <div className="text-xs font-mono-tech uppercase tracking-wider text-cyan-400">
-                      Produção CAM & Controle de Discos
+                    <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#0D5C63]">
+                      Produção CAM & Custos
                     </div>
-                    <h3 className="text-xl font-bold text-white mt-1">
-                      Bloco Zircônia 98mm • 5 Eixos
+                    <h3 className="text-xl font-bold text-[#102027] mt-1">
+                      Disco Zircônia 98 mm · 5 Eixos
                     </h3>
-                    <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
-                      Do nesting de coroas ao controle de custos por disco fresado: o Fluxo CAD
-                      acompanha cada elemento que entra na etapa{' '}
-                      <strong className="text-slate-200">Fresagem / 3D</strong> e cruza o consumo de
-                      discos e licenças no DRE líquido do laboratório.
+                    <p className="text-xs text-[#52626B] mt-1.5 leading-relaxed">
+                      Do nesting ao controle financeiro de discos fresados: cada peça que entra em{' '}
+                      <strong className="text-[#102027]">Fresagem / 3D</strong> é rastreada até a
+                      entrega, com custos de material integrados ao DRE mensal.
                     </p>
                   </div>
 
-                  <div className="space-y-3 p-4 rounded-2xl bg-slate-950/75 border border-slate-800">
+                  <div className="space-y-3 p-4 rounded-2xl bg-[#FAF9F6] border border-[#ECEAE3]">
                     <div className="space-y-1.5">
                       <div className="flex justify-between text-xs">
-                        <span className="text-slate-300">Velocidade do Spindle (5 Eixos)</span>
-                        <span className="font-mono-tech text-cyan-300">{millingSpeed.toFixed(1)}x</span>
+                        <span className="text-[#3F535C] font-medium">Velocidade do spindle</span>
+                        <span className="font-mono-tech text-[#0D5C63] font-medium">
+                          {millingSpeed.toFixed(1)}x
+                        </span>
                       </div>
                       <input
                         type="range"
@@ -923,7 +911,7 @@ export function DentalLab3DExplorer() {
                         step={0.1}
                         value={millingSpeed}
                         onChange={(e) => setMillingSpeed(Number(e.target.value))}
-                        className="cad-slider w-full"
+                        className="clinical-slider w-full"
                       />
                     </div>
 
@@ -931,10 +919,10 @@ export function DentalLab3DExplorer() {
                       <button
                         type="button"
                         onClick={() => setShowToolpath((v) => !v)}
-                        className={`px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                        className={`px-3 py-2 rounded-lg text-xs font-medium border transition cursor-pointer ${
                           showToolpath
-                            ? 'bg-cyan-500/20 border-cyan-400/50 text-cyan-200'
-                            : 'bg-slate-900 border-slate-800 text-slate-400'
+                            ? 'bg-[#0D5C63] border-[#0D5C63] text-white'
+                            : 'bg-white border-[#E4E2DA] text-[#52626B]'
                         }`}
                       >
                         Trajetória CAM: {showToolpath ? 'ON' : 'OFF'}
@@ -942,25 +930,25 @@ export function DentalLab3DExplorer() {
                       <button
                         type="button"
                         onClick={() => setXrayDisc((v) => !v)}
-                        className={`px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                        className={`px-3 py-2 rounded-lg text-xs font-medium border transition cursor-pointer ${
                           xrayDisc
-                            ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
-                            : 'bg-slate-900 border-slate-800 text-slate-400'
+                            ? 'bg-[#0D5C63] border-[#0D5C63] text-white'
+                            : 'bg-white border-[#E4E2DA] text-[#52626B]'
                         }`}
                       >
-                        Raio-X Bloco: {xrayDisc ? 'ON' : 'OFF'}
+                        Transparência: {xrayDisc ? 'ON' : 'OFF'}
                       </button>
                     </div>
                   </div>
 
-                  <ul className="space-y-2.5 text-xs text-slate-300">
+                  <ul className="space-y-2.5 text-xs text-[#3F535C]">
                     {[
-                      'Compatível com fluxos Roland DWX-52D, VHF K5+, Imes-Icore e impressoras 3D',
-                      'Rastreamento de retrabalho com causa raiz (Clínica, Desenho CAD ou Fresagem)',
-                      'Lançamento de custos de discos de zircônia direto no DRE real do mês',
+                      'Compatível com fluxos Roland DWX-52D, VHF K5+, Imes-Icore e impressão 3D',
+                      'Registro de causa raiz em repetições (clínica, desenho CAD ou fresagem)',
+                      'Despesas de discos e manutenção consolidadas no lucro líquido real',
                     ].map((txt) => (
                       <li key={txt} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
+                        <Check className="w-4 h-4 text-[#0D5C63] flex-shrink-0 mt-0.5" />
                         <span>{txt}</span>
                       </li>
                     ))}
@@ -969,14 +957,14 @@ export function DentalLab3DExplorer() {
 
                 <a
                   href={buildWhatsappUrl(
-                    'Olá! Vi a simulação 3D de Fresagem 5 Eixos no Fluxo CAD e quero agendar uma demonstração para meu laboratório.'
+                    'Olá! Gostaria de agendar uma demonstração do Fluxo CAD para o meu laboratório de fresagem.'
                   )}
                   target="_blank"
                   rel="noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-sm transition"
+                  className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#0D5C63] hover:bg-[#094146] text-white font-semibold text-sm transition"
                 >
                   <MessageCircle className="w-4 h-4" />
-                  Agendar Demo p/ Laboratório
+                  Agendar demonstração para laboratório
                 </a>
               </>
             )}
@@ -985,23 +973,25 @@ export function DentalLab3DExplorer() {
               <>
                 <div className="space-y-4">
                   <div>
-                    <div className="text-xs font-mono-tech uppercase tracking-wider text-cyan-400">
-                      Anatomia & Tolerância Micrométrica
+                    <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#0D5C63]">
+                      Parâmetros por Dentista
                     </div>
-                    <h3 className="text-xl font-bold text-white mt-1">
+                    <h3 className="text-xl font-bold text-[#102027] mt-1">
                       Camadas Protéticas & Ti-Base
                     </h3>
-                    <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
-                      O Fluxo CAD armazena notas técnicas por dentista (ex.: espaço cimentante
-                      0.05mm, Ti-Base Medentika, biblioteca Paulo Kano) e exibe tudo automaticamente
-                      ao abrir o caso.
+                    <p className="text-xs text-[#52626B] mt-1.5 leading-relaxed">
+                      Guarde na ficha de cada cliente a biblioteca preferida, espaço cimentante,
+                      tipo de pilar Ti-Base e observações de oclusão — tudo acessível na abertura do
+                      caso.
                     </p>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-slate-950/75 border border-slate-800 space-y-3">
+                  <div className="p-4 rounded-2xl bg-[#FAF9F6] border border-[#ECEAE3] space-y-3">
                     <div className="flex justify-between text-xs">
-                      <span className="text-slate-300 font-medium">Separação de Camadas</span>
-                      <span className="font-mono-tech text-cyan-300">{layerExplode}%</span>
+                      <span className="text-[#3F535C] font-medium">Separação de camadas</span>
+                      <span className="font-mono-tech text-[#0D5C63] font-medium">
+                        {layerExplode}%
+                      </span>
                     </div>
                     <input
                       type="range"
@@ -1009,27 +999,27 @@ export function DentalLab3DExplorer() {
                       max={100}
                       value={layerExplode}
                       onChange={(e) => setLayerExplode(Number(e.target.value))}
-                      className="cad-slider w-full"
+                      className="clinical-slider w-full"
                     />
 
                     <div className="space-y-1.5 pt-2">
                       {(
                         [
-                          { key: 'crown', label: 'Coroa Anatômica (E-max)' },
-                          { key: 'wireframe', label: 'Malha Triangular STL Exocad' },
-                          { key: 'screw', label: 'Parafuso Protético Anodizado' },
-                          { key: 'tibase', label: 'Pilar Ti-Base Usinado' },
-                          { key: 'implant', label: 'Implante Helicoidal Titânio' },
+                          { key: 'crown', label: 'Coroa anatômica (E-max)' },
+                          { key: 'wireframe', label: 'Malha STL Exocad' },
+                          { key: 'screw', label: 'Parafuso protético' },
+                          { key: 'tibase', label: 'Pilar Ti-Base anodizado' },
+                          { key: 'implant', label: 'Implante helicoidal titânio' },
                         ] as const
                       ).map((item) => (
                         <label
                           key={item.key}
-                          className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-slate-700 cursor-pointer text-xs"
+                          className="flex items-center justify-between px-3 py-2 rounded-lg bg-white border border-[#E4E2DA] hover:border-[#C5CDD1] cursor-pointer text-xs"
                         >
-                          <span className="flex items-center gap-2 text-slate-200">
+                          <span className="flex items-center gap-2 text-[#102027]">
                             <Eye
                               className={`w-3.5 h-3.5 ${
-                                layers[item.key] ? 'text-cyan-400' : 'text-slate-600'
+                                layers[item.key] ? 'text-[#0D5C63]' : 'text-[#B5BFC4]'
                               }`}
                             />
                             {item.label}
@@ -1040,7 +1030,7 @@ export function DentalLab3DExplorer() {
                             onChange={(e) =>
                               setLayers((prev) => ({ ...prev, [item.key]: e.target.checked }))
                             }
-                            className="accent-cyan-400 w-4 h-4 rounded"
+                            className="accent-[#0D5C63] w-4 h-4 rounded"
                           />
                         </label>
                       ))}
@@ -1050,14 +1040,14 @@ export function DentalLab3DExplorer() {
 
                 <a
                   href={buildWhatsappUrl(
-                    'Olá! Gostei do Laboratório 3D do Fluxo CAD e quero conversar sobre a implantação no meu estúdio.'
+                    'Olá! Vi o estúdio 3D do Fluxo CAD e quero conversar com um especialista da VEXX Web.'
                   )}
                   target="_blank"
                   rel="noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition"
+                  className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#0D5C63] hover:bg-[#094146] text-white font-semibold text-sm transition"
                 >
                   <MessageCircle className="w-4 h-4" />
-                  Falar com Especialista VEXX
+                  Conversar no WhatsApp
                 </a>
               </>
             )}

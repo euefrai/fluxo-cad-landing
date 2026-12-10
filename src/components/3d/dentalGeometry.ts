@@ -256,11 +256,11 @@ export function buildCrownMaterial(
 
   if (mode === 'wireframe') {
     return new THREE.MeshPhysicalMaterial({
-      color: '#22d3ee',
-      emissive: '#0891b2',
-      emissiveIntensity: 0.35,
+      color: '#0D5C63',
+      emissive: '#094146',
+      emissiveIntensity: 0.12,
       wireframe: true,
-      roughness: 0.3,
+      roughness: 0.35,
       metalness: 0.1,
     });
   }
@@ -268,39 +268,39 @@ export function buildCrownMaterial(
   if (mode === 'heatmap') {
     return new THREE.MeshPhysicalMaterial({
       vertexColors: true,
-      roughness: 0.28,
-      metalness: 0.08,
-      clearcoat: 0.55,
-      clearcoatRoughness: 0.2,
+      roughness: 0.32,
+      metalness: 0.04,
+      clearcoat: 0.5,
+      clearcoatRoughness: 0.22,
     });
   }
 
   if (mode === 'emax') {
     return new THREE.MeshPhysicalMaterial({
       color: shade.hex,
-      roughness: 0.08,
+      roughness: 0.1,
       metalness: 0.02,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
-      reflectivity: 0.96,
+      clearcoatRoughness: 0.07,
+      reflectivity: 0.94,
       ior: 1.54,
-      transmission: 0.18,
+      transmission: 0.12,
       thickness: 0.85,
-      sheen: 0.25,
-      sheenColor: new THREE.Color('#e0f2fe'),
+      sheen: 0.3,
+      sheenColor: new THREE.Color('#dfe8e8'),
     });
   }
 
-  // Multilayer Translucent Zirconia (default)
+  // Multilayer Translucent Zirconia (studio porcelain sheen)
   return new THREE.MeshPhysicalMaterial({
     color: shade.hex,
-    roughness: 0.17,
-    metalness: 0.03,
-    clearcoat: 0.85,
-    clearcoatRoughness: 0.14,
-    reflectivity: 0.85,
+    roughness: 0.22,
+    metalness: 0.02,
+    clearcoat: 0.78,
+    clearcoatRoughness: 0.16,
+    reflectivity: 0.8,
     sheen: 0.35,
-    sheenRoughness: 0.4,
+    sheenRoughness: 0.45,
     sheenColor: new THREE.Color(shade.subHex),
   });
 }

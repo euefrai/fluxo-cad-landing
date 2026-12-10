@@ -6,52 +6,47 @@ export function Footer() {
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
 
   return (
-    <footer className="border-t border-slate-800/80 bg-[#03050c] text-slate-400">
+    <footer className="bg-[#0B2226] text-[#B7C9CC]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-12 border-b border-slate-800/80">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-12 border-b border-white/10">
           {/* Brand Column */}
           <div className="lg:col-span-5 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="relative w-10 h-10 rounded-xl bg-gradient-to-br from-slate-900 to-slate-950 border border-cyan-500/35 flex items-center justify-center">
-                <span className="font-display font-bold text-white text-lg">F</span>
-                <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-gradient-to-tr from-cyan-400 to-emerald-400 ring-2 ring-[#03050c]" />
+              <div className="w-9 h-9 rounded-xl bg-[#15454B] border border-[#D4B07A]/35 flex items-center justify-center relative">
+                <span className="font-display font-bold text-[#FAF9F6] text-base">F</span>
+                <span className="absolute bottom-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#D4B07A]" />
               </div>
               <div>
-                <div className="font-display font-bold text-lg text-white">Fluxo CAD</div>
-                <div className="text-xs font-mono-tech text-slate-500">
+                <div className="font-display font-bold text-base text-white">Fluxo CAD</div>
+                <div className="text-xs font-mono-tech text-[#8CA6AA]">
                   Desenvolvido por {CONTACT.companyName}
                 </div>
               </div>
             </div>
 
-            <p className="text-sm text-slate-400 leading-relaxed max-w-md">
-              Plataforma empresarial desktop e rede local (LAN) para gestão completa de estúdios
-              Exocad e laboratórios de prótese digital — com Kanban 5 etapas, Odontograma FDI, PIX
-              automático, DRE real e Assistente IA J.A.R.V.I.S.
+            <p className="text-sm text-[#9FB6BA] leading-relaxed max-w-md">
+              Software desktop e rede local (LAN) para gestão de laboratórios de prótese digital e
+              estúdios Exocad — integrando produção em Kanban, Odontograma FDI, fechamento com QR
+              Code PIX, DRE líquido e assistente de voz.
             </p>
-
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-300">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              Sistemas & Central OTA Operacionais
-            </div>
           </div>
 
-          {/* Navigation Column */}
+          {/* Navigation */}
           <div className="lg:col-span-2 space-y-3">
-            <div className="text-xs font-mono-tech uppercase tracking-wider text-white font-semibold">
+            <div className="font-mono-tech text-[11px] uppercase tracking-wider text-white font-semibold">
               Navegação
             </div>
             <ul className="space-y-2 text-sm">
               {[
-                { href: '#sistema-real', label: 'Telas Reais' },
-                { href: '#lab-3d', label: 'Laboratório 3D' },
-                { href: '#funcionalidades', label: 'Funcionalidades' },
-                { href: '#jarvis-ia', label: 'J.A.R.V.I.S. IA' },
-                { href: '#planos', label: 'Planos & Vitalício' },
-                { href: '#faq', label: 'Perguntas Frequentes' },
+                { href: '#sistema-real', label: 'Telas reais' },
+                { href: '#lab-3d', label: 'Estúdio 3D' },
+                { href: '#funcionalidades', label: 'Recursos' },
+                { href: '#jarvis-ia', label: 'Assistente IA' },
+                { href: '#planos', label: 'Planos e Vitalício' },
+                { href: '#faq', label: 'Dúvidas' },
               ].map((l) => (
                 <li key={l.href}>
-                  <a href={l.href} className="hover:text-cyan-300 transition">
+                  <a href={l.href} className="hover:text-white transition">
                     {l.label}
                   </a>
                 </li>
@@ -59,74 +54,74 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Solutions Column */}
+          {/* Capabilities */}
           <div className="lg:col-span-2 space-y-3">
-            <div className="text-xs font-mono-tech uppercase tracking-wider text-white font-semibold">
-              Ecossistema
+            <div className="font-mono-tech text-[11px] uppercase tracking-wider text-white font-semibold">
+              Módulos
             </div>
-            <ul className="space-y-2 text-sm text-slate-400">
-              <li>Exocad .dentalProject</li>
-              <li>Kanban 5 Etapas + Timer</li>
-              <li>Odontograma FDI 32 Dentes</li>
-              <li>Fechamento + QR Code PIX</li>
-              <li>DRE & Comissões Equipe</li>
-              <li>SQLite Local & Rede LAN</li>
+            <ul className="space-y-2 text-sm text-[#9FB6BA]">
+              <li>Leitor Exocad XML</li>
+              <li>Kanban 5 etapas</li>
+              <li>Odontograma FDI</li>
+              <li>Fechamento PIX</li>
+              <li>Equipe e DRE</li>
+              <li>SQLite local + LAN</li>
             </ul>
           </div>
 
-          {/* Direct Contact Column */}
+          {/* Direct Contact */}
           <div className="lg:col-span-3 space-y-3">
-            <div className="text-xs font-mono-tech uppercase tracking-wider text-white font-semibold">
-              Contato Direto
+            <div className="font-mono-tech text-[11px] uppercase tracking-wider text-white font-semibold">
+              Contato Oficial
             </div>
             <div className="space-y-2.5 text-sm">
               <a
                 href={CONTACT.telHref}
-                className="flex items-center gap-2.5 text-slate-300 hover:text-cyan-300 transition"
+                className="flex items-center gap-2.5 text-[#DFEAEB] hover:text-white transition"
               >
-                <Phone className="w-4 h-4 text-cyan-400" />
+                <Phone className="w-4 h-4 text-[#D4B07A]" />
                 <span className="font-mono-tech">{CONTACT.phoneDisplay}</span>
               </a>
               <a
-                href={buildWhatsappUrl('Olá! Vim pelo rodapé da página do Fluxo CAD.')}
+                href={buildWhatsappUrl('Olá! Vim pelo rodapé do site do Fluxo CAD.')}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-2.5 text-slate-300 hover:text-emerald-300 transition"
+                className="flex items-center gap-2.5 text-[#DFEAEB] hover:text-white transition"
               >
-                <MessageCircle className="w-4 h-4 text-emerald-400" />
+                <MessageCircle className="w-4 h-4 text-[#D4B07A]" />
                 <span>WhatsApp Comercial</span>
               </a>
               <a
                 href={CONTACT.instagramUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-2.5 text-slate-300 hover:text-pink-400 transition"
+                className="flex items-center gap-2.5 text-[#DFEAEB] hover:text-white transition"
               >
-                <Instagram className="w-4 h-4 text-pink-400" />
+                <Instagram className="w-4 h-4 text-[#D4B07A]" />
                 <span>Instagram {CONTACT.instagramHandle}</span>
               </a>
             </div>
           </div>
         </div>
 
-        {/* Bottom Copyright Row */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+        {/* Bottom Copyright */}
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#8CA6AA]">
           <div>
-            © {new Date().getFullYear()} <strong className="text-slate-300">Fluxo CAD</strong> •{' '}
+            © {new Date().getFullYear()} <strong className="text-white">Fluxo CAD</strong> ·{' '}
             {CONTACT.companyName}. Todos os direitos reservados.
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-5">
             <button
               type="button"
               onClick={() => setLegalModal('privacy')}
-              className="hover:text-slate-300 transition cursor-pointer"
+              className="hover:text-white transition cursor-pointer"
             >
-              Privacidade & LGPD
+              Privacidade e LGPD
             </button>
             <button
               type="button"
               onClick={() => setLegalModal('terms')}
-              className="hover:text-slate-300 transition cursor-pointer"
+              className="hover:text-white transition cursor-pointer"
             >
               Termos de Licenciamento
             </button>
@@ -134,36 +129,36 @@ export function Footer() {
         </div>
       </div>
 
-      {/* Simple Legal Info Modal */}
+      {/* Clean Legal Modal */}
       {legalModal && (
         <div
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#102027]/70 backdrop-blur-xs flex items-center justify-center p-4"
           onClick={() => setLegalModal(null)}
         >
           <div
-            className="max-w-lg w-full rounded-3xl bg-slate-950 border border-slate-800 p-6 space-y-4 shadow-2xl"
+            className="max-w-lg w-full rounded-2xl bg-white border border-[#E4E2DA] p-6 space-y-4 shadow-2xl text-[#102027]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-white font-bold">
-                <ShieldCheck className="w-5 h-5 text-cyan-400" />
-                {legalModal === 'privacy' ? 'Privacidade & LGPD' : 'Termos de Licenciamento'}
+              <div className="flex items-center gap-2 font-bold">
+                <ShieldCheck className="w-5 h-5 text-[#0D5C63]" />
+                {legalModal === 'privacy' ? 'Privacidade e LGPD' : 'Termos de Licenciamento'}
               </div>
               <button
                 type="button"
                 onClick={() => setLegalModal(null)}
-                className="p-1.5 rounded-lg bg-slate-900 text-slate-400 hover:text-white cursor-pointer"
+                className="p-1.5 rounded-lg hover:bg-[#F4F3EE] text-[#52626B] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-sm text-slate-300 leading-relaxed">
+            <p className="text-sm text-[#4A5C65] leading-relaxed">
               {legalModal === 'privacy'
-                ? 'O Fluxo CAD foi projetado em arquitetura local-first: os dados de pacientes, dentistas, valores e arquivos STL permanecem armazenados localmente no banco SQLite do laboratório contratante, sem comercialização de dados ou dependência obrigatória de servidores externos.'
-                : 'As licenças do Fluxo CAD (Planos SaaS ou Licença Vitalícia) são emitidas oficialmente pela VEXX Web com código exclusivo vinculado à estação autorizada, incluindo suporte técnico e acesso às atualizações compatíveis conforme o plano contratado.'}
+                ? 'O Fluxo CAD adota arquitetura local-first: registros de pacientes, dentistas, valores e caminhos STL permanecem armazenados localmente no banco SQLite do laboratório contratante, sem comercialização de dados ou dependência obrigatória de servidores externos.'
+                : 'As licenças do Fluxo CAD (planos por assinatura ou Licença Vitalícia) são emitidas oficialmente pela VEXX Web com código exclusivo vinculado à estação autorizada, contemplando suporte técnico e atualizações compatíveis conforme o plano contratado.'}
             </p>
-            <div className="text-xs text-slate-400 pt-2 border-t border-slate-800">
-              Dúvidas jurídicas ou comerciais: {CONTACT.phoneDisplay} • {CONTACT.instagramHandle}
+            <div className="text-xs text-[#6B7C85] pt-2 border-t border-[#ECEAE3]">
+              Contato oficial: {CONTACT.phoneDisplay} · {CONTACT.instagramHandle}
             </div>
           </div>
         </div>

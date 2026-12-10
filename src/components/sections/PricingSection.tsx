@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle2, Crown, Infinity as InfinityIcon, MessageCircle, Sparkles } from 'lucide-react';
+import { Check, MessageCircle } from 'lucide-react';
 import { buildWhatsappUrl } from '@/data/fluxoData';
 
 export function PricingSection() {
@@ -8,79 +8,79 @@ export function PricingSection() {
   const plans = [
     {
       name: 'Cadista Solo',
-      badge: 'Home Office',
-      desc: 'Ideal para cadistas autônomos trabalhando no Exocad com foco em agilidade e cobrança PIX.',
+      tag: 'Individual',
+      desc: 'Para cadistas autônomos trabalhando em home office no Exocad.',
       price: annualBilling ? 79 : 99,
       popular: false,
       features: [
-        '1 Cadista titular + clientes ilimitados',
-        'Dashboard Diário, Semanal, Mensal e Anual',
-        'Folha de Fechamento com QR Code PIX e WhatsApp',
-        'Fluxo CAD Kanban 5 etapas + Cronômetro',
+        '1 cadista titular e clientes ilimitados',
+        'Visão geral diária, semanal, mensal e anual',
+        'Folha de fechamento com QR Code PIX e WhatsApp',
+        'Fluxo CAD Kanban em 5 etapas com cronômetro',
         'Tabelas personalizadas por dentista e Odontograma FDI',
-        'Leitor automático de projetos Exocad (.dentalProject)',
+        'Leitura automática de arquivos .dentalProject',
       ],
     },
     {
       name: 'Lab Pro',
-      badge: 'Mais Escolhido',
-      desc: 'Para estúdios digitais e laboratórios em expansão com equipe, comissões e marca própria.',
+      tag: 'Mais contratado',
+      desc: 'Para estúdios digitais e laboratórios em crescimento com equipe.',
       price: annualBilling ? 199 : 249,
       popular: true,
       features: [
-        'Até 6 Cadistas com cálculo automático de comissões',
-        'White-Label completo (Sua Logo, Paleta HEX e CNPJ)',
-        'DRE com Lucro Líquido Real e despesas operacionais',
-        'Assistente J.A.R.V.I.S. IA Multimodal + Voz PT-BR',
+        'Até 6 cadistas com cálculo automático de comissões',
+        'White-Label completo (sua marca, CNPJ e paleta)',
+        'DRE líquido com despesas fixas e variáveis',
+        'Assistente J.A.R.V.I.S. por voz e leitura de prints',
         'Acesso multi-estação na rede Wi-Fi (LAN) com PIN',
-        'Suporte prioritário direto via WhatsApp VEXX Web',
+        'Suporte prioritário direto pelo WhatsApp',
       ],
     },
     {
       name: 'Enterprise Lab',
-      badge: 'Alta Escala',
-      desc: 'Operação completa para grandes laboratórios, múltiplas filiais e fresadoras 5 eixos.',
+      tag: 'Alta escala',
+      desc: 'Para grandes laboratórios, múltiplas filiais e fresadoras 5 eixos.',
       price: annualBilling ? 399 : 499,
       popular: false,
       features: [
-        'Cadistas, Dentistas, Clínicas e Filiais ilimitados',
-        'Multi-tenant para gerenciar diversas marcas no mesmo PC',
-        'Implantação assistida + treinamento para a equipe',
+        'Cadistas, clientes e unidades ilimitadas',
+        'Multi-tenant para múltiplas marcas na mesma estação',
+        'Implantação assistida e treinamento da equipe',
         'Central OTA para atualizar todas as estações na rede',
-        'Exportação gerencial/planilhas + backup automático',
-        'SLA dedicado com a engenharia da VEXX Web',
+        'Exportação gerencial completa e backups automáticos',
+        'Atendimento técnico dedicado pela VEXX Web',
       ],
     },
   ];
 
   return (
-    <section
-      id="planos"
-      className="relative py-24 sm:py-28 border-t border-slate-800/70 bg-slate-950/35"
-    >
+    <section id="planos" className="py-24 sm:py-28 bg-white border-t border-[#E6E4DC]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="max-w-3xl mx-auto text-center space-y-4 mb-12">
-          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono-tech uppercase tracking-wider bg-cyan-500/10 text-cyan-300 border border-cyan-500/25">
-            <Crown className="w-3.5 h-3.5" />
-            Licenciamento Transparente & Empresarial
-          </span>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white">
-            Escolha o formato ideal para o <span className="text-gradient-cad">seu laboratório</span>
-          </h2>
-          <p className="text-slate-400 text-base sm:text-lg">
-            Planos escaláveis com suporte direto da VEXX Web — ou garanta a{' '}
-            <strong className="text-emerald-300">Licença Vitalícia</strong> com pagamento único e
-            zero mensalidades.
-          </p>
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
+          <div className="max-w-2xl space-y-3">
+            <div className="font-mono-tech text-xs uppercase tracking-[0.16em] text-[#0D5C63] font-medium">
+              Licenciamento & Planos
+            </div>
+            <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-bold tracking-tight text-[#102027] leading-[1.12]">
+              Escolha o modelo ideal para o{' '}
+              <span className="font-serif-accent italic font-normal text-[#0D5C63]">
+                momento do seu laboratório
+              </span>
+              .
+            </h2>
+            <p className="text-[#52626B] text-base">
+              Assinatura flexível com implantação acompanhada — ou licença vitalícia de pagamento
+              único sem mensalidades.
+            </p>
+          </div>
 
-          {/* Mensal / Anual Toggle */}
-          <div className="inline-flex items-center gap-1 p-1.5 rounded-2xl bg-slate-900 border border-slate-800 mt-2">
+          <div className="inline-flex items-center p-1 rounded-xl bg-[#F4F3EE] border border-[#E4E2DA] self-start lg:self-auto">
             <button
               type="button"
               onClick={() => setAnnualBilling(false)}
-              className={`px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                !annualBilling ? 'bg-white text-slate-950 shadow' : 'text-slate-400 hover:text-white'
+              className={`px-4 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                !annualBilling ? 'bg-white text-[#102027] shadow-xs' : 'text-[#52626B]'
               }`}
             >
               Mensal
@@ -88,102 +88,100 @@ export function PricingSection() {
             <button
               type="button"
               onClick={() => setAnnualBilling(true)}
-              className={`px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer ${
-                annualBilling ? 'bg-white text-slate-950 shadow' : 'text-slate-400 hover:text-white'
+              className={`px-4 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer ${
+                annualBilling ? 'bg-white text-[#102027] shadow-xs' : 'text-[#52626B]'
               }`}
             >
               Anual
-              <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-700 font-bold text-[10px]">
+              <span className="px-1.5 py-0.5 rounded bg-[#E7F3F2] text-[#0D5C63] font-bold text-[10px]">
                 -20%
               </span>
             </button>
           </div>
         </div>
 
-        {/* Highlight Banner: Lifetime License (from real licenseManager.mjs) */}
-        <div className="mb-8 rounded-3xl p-6 sm:p-8 bg-gradient-to-r from-cyan-950/60 via-slate-900/95 to-emerald-950/60 border border-cyan-400/35 shadow-xl shadow-cyan-500/10">
+        {/* Highlighted Lifetime License Strip (Deep Petrol Clinical Authority) */}
+        <div className="mb-8 rounded-3xl bg-[#0D2B30] text-white p-7 sm:p-9 shadow-clinical">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="space-y-2 max-w-2xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-mono-tech font-semibold">
-                <InfinityIcon className="w-4 h-4" />
-                LICENÇA VITALÍCIA • SEM MENSALIDADES
+            <div className="space-y-2.5 max-w-2xl">
+              <div className="font-mono-tech text-[11px] uppercase tracking-[0.16em] text-[#D4B07A] font-semibold">
+                Licença Vitalícia · Pagamento Único via PIX
               </div>
               <h3 className="text-2xl sm:text-3xl font-bold text-white">
-                Fluxo CAD — Plano Vitalício (Pagamento Único)
+                Fluxo CAD Vitalício — sem mensalidades
               </h3>
-              <p className="text-sm text-slate-300 leading-relaxed">
-                Código exclusivo vitalício (<span className="font-mono-tech text-cyan-300">FCAD-XXXX</span>),
-                instalação nativa Windows, SQLite local, integração Exocad, J.A.R.V.I.S. IA + Voz e
-                atualizações em tempo real via OTA — pague uma única vez via PIX.
+              <p className="text-sm text-[#BDD0D3] leading-relaxed">
+                Código exclusivo vinculado à sua máquina (
+                <span className="font-mono-tech text-white">FCAD-XXXX</span>), aplicativo Windows
+                nativo, banco SQLite local, integração Exocad, J.A.R.V.I.S. por voz e atualizações
+                via OTA.
               </p>
             </div>
 
-            <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end gap-3 flex-shrink-0">
+            <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end gap-3.5 flex-shrink-0">
               <div className="text-left lg:text-right">
-                <div className="text-xs font-mono-tech uppercase text-slate-400">
-                  Pagamento único via PIX
+                <div className="font-mono-tech text-[11px] uppercase text-[#9AB6BA]">
+                  Investimento único
                 </div>
                 <div className="text-4xl font-bold font-display text-white tabular-nums">
                   R$ 497
-                  <span className="text-xs font-normal text-emerald-300 ml-1.5">vitalício</span>
+                  <span className="text-xs font-normal text-[#D4B07A] ml-1.5">vitalício</span>
                 </div>
               </div>
               <a
                 href={buildWhatsappUrl(
-                  'Olá! Quero garantir a Licença Vitalícia do Fluxo CAD (R$ 497 pagamento único).'
+                  'Olá! Quero adquirir a Licença Vitalícia do Fluxo CAD (R$ 497 pagamento único).'
                 )}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 font-bold text-sm shadow-lg transition whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#FAF9F6] hover:bg-white text-[#0D2B30] font-bold text-sm transition whitespace-nowrap"
               >
-                <Sparkles className="w-4 h-4" />
-                Garantir Licença Vitalícia
+                <MessageCircle className="w-4 h-4 text-[#0D5C63]" />
+                Garantir licença vitalícia
               </a>
             </div>
           </div>
         </div>
 
-        {/* 3 SaaS / Scale Plans Grid */}
+        {/* 3 Plans Comparison Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {plans.map((p) => (
             <div
               key={p.name}
-              className={`relative rounded-3xl p-7 flex flex-col justify-between transition ${
+              className={`rounded-3xl p-7 flex flex-col justify-between transition ${
                 p.popular
-                  ? 'glass-panel border-cyan-400/60 shadow-2xl shadow-cyan-500/15 ring-1 ring-cyan-400/30'
-                  : 'glass-panel border-slate-800'
+                  ? 'bg-[#FAF9F6] border-2 border-[#0D5C63] shadow-clinical'
+                  : 'bg-white border border-[#E4E2DA]'
               }`}
             >
-              {p.popular && (
-                <span className="absolute -top-3.5 left-7 px-3.5 py-1 rounded-full text-[11px] font-mono-tech font-bold uppercase tracking-wider bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950">
-                  {p.badge}
-                </span>
-              )}
-
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-xl font-bold text-white">{p.name}</h3>
-                  {!p.popular && (
-                    <span className="text-[10px] font-mono-tech uppercase px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-400">
-                      {p.badge}
-                    </span>
-                  )}
+                  <h3 className="text-xl font-bold text-[#102027]">{p.name}</h3>
+                  <span
+                    className={`text-[10px] font-mono-tech uppercase px-2.5 py-1 rounded-md font-semibold ${
+                      p.popular
+                        ? 'bg-[#0D5C63] text-white'
+                        : 'bg-[#F4F3EE] text-[#52626B] border border-[#E4E2DA]'
+                    }`}
+                  >
+                    {p.tag}
+                  </span>
                 </div>
-                <p className="text-xs text-slate-400 mt-2 leading-relaxed">{p.desc}</p>
+                <p className="text-xs text-[#52626B] mt-2 leading-relaxed">{p.desc}</p>
 
-                <div className="my-6 flex items-baseline gap-1.5">
-                  <span className="text-4xl font-bold font-display text-white tabular-nums">
+                <div className="my-6 pb-6 border-b border-[#E6E4DC] flex items-baseline gap-1.5">
+                  <span className="text-4xl font-bold font-display text-[#102027] tabular-nums">
                     R$ {p.price}
                   </span>
-                  <span className="text-xs text-slate-400">
-                    /mês {annualBilling ? '(no plano anual)' : ''}
+                  <span className="text-xs text-[#637680]">
+                    /mês {annualBilling ? '(cobrança anual)' : ''}
                   </span>
                 </div>
 
-                <ul className="space-y-3 text-sm text-slate-300 mb-8">
+                <ul className="space-y-3 text-sm text-[#31424B] mb-8">
                   {p.features.map((f) => (
                     <li key={f} className="flex items-start gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
+                      <Check className="w-4 h-4 text-[#0D5C63] flex-shrink-0 mt-0.5" />
                       <span>{f}</span>
                     </li>
                   ))}
@@ -192,14 +190,14 @@ export function PricingSection() {
 
               <a
                 href={buildWhatsappUrl(
-                  `Olá! Tenho interesse no plano ${p.name} (${annualBilling ? 'Anual' : 'Mensal'} - R$ ${p.price}/mês) do Fluxo CAD. Podemos conversar?`
+                  `Olá! Tenho interesse no plano ${p.name} (${annualBilling ? 'Anual' : 'Mensal'} - R$ ${p.price}/mês) do Fluxo CAD.`
                 )}
                 target="_blank"
                 rel="noreferrer"
-                className={`w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-bold transition ${
+                className={`w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-semibold transition ${
                   p.popular
-                    ? 'bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950'
-                    : 'bg-slate-900 hover:bg-slate-800 text-white border border-slate-700'
+                    ? 'bg-[#0D5C63] hover:bg-[#094146] text-white'
+                    : 'bg-[#FAF9F6] hover:bg-[#F0EFE9] text-[#102027] border border-[#DCDAD1]'
                 }`}
               >
                 <MessageCircle className="w-4 h-4" />

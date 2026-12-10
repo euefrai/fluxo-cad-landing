@@ -1,237 +1,152 @@
-import {
-  Activity,
-  BarChart3,
-  Building2,
-  FolderSync,
-  Kanban,
-  Palette,
-  QrCode,
-  RefreshCw,
-  Shield,
-  Timer,
-  Users,
-  Wifi,
-} from 'lucide-react';
+import { Check } from 'lucide-react';
 
-const BENTO_FEATURES = [
+const TECHNICAL_CAPABILITIES = [
   {
-    span: 'lg:col-span-6',
-    icon: FolderSync,
-    accent: 'cyan',
-    tag: 'Integração Nativa Exocad',
-    title: 'Leitor Automático de Projetos .dentalProject (XML)',
-    description:
-      'Aponte sua pasta do Exocad uma única vez. Assim que um caso é salvo, o Fluxo CAD identifica automaticamente paciente, clínica/doutor, dentes ativos no odontograma FDI, escala VITA, material e sugere o serviço sem redigitação.',
-    bullets: [
-      'Detecta Zircônia, E-max, PMMA, Titânio, Co-Cr e Resina 3D',
-      'Mapeia automaticamente Coroa, Lente, Protocolo, Guia e Placa',
-      'Notificação instantânea na bandeja do Windows ao salvar STL',
-    ],
+    num: '03',
+    title: 'White-Label e 5 superfícies visuais',
+    desc: 'Personalize com logotipo do laboratório, CNPJ, chave PIX, dez paletas executivas ou qualquer cor HEX — incluindo Dia Clássico, Papel Quente e Azul Profundo CAD.',
   },
   {
-    span: 'lg:col-span-6',
-    icon: Kanban,
-    accent: 'emerald',
-    tag: 'Produção CAD & Rentabilidade',
-    title: 'Fluxo Kanban 5 Etapas + Cronômetro R$/Hora',
-    description:
-      'Acompanhe cada caso de Recebido/STL até Finalizado. Inicie o cronômetro durante o desenho no Exocad para descobrir exatamente quanto cada cliente e tipo de prótese rende por hora trabalhada.',
-    bullets: [
-      'Etapas: Recebido/STL → Desenhando → Aprovação → Fresagem/3D → Finalizado',
-      'Controle de repetições com causa raiz (Clínica, CAD ou Fresagem)',
-      'Classificação completa por tags: Doutor, Clínica e Laboratório',
-    ],
+    num: '04',
+    title: 'Rede local (Wi-Fi LAN) com PIN',
+    desc: 'Roda nativamente no Windows 24/7 na bandeja e libera acesso simultâneo pelo navegador em outros computadores, tablets ou celulares da mesma rede.',
   },
   {
-    span: 'lg:col-span-4',
-    icon: QrCode,
-    accent: 'emerald',
-    tag: 'Fechamento Sem Atrito',
-    title: 'Folha de Fechamento + QR Code PIX Nativo',
-    description:
-      'Ciclos semanais, quinzenais ou mensais por cliente com tabela de preços personalizada, descontos, QR Code PIX padrão Banco Central e disparo em 1 clique no WhatsApp ou Gmail.',
-    bullets: ['QR Code BR Code automático', 'Alertas de vencimento no topo do app'],
+    num: '05',
+    title: 'Radar de oscilação e retenção',
+    desc: 'Compare o volume dos últimos 7 e 30 dias por dentista, clínica, laboratório ou cadista, identificando rapidamente quem reduziu envios ou gerou retrabalho.',
   },
   {
-    span: 'lg:col-span-4',
-    icon: BarChart3,
-    accent: 'cyan',
-    tag: 'BI & Performance',
-    title: 'Radar de Oscilação, DRE Real & Comissões',
-    description:
-      'Saiba quem aumentou ou caiu o volume nos últimos 7/30 dias, calcule comissões percentuais de toda a equipe de cadistas e acompanhe seu Lucro Líquido Real descontando custos fixos.',
-    bullets: ['Ranking de clínicas, doutores e cadistas', 'Projeção automática de meta mensal'],
+    num: '06',
+    title: 'Tabelas individuais e reajuste em lote',
+    desc: 'Configure valores específicos por cliente sem perder a tabela base do estúdio. Precisa reajustar preços? Atualize em lote com pré-visualização imediata.',
   },
   {
-    span: 'lg:col-span-4',
-    icon: Palette,
-    accent: 'violet',
-    tag: 'White-Label Multi-Tenant',
-    title: 'Sua Marca, 10 Paletas & 5 Superfícies CAD',
-    description:
-      'Cadastre sua logomarca, CNPJ, chave PIX e escolha qualquer cor HEX ou 10 paletas executivas — incluindo Azul Profundo CAD, Noite Grafite, OLED Preto Puro e Papel Quente.',
-    bullets: ['Modo Privacidade (oculta valores R$)', 'Múltiplas contas/laboratórios no mesmo PC'],
+    num: '07',
+    title: 'Central OTA e backups automáticos',
+    desc: 'Atualizações aplicadas diretamente no aplicativo sem afetar seu banco SQLite. Inclui backups automáticos, exportação JSON e importador inteligente de CSV.',
   },
   {
-    span: 'lg:col-span-4',
-    icon: Wifi,
-    accent: 'cyan',
-    tag: 'Rede Local Instantânea',
-    title: 'Desktop Nativo + Acesso Wi-Fi (LAN)',
-    description:
-      'Roda nativamente no Windows na bandeja 24/7 com auto-start e libera acesso instantâneo pelo navegador para outros PCs, notebooks, tablets e celulares na mesma rede Wi-Fi.',
-    bullets: ['Proteção por PIN de acesso LAN', 'Sincronia em tempo real via SSE'],
-  },
-  {
-    span: 'lg:col-span-4',
-    icon: RefreshCw,
-    accent: 'emerald',
-    tag: 'Infraestrutura Enterprise',
-    title: 'Central de Atualizações OTA & Backups',
-    description:
-      'Receba atualizações do sistema diretamente na estação sem risco ao banco SQLite. Backups locais automáticos, exportação JSON e importador inteligente de planilhas CSV.',
-    bullets: ['Importador CSV de clientes e casos', 'Desfazer ações críticas em 1 clique'],
-  },
-  {
-    span: 'lg:col-span-4',
-    icon: Timer,
-    accent: 'amber',
-    tag: 'Velocidade de Bancada',
-    title: 'Atalhos Globais, Busca Ctrl+K & Calculadora',
-    description:
-      'Feito para quem passa horas no Exocad: calculadora flutuante de orçamentos (Alt+C), busca global instantânea (/), modo foco (oculta barras) e agenda visual unificada.',
-    bullets: ['Atalhos Alt+1 a Alt+9 para abas', 'Resumo diário formatado p/ WhatsApp'],
+    num: '08',
+    title: 'Produtividade real de bancada',
+    desc: 'Busca global instantânea (/), calculadora flutuante de orçamentos (Alt+C), atalhos Alt+1 a Alt+9, Modo Privacidade e desfazer em um clique.',
   },
 ];
 
-const ACCENT_MAP: Record<string, { bg: string; border: string; icon: string; pill: string }> = {
-  cyan: {
-    bg: 'bg-cyan-500/10',
-    border: 'border-cyan-500/25',
-    icon: 'text-cyan-400',
-    pill: 'text-cyan-300 bg-cyan-500/10 border-cyan-500/25',
-  },
-  emerald: {
-    bg: 'bg-emerald-500/10',
-    border: 'border-emerald-500/25',
-    icon: 'text-emerald-400',
-    pill: 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25',
-  },
-  violet: {
-    bg: 'bg-violet-500/10',
-    border: 'border-violet-500/25',
-    icon: 'text-violet-400',
-    pill: 'text-violet-300 bg-violet-500/10 border-violet-500/25',
-  },
-  amber: {
-    bg: 'bg-amber-500/10',
-    border: 'border-amber-500/25',
-    icon: 'text-amber-400',
-    pill: 'text-amber-300 bg-amber-500/10 border-amber-500/25',
-  },
-};
-
 export function FeaturesBentoSection() {
   return (
-    <section
-      id="funcionalidades"
-      className="relative py-24 sm:py-28 border-t border-slate-800/70 bg-slate-950/35"
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="max-w-3xl mx-auto text-center space-y-3 mb-14">
-          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono-tech uppercase tracking-wider bg-cyan-500/10 text-cyan-300 border border-cyan-500/25">
-            <Activity className="w-3.5 h-3.5" />
-            Engenharia Completa de Ponta a Ponta
-          </span>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white">
-            Cada funcionalidade construída para a{' '}
-            <span className="text-gradient-cad">rotina real de prótese digital</span>
+    <section id="funcionalidades" className="py-24 sm:py-28 bg-white border-t border-[#E6E4DC]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-24">
+        {/* Section Intro */}
+        <div className="max-w-3xl space-y-3">
+          <div className="font-mono-tech text-xs uppercase tracking-[0.16em] text-[#0D5C63] font-medium">
+            Arquitetura Operacional
+          </div>
+          <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-bold tracking-tight text-[#102027] leading-[1.12]">
+            Construído em torno da rotina real de{' '}
+            <span className="font-serif-accent italic font-normal text-[#0D5C63]">
+              estúdios digitais e laboratórios
+            </span>
+            .
           </h2>
-          <p className="text-slate-400 text-base sm:text-lg leading-relaxed">
-            Chega de planilhas soltas, cadernos de bancada e cobranças esquecidas no WhatsApp. O
-            Fluxo CAD conecta o Exocad ao seu caixa com padrão empresarial.
+          <p className="text-[#52626B] text-base sm:text-lg leading-relaxed">
+            Em vez de adaptar um ERP genérico para a prótese dentária, cada recurso do Fluxo CAD foi
+            desenhado para falar o idioma do Exocad, da fresadora e do fechamento com dentistas.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {BENTO_FEATURES.map((feat) => {
-            const Icon = feat.icon;
-            const st = ACCENT_MAP[feat.accent] || ACCENT_MAP.cyan;
-            return (
-              <div
-                key={feat.title}
-                className={`${feat.span} glass-panel glass-card-hover rounded-3xl p-6 sm:p-7 flex flex-col justify-between gap-5`}
-              >
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <div
-                      className={`w-11 h-11 rounded-2xl ${st.bg} border ${st.border} flex items-center justify-center`}
-                    >
-                      <Icon className={`w-5 h-5 ${st.icon}`} />
-                    </div>
-                    <span
-                      className={`px-2.5 py-1 rounded-full text-[10px] font-mono-tech uppercase tracking-wider border ${st.pill}`}
-                    >
-                      {feat.tag}
-                    </span>
-                  </div>
+        {/* Editorial Chapter 01: Exocad + Kanban */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <div className="lg:col-span-5 space-y-5">
+            <div className="font-mono-tech text-xs text-[#B08952] font-semibold tracking-wider">
+              01 / INTEGRAÇÃO EXOCAD & KANBAN
+            </div>
+            <h3 className="text-2xl sm:text-3xl font-bold text-[#102027] leading-tight">
+              Detecta arquivos <span className="font-mono-tech text-xl text-[#0D5C63]">.dentalProject</span> e
+              mede o ganho por hora desenhada.
+            </h3>
+            <p className="text-sm sm:text-base text-[#52626B] leading-relaxed">
+              Aponte a pasta de projetos do Exocad uma única vez. Ao salvar um novo caso, o leitor
+              XML extrai paciente, clínica, dentes ativos no odontograma FDI, escala VITA e
+              material, levando tudo direto para o quadro Kanban de cinco etapas.
+            </p>
+            <ul className="space-y-2.5 pt-2 text-sm text-[#31424B]">
+              {[
+                'Reconhecimento automático de Zircônia, Dissilicato E-max, PMMA, Titânio e Resina 3D',
+                'Cronômetro nativo no cartão que exibe seu retorno real em R$/hora',
+                'Controle de retrabalho com causa raiz (clínica, desenho CAD ou fresagem)',
+              ].map((item) => (
+                <li key={item} className="flex items-start gap-2.5">
+                  <Check className="w-4 h-4 text-[#0D5C63] flex-shrink-0 mt-0.5" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-                  <div>
-                    <h3 className="text-xl font-bold text-white leading-snug">{feat.title}</h3>
-                    <p className="text-sm text-slate-400 mt-2 leading-relaxed">
-                      {feat.description}
-                    </p>
-                  </div>
-                </div>
-
-                <ul className="space-y-2 pt-3 border-t border-slate-800/80">
-                  {feat.bullets.map((b) => (
-                    <li key={b} className="flex items-center gap-2 text-xs text-slate-300">
-                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 flex-shrink-0" />
-                      <span>{b}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
+          <div className="lg:col-span-7">
+            <div className="rounded-2xl overflow-hidden border border-[#E2E0D8] bg-[#FAF9F6] p-2.5 shadow-clinical">
+              <img
+                src="/screenshots/kanban-light.png"
+                alt="Quadro Kanban de 5 etapas do Fluxo CAD com cronômetro e odontograma"
+                className="w-full h-auto rounded-xl border border-[#ECEAE3] block"
+                loading="lazy"
+              />
+            </div>
+          </div>
         </div>
 
-        {/* Bottom Enterprise Highlight Row */}
-        <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
-          {[
-            {
-              icon: Users,
-              title: 'Multi-Perfil Instantâneo',
-              desc: 'De cadista solo a equipe com dezenas de designers e comissões individuais.',
-            },
-            {
-              icon: Building2,
-              title: 'Multi-Tenant Real',
-              desc: 'Gerencie múltiplos estúdios, marcas ou filiais isoladas na mesma estação.',
-            },
-            {
-              icon: Shield,
-              title: 'Licença Segura & LGPD',
-              desc: 'Dados clínicos dos pacientes permanecem 100% sob seu controle local.',
-            },
-          ].map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.title}
-                className="flex items-start gap-3.5 p-5 rounded-2xl bg-slate-900/60 border border-slate-800/80"
-              >
-                <div className="w-10 h-10 rounded-xl bg-slate-800/90 border border-slate-700/70 flex items-center justify-center flex-shrink-0">
-                  <Icon className="w-5 h-5 text-cyan-400" />
-                </div>
-                <div>
-                  <div className="text-sm font-bold text-white">{item.title}</div>
-                  <div className="text-xs text-slate-400 mt-1 leading-relaxed">{item.desc}</div>
-                </div>
+        {/* Editorial Chapter 02: Fechamento PIX + DRE */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <div className="lg:col-span-7 order-2 lg:order-1">
+            <div className="rounded-2xl overflow-hidden border border-[#E2E0D8] bg-[#FAF9F6] p-2.5 shadow-clinical">
+              <img
+                src="/screenshots/fechamento-light.png"
+                alt="Folha de fechamento do Fluxo CAD com QR Code PIX gerado automaticamente"
+                className="w-full h-auto rounded-xl border border-[#ECEAE3] block"
+                loading="lazy"
+              />
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 order-1 lg:order-2 space-y-5">
+            <div className="font-mono-tech text-xs text-[#B08952] font-semibold tracking-wider">
+              02 / FECHAMENTO FINANCEIRO & PIX NATIVO
+            </div>
+            <h3 className="text-2xl sm:text-3xl font-bold text-[#102027] leading-tight">
+              Feche semanas e quinzenas em segundos — com QR Code PIX pronto para pagamento.
+            </h3>
+            <p className="text-sm sm:text-base text-[#52626B] leading-relaxed">
+              Cada dentista, clínica ou laboratório tem seu ciclo de cobrança e sua própria tabela
+              de preços. Quando chega o vencimento, o sistema avisa na tela inicial e monta o
+              extrato completo com marca própria, QR Code PIX e envio direto no WhatsApp ou Gmail.
+            </p>
+            <ul className="space-y-2.5 pt-2 text-sm text-[#31424B]">
+              {[
+                'QR Code PIX BR Code padrão Banco Central no valor exato da folha',
+                'Envio formatado para WhatsApp, e-mail ou PDF pronto para impressão',
+                'Integração automática com comissões de cadistas e DRE líquido do mês',
+              ].map((item) => (
+                <li key={item} className="flex items-start gap-2.5">
+                  <Check className="w-4 h-4 text-[#0D5C63] flex-shrink-0 mt-0.5" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        {/* Architectural Hairline Technical Spec Grid (03 - 08) */}
+        <div className="border-t border-[#E6E4DC] pt-14">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-10">
+            {TECHNICAL_CAPABILITIES.map((cap) => (
+              <div key={cap.num} className="space-y-2.5">
+                <div className="font-mono-tech text-xs text-[#B08952] font-semibold">{cap.num}</div>
+                <h4 className="text-lg font-bold text-[#102027]">{cap.title}</h4>
+                <p className="text-sm text-[#52626B] leading-relaxed">{cap.desc}</p>
               </div>
-            );
-          })}
+            ))}
+          </div>
         </div>
       </div>
     </section>

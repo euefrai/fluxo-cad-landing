@@ -17,142 +17,123 @@ export interface RealScreenItem {
   id: string;
   label: string;
   shortLabel: string;
-  badge: string;
+  category: string;
   title: string;
   description: string;
+  lightImage: string;
   darkImage: string;
-  lightImage?: string;
   highlights: string[];
-  metrics: Array<{ label: string; value: string }>;
+  specs: Array<{ label: string; value: string }>;
 }
 
 export const REAL_SCREENS: RealScreenItem[] = [
   {
     id: 'dashboard',
-    label: 'Dashboard Executivo',
+    label: 'Visão Geral Executiva',
     shortLabel: 'Visão Geral',
-    badge: 'KPIs & Urgências',
-    title: 'Bancada de hoje, cobranças a vencer e caixa líquido em uma tela',
+    category: 'Gestão Diária',
+    title: 'Bancada do dia, cobranças a vencer e caixa líquido sem planilhas paralelas.',
     description:
-      'Visualize trabalhos Express, prazos do dia, lembretes automáticos de fechamento por WhatsApp/E-mail e indicadores de faturamento bruto e lucro líquido real em tempo real.',
-    darkImage: '/screenshots/dashboard-dark.png',
+      'A tela inicial reúne urgências da produção, lembretes de fechamento por dentista ou clínica e os resultados de hoje, da semana, do mês e do ano já descontando comissões e custos.',
     lightImage: '/screenshots/dashboard-light.png',
+    darkImage: '/screenshots/dashboard-dark.png',
     highlights: [
-      'Alertas automáticos de vencimento por ciclo (Semanal, Quinzenal, Mensal)',
-      'Bancada de Hoje com filtro de Atrasados, Express e Timers Ativos',
-      'Resumo diário pronto para envio no WhatsApp em 1 clique',
-      'Layout personalizável com Modo Privacidade para telas compartilhadas',
+      'Alertas de fechamento por ciclo (semanal, quinzenal ou mensal) com envio rápido',
+      'Bancada de Hoje separando atrasos, entregas do dia, casos Express e timers ativos',
+      'Resumo diário pronto para colar no WhatsApp em um clique',
+      'Modo Privacidade integrado para ocultar cifras quando há clientes ou visitas por perto',
     ],
-    metrics: [
-      { label: 'Motor Local', value: 'SQLite WAL' },
-      { label: 'Latência LAN', value: '< 5 ms' },
-      { label: 'Superfícies', value: '5 Temas' },
+    specs: [
+      { label: 'Banco local', value: 'SQLite WAL' },
+      { label: 'Sincronia LAN', value: 'Tempo real' },
+      { label: 'Superfícies', value: '5 temas' },
     ],
   },
   {
     id: 'kanban',
     label: 'Fluxo CAD Kanban',
-    shortLabel: 'Kanban 5 Etapas',
-    badge: 'Produção Exocad',
-    title: 'Controle cada STL do recebimento até a fresagem 5 eixos',
+    shortLabel: 'Kanban CAD',
+    category: 'Produção',
+    title: 'Acompanhe cada caso do arquivo STL até a fresagem e entrega final.',
     description:
-      'Quadro Kanban pensado para prótese digital com 5 colunas operacionais, cronômetro integrado que calcula seu ganho real por hora (R$/h), tags de origem, cor VITA e dentes FDI.',
-    darkImage: '/screenshots/kanban-dark.png',
+      'Quadro organizado em cinco etapas reais da prótese digital. Cada cartão exibe dentes FDI, escala VITA, material, etiqueta de cliente e um cronômetro que calcula o retorno por hora desenhada.',
     lightImage: '/screenshots/kanban-light.png',
+    darkImage: '/screenshots/kanban-dark.png',
     highlights: [
-      '5 etapas: Recebido/STL → Desenhando Exocad → Aprovação → Fresagem/3D → Finalizado',
-      'Cronômetro por caso com cálculo automático de rentabilidade por hora',
-      'Tags coloridas para Doutor, Clínica e Laboratório + prioridades Express/Urgente',
-      'Badges instantâneos com elementos FDI, escala VITA e material CAD',
+      'Cinco colunas: Recebido / STL, Desenhando Exocad, Aprovação, Fresagem / 3D e Finalizado',
+      'Cronômetro individual com cálculo automático de rentabilidade em R$/hora',
+      'Classificação visual por Doutor, Clínica ou Laboratório parceiro',
+      'Controle de repetições indicando causa raiz (clínica, desenho CAD ou fresagem)',
     ],
-    metrics: [
-      { label: 'Etapas CAD', value: '5 Fases' },
-      { label: 'Timer Real', value: 'R$/hora' },
-      { label: 'Auto-Import', value: 'Exocad XML' },
+    specs: [
+      { label: 'Fluxo', value: '5 etapas' },
+      { label: 'Métrica', value: 'R$ / hora' },
+      { label: 'Importação', value: 'Exocad XML' },
     ],
   },
   {
     id: 'fechamento',
     label: 'Fechamento & QR Code PIX',
     shortLabel: 'Fechamento PIX',
-    badge: 'Cobrança Automática',
-    title: 'Folha de fechamento profissional com QR Code PIX padrão Banco Central',
+    category: 'Financeiro',
+    title: 'Folha de fechamento pronta para envio com QR Code PIX no valor exato.',
     description:
-      'Gere extratos detalhados por dentista, clínica ou laboratório com descontos, taxas, histórico salvo no SQLite, QR Code PIX instantâneo e envio direto para WhatsApp, Gmail ou PDF.',
-    darkImage: '/screenshots/fechamento-dark.png',
+      'Filtre por cliente e período, aplique descontos ou taxas se necessário e gere uma folha limpa com a marca do seu laboratório, QR Code PIX padrão Banco Central e disparo direto para WhatsApp ou e-mail.',
     lightImage: '/screenshots/fechamento-light.png',
+    darkImage: '/screenshots/fechamento-dark.png',
     highlights: [
-      'QR Code PIX BR Code gerado automaticamente no valor exato da folha',
-      'Disparo em 1 clique via WhatsApp, E-mail ou impressão/PDF white-label',
-      'Tabela de preços personalizada por cliente com atualização em lote',
-      'Baixa em lote de todos os trabalhos pendentes do período',
+      'QR Code PIX BR Code gerado automaticamente para qualquer aplicativo bancário',
+      'Envio formatado via WhatsApp, Gmail, cópia de texto ou impressão em PDF',
+      'Tabela de preços individual por dentista com reajuste em lote',
+      'Baixa coletiva de trabalhos pendentes com histórico permanente no SQLite',
     ],
-    metrics: [
-      { label: 'PIX Nativo', value: 'BR Code' },
-      { label: 'Envio', value: '1 Clique' },
-      { label: 'PDF / Print', value: 'White-Label' },
-    ],
-  },
-  {
-    id: 'jarvis',
-    label: 'J.A.R.V.I.S. IA + Voz',
-    shortLabel: 'J.A.R.V.I.S. IA',
-    badge: 'IA Multimodal Local',
-    title: 'Assistente inteligente com voz "Ei Jarvis", visão de tela e ação real',
-    description:
-      'Peça por voz, texto ou print do WhatsApp/Exocad: o J.A.R.V.I.S. lê pedidos, cadastra casos, gera planilhas Excel, verifica STLs no PC e consulta seu DRE sem tirar você do Exocad.',
-    darkImage: '/screenshots/jarvis-dark.png',
-    highlights: [
-      'Atalho global no Windows (Ctrl+Shift+Space) e comando de voz "Ei Jarvis"',
-      'OCR inteligente de prints do WhatsApp e Exocad (Ctrl+V)',
-      'Executa ações reais no banco: widgets financeiros, edição e planilhas',
-      '100% privacidade local (Ollama) ou híbrido Gemini + Motor de Voz Triplo',
-    ],
-    metrics: [
-      { label: 'Voz Local', value: '0 MB VRAM' },
-      { label: 'Atalho Global', value: 'Ctrl+Shift+Esp' },
-      { label: 'Memória IA', value: '3 Camadas' },
+    specs: [
+      { label: 'Padrão PIX', value: 'BR Code' },
+      { label: 'Exportação', value: 'PDF / WhatsApp' },
+      { label: 'Identidade', value: 'White-Label' },
     ],
   },
   {
     id: 'odontograma',
     label: 'Odontograma FDI & Cadastro',
     shortLabel: 'Odontograma FDI',
-    badge: 'Precisão Clínica',
-    title: 'Lançamento técnico completo com Odontograma FDI de 32 dentes',
+    category: 'Precisão Clínica',
+    title: 'Registro técnico em segundos com Odontograma FDI e escala VITA.',
     description:
-      'Selecione dentes individuais ou arcadas completas em segundos, vincule escala VITA (A1–BL4), material CAD, caminho da pasta STL e controle repetições com causa raiz.',
+      'Marque elementos individuais ou arcadas inteiras diretamente no odontograma de 32 dentes, defina material (Zircônia, E-max, PMMA, Resina 3D) e associe o caminho da pasta STL do Exocad.',
+    lightImage: '/screenshots/odontograma-light.png',
     darkImage: '/screenshots/odontograma-dark.png',
     highlights: [
-      'Odontograma FDI interativo completo (11–48) com atalho Arcada Sup./Inf.',
-      'Escala VITA completa (A1 a BL4) e materiais (Zircônia, E-max, PMMA, Ti)',
-      'Sincroniza automaticamente o preço personalizado de cada cliente',
-      'Registro de repetição com causa raiz (Clínica, CAD ou Fresagem)',
+      'Odontograma FDI completo (11–48) com seleção rápida de Arcada Superior e Inferior',
+      'Escala de cores VITA (A1 a BL4) e catálogo de materiais CAD/CAM',
+      'Atualização opcional do preço unitário na tabela personalizada do cliente',
+      'Rastreamento dedicado para casos de cortesia e repetição técnica',
     ],
-    metrics: [
-      { label: 'Odontograma', value: '32 Dentes FDI' },
-      { label: 'Escala VITA', value: '18 Cores' },
-      { label: 'Materiais', value: '9+ CAD/CAM' },
+    specs: [
+      { label: 'Notação', value: 'FDI 32 dentes' },
+      { label: 'Cores', value: 'Escala VITA' },
+      { label: 'Materiais', value: '9+ opções' },
     ],
   },
   {
     id: 'analytics',
-    label: 'BI Financeiro & Meta Mensal',
-    shortLabel: 'Analytics & Meta',
-    badge: 'Inteligência de Negócio',
-    title: 'Evolução de faturamento empilhada, meta mensal e retorno por hora CAD',
+    label: 'Indicadores & Meta Mensal',
+    shortLabel: 'Indicadores',
+    category: 'Análise Financeira',
+    title: 'Faturamento recebido versus a receber, projeção de fechamento e retorno por hora.',
     description:
-      'Acompanhe o que já entrou no caixa versus valores a receber, projete o fechamento do mês com ritmo diário e identifique seus clientes e serviços mais lucrativos.',
+      'Compare o realizado com a meta mensal do laboratório, alterne gráficos entre faturamento, quantidade de casos ou elementos produzidos e acompanhe oscilações por cliente.',
+    lightImage: '/screenshots/analytics-light.png',
     darkImage: '/screenshots/analytics-dark.png',
     highlights: [
-      'Gráfico empilhado Pago × A Receber por Faturamento, Casos ou Elementos',
-      'Anel de Meta Mensal com projeção automática de fechamento e ritmo diário',
-      'Cálculo de Retorno CAD (R$/h) cruzando cronômetro e valor faturado',
-      'Radar de Performance 7d/30d comparando clínicas, doutores e cadistas',
+      'Gráfico empilhado Pago × A Receber em visão diária, semanal ou mensal',
+      'Anel de meta mensal com cálculo automático do ritmo diário necessário',
+      'Indicador de retorno CAD (R$/h) cruzando horas registradas e valor faturado',
+      'Radar de performance 7d e 30d para identificar clientes em queda ou crescimento',
     ],
-    metrics: [
-      { label: 'Visões', value: 'Dia / Sem / Mês' },
-      { label: 'Projeção', value: 'Automática' },
+    specs: [
+      { label: 'Períodos', value: 'Dia / Sem / Mês' },
+      { label: 'Projeção', value: 'Ritmo diário' },
       { label: 'Radar', value: 'Oscilação %' },
     ],
   },
@@ -160,42 +141,66 @@ export const REAL_SCREENS: RealScreenItem[] = [
     id: 'equipe',
     label: 'Equipe, Comissões & DRE',
     shortLabel: 'Equipe & DRE',
-    badge: 'Lucro Real',
-    title: 'Comissionamento automático por cadista e DRE líquido do laboratório',
+    category: 'Resultado Líquido',
+    title: 'Comissionamento por cadista e DRE real descontando custos operacionais.',
     description:
-      'Calcule automaticamente a comissão percentual de cada CAD designer, lance despesas fixas e variáveis (licenças, discos de zircônia, energia) e veja a margem real do estúdio.',
+      'Acompanhe o volume produzido por cada designer, o valor exato de comissão percentual e a margem líquida real do laboratório após descontar discos de zircônia, licenças e estrutura.',
+    lightImage: '/screenshots/equipe-light.png',
     darkImage: '/screenshots/equipe-dark.png',
     highlights: [
-      'Produção, comissão e margem líquida individualizada por cadista',
-      'Gestão completa de despesas fixas, recorrentes e custos de fresagem',
-      'Margem líquida real (%) recalculada a cada caso finalizado',
-      'Ideal para escalar de cadista solo para laboratório com múltiplos designers',
+      'Painel individual por cadista com produção, comissão e margem do laboratório',
+      'Cadastro de despesas fixas e variáveis (Exocad, discos, fresagem, energia)',
+      'Lucro líquido real e margem percentual recalculados continuamente',
+      'Escala sem esforço do cadista autônomo para equipes multidisciplinares',
     ],
-    metrics: [
-      { label: 'DRE Real', value: 'Automático' },
-      { label: 'Comissões', value: 'Por Cadista' },
-      { label: 'Despesas', value: '7 Categorias' },
+    specs: [
+      { label: 'Cálculo', value: 'DRE automático' },
+      { label: 'Equipe', value: 'Comissão %' },
+      { label: 'Custos', value: '7 categorias' },
     ],
   },
   {
     id: 'agenda',
     label: 'Agenda & Prazos',
-    shortLabel: 'Agenda Visual',
-    badge: 'Zero Atrasos',
-    title: 'Calendário unificado de entregas CAD, cobranças e lançamentos',
+    shortLabel: 'Agenda',
+    category: 'Prazos',
+    title: 'Calendário integrado de entregas protéticas e datas de fechamento.',
     description:
-      'Nunca mais perca uma entrega de protocolo ou data de fechamento. Visualize prazos por dia, vencimentos de cobrança e lance novos casos diretamente na data desejada.',
+      'Enxergue o mês inteiro com distinção visual entre prazos de entrega, vencimentos de cobrança e lançamentos do dia — evitando atrasos em casos estéticos e protocolos.',
+    lightImage: '/screenshots/agenda-light.png',
     darkImage: '/screenshots/agenda-dark.png',
     highlights: [
-      'Cores distintas para Prazos de Entrega, Vencimentos e Trabalhos Lançados',
-      'Painel lateral diário com resumo financeiro e ação rápida por caso',
-      'Indicadores mensais de entregas, atrasos em aberto e valor programado',
-      'Acesso direto à folha de fechamento a partir do calendário',
+      'Filtros visuais para prazos de entrega, datas de cobrança e trabalhos lançados',
+      'Detalhamento diário lateral com valor total previsto e edição rápida',
+      'Lançamento direto de novos trabalhos na data selecionada',
+      'Acesso imediato à folha de fechamento a partir do vencimento',
     ],
-    metrics: [
-      { label: 'Sincronia', value: 'Tempo Real' },
-      { label: 'Vencimentos', value: 'Integrados' },
-      { label: 'SLA', value: 'Visual' },
+    specs: [
+      { label: 'Visão', value: 'Mensal + diária' },
+      { label: 'Alertas', value: 'Atraso zero' },
+      { label: 'Atalho', value: 'Folha PIX' },
+    ],
+  },
+  {
+    id: 'jarvis',
+    label: 'Assistente J.A.R.V.I.S.',
+    shortLabel: 'Assistente IA',
+    category: 'Produtividade',
+    title: 'Dite pedidos por voz, cole prints do WhatsApp e consulte o caixa sem sair do Exocad.',
+    description:
+      'Acionado por voz ("Ei Jarvis") ou pelo atalho global Ctrl+Shift+Space no Windows, o assistente lê prints de pedidos, lança trabalhos no banco local, gera planilhas Excel e responde por voz.',
+    lightImage: '/screenshots/jarvis-light.png',
+    darkImage: '/screenshots/jarvis-dark.png',
+    highlights: [
+      'Reconhecimento de voz PT-BR local (Whisper CPU, sem consumir VRAM da placa de vídeo)',
+      'Leitura de prints do WhatsApp e Exocad (Ctrl+V) para cadastrar casos e orçamentos',
+      'Atuação direta no sistema: cria registros, edita etapas e exporta planilhas',
+      'Opera 100% localmente via Ollama ou em modo híbrido com Gemini',
+    ],
+    specs: [
+      { label: 'Voz local', value: '0 MB VRAM' },
+      { label: 'Atalho', value: 'Ctrl+Shift+Esp' },
+      { label: 'Memória', value: '3 camadas' },
     ],
   },
 ];
@@ -218,7 +223,7 @@ export const DENTAL_3D_SERVICES: DentalServiceItem[] = [
     unitPrice: 135,
     material: 'Dissilicato (E-max)',
     cadMinutesPerUnit: 14,
-    category: 'Estética Digital',
+    category: 'Estética Dental',
   },
   {
     id: 'coroa',
@@ -236,138 +241,123 @@ export const DENTAL_3D_SERVICES: DentalServiceItem[] = [
     unitPrice: 98,
     material: 'Zircônia Multicamada',
     cadMinutesPerUnit: 16,
-    category: 'Implantes',
+    category: 'Reabilitação',
   },
   {
     id: 'protocolo',
-    name: 'Protocolo Barra + Coroas (Arcada)',
+    name: 'Protocolo sobre Implantes',
     shortName: 'Protocolo Arcada',
     unitPrice: 145,
     material: 'Zircônia + Ti-Base',
     cadMinutesPerUnit: 18,
-    category: 'Alta Complexidade',
+    category: 'Implantodontia',
   },
 ];
 
 export interface JarvisScenario {
   id: string;
   tag: string;
-  inputMode: 'voz' | 'print' | 'texto';
+  inputMode: 'Voz' | 'Print / OCR' | 'Consulta';
   command: string;
-  actions: Array<{ tool: string; summary: string }>;
+  steps: string[];
   reply: string;
-  resultCard: {
-    title: string;
-    badge: string;
-    rows: Array<{ label: string; value: string; accent?: 'cyan' | 'emerald' | 'amber' }>;
-  };
+  summary: Array<{ label: string; value: string }>;
 }
 
 export const JARVIS_SCENARIOS: JarvisScenario[] = [
   {
     id: 'voice-create',
-    tag: 'Comando de Voz "Ei Jarvis"',
-    inputMode: 'voz',
+    tag: 'Lançamento por voz',
+    inputMode: 'Voz',
     command:
-      '"Ei Jarvis, lança 6 lentes de contato E-max cor BL1 nos dentes 13 ao 23 da Dra. Beatriz Alencar para a paciente Mariana Costa, prioridade Express!"',
-    actions: [
-      { tool: 'lookup_dentist', summary: 'Cliente Dra. Beatriz Alencar (Tabela Personalizada R$ 135/el.)' },
-      { tool: 'create_job', summary: 'Caso criado no Kanban • Etapa: Recebido / STL • Odontograma 13–23' },
-      { tool: 'tts_speak', summary: 'Confirmação falada em voz neural PT-BR (0 MB VRAM)' },
+      '“Ei Jarvis, lança 6 lentes de contato E-max cor BL1 nos dentes 13 ao 23 da Dra. Beatriz Alencar para a paciente Mariana Costa, prioridade Express.”',
+    steps: [
+      'Tabela personalizada da Dra. Beatriz Alencar aplicada (R$ 135/elem.)',
+      'Caso inserido em Recebido / STL com odontograma FDI 13–23',
+      'Confirmação falada em voz neural PT-BR (0 MB VRAM)',
     ],
     reply:
-      'Caso lançado com sucesso! 6 Lentes de Contato em Dissilicato E-max (BL1) nos dentes 13, 12, 11, 21, 22 e 23 para Mariana Costa, vinculado à Dra. Beatriz Alencar no valor total de R$ 810,00 com prioridade Express.',
-    resultCard: {
-      title: 'Novo Caso Registrado no SQLite',
-      badge: 'EXPRESS • 6 ELEM.',
-      rows: [
-        { label: 'Paciente', value: 'Mariana Costa' },
-        { label: 'Odontograma FDI', value: '13, 12, 11, 21, 22, 23', accent: 'cyan' },
-        { label: 'Material & Cor', value: 'Dissilicato E-max • BL1' },
-        { label: 'Valor Calculado', value: 'R$ 810,00', accent: 'emerald' },
-      ],
-    },
+      'Caso registrado com sucesso: 6 Lentes de Contato em Dissilicato E-max (cor BL1, dentes 13 a 23) para Mariana Costa — total de R$ 810,00 com prioridade Express.',
+    summary: [
+      { label: 'Paciente', value: 'Mariana Costa' },
+      { label: 'Odontograma FDI', value: '13, 12, 11, 21, 22, 23' },
+      { label: 'Material e Cor', value: 'Dissilicato E-max · BL1' },
+      { label: 'Valor calculado', value: 'R$ 810,00' },
+    ],
   },
   {
     id: 'whatsapp-ocr',
-    tag: 'Visão de Tela & Print WhatsApp',
-    inputMode: 'print',
+    tag: 'Leitura de print do WhatsApp',
+    inputMode: 'Print / OCR',
     command:
-      '[Ctrl+V: Print de conversa do WhatsApp com pedido de protocolo 12 elementos + foto da guia clínica] → "Jarvis, lê esse print e monta o orçamento pro Dr. Henrique"',
-    actions: [
-      { tool: 'vision_ocr_qwen3vl', summary: 'Imagem analisada localmente na GPU (1,1s) — 12 elementos extraídos' },
-      { tool: 'generate_quote', summary: 'Orçamento estruturado com tabela do Implante Center Rio' },
+      '[Ctrl+V com print da conversa da clínica] — “Jarvis, extrai os dados desse pedido e monta o orçamento para o Dr. Henrique.”',
+    steps: [
+      'Print lido localmente via visão computacional (1,1 s)',
+      'Nota técnica recuperada: Ti-Base Medentika · espaço cimentante 0.05 mm',
+      'Orçamento estruturado pronto para copiar e responder',
     ],
     reply:
-      'Li o print da clínica! Extraí automaticamente: Protocolo Superior sobre Implantes (12 elementos, Zircônia Translúcida, Cor A1, Ti-Base Medentika). Orçamento pronto para copiar e responder no WhatsApp.',
-    resultCard: {
-      title: 'Orçamento Gerado via Visão IA',
-      badge: 'OCR LOCAL • 1,1s',
-      rows: [
-        { label: 'Cliente Detectado', value: 'Dr. Henrique Bastos (Clínica)' },
-        { label: 'Serviço Extraído', value: 'Protocolo sobre Implantes (12 el.)', accent: 'cyan' },
-        { label: 'Nota Técnica Aplicada', value: 'Ti-Base Medentika • 0.05 mm' },
-        { label: 'Total do Orçamento', value: 'R$ 2.670,00', accent: 'emerald' },
-      ],
-    },
+      'Identifiquei um Protocolo Superior sobre Implantes (12 elementos, Zircônia Translúcida, cor A1) para o Implante Center Rio. O orçamento total ficou em R$ 2.670,00.',
+    summary: [
+      { label: 'Cliente', value: 'Dr. Henrique Bastos (Clínica)' },
+      { label: 'Serviço extraído', value: 'Protocolo sobre Implantes (12 el.)' },
+      { label: 'Parâmetro clínico', value: 'Ti-Base Medentika · 0.05 mm' },
+      { label: 'Orçamento', value: 'R$ 2.670,00' },
+    ],
   },
   {
     id: 'dre-pix',
-    tag: 'Financeiro, DRE & Fechamento',
-    inputMode: 'texto',
+    tag: 'DRE e fechamentos da semana',
+    inputMode: 'Consulta',
     command:
-      '"Quem tem fechamento vencendo esta semana e qual o meu lucro líquido real do mês já descontando comissões e despesas?"',
-    actions: [
-      { tool: 'check_payment_schedules', summary: '3 fechamentos identificados nos próximos 3 dias' },
-      { tool: 'compute_dre_summary', summary: 'DRE mensal calculado com comissões + despesas fixas' },
-      { tool: 'export_spreadsheet', summary: 'Planilha Excel (.xlsx) pronta para download' },
+      '“Quais fechamentos vencem nos próximos dias e qual é o meu lucro líquido real do mês?”',
+    steps: [
+      '3 clientes localizados com vencimento nas próximas 72h',
+      'Comissões de 4 cadistas e despesas do mês consolidadas',
+      'Planilha gerencial (.xlsx) disponibilizada para download',
     ],
     reply:
-      'Seu faturamento mensal atual é R$ 15.270,00. Descontando R$ 4.772,50 de comissões da equipe e R$ 2.960,00 de despesas, seu Lucro Líquido Real é R$ 7.537,50 (margem de 49,4%). Há 3 clientes com fechamento próximo somando R$ 6.840,00.',
-    resultCard: {
-      title: 'Diagnóstico DRE & Cobranças',
-      badge: 'MARGEM 49,4%',
-      rows: [
-        { label: 'Faturamento Mês', value: 'R$ 15.270,00' },
-        { label: 'Comissões + Despesas', value: '- R$ 7.732,50', accent: 'amber' },
-        { label: 'Lucro Líquido Real', value: 'R$ 7.537,50', accent: 'emerald' },
-        { label: 'Fechamentos (72h)', value: '3 folhas • R$ 6.840,00', accent: 'cyan' },
-      ],
-    },
+      'Faturamento do mês em R$ 15.270,00. Descontando R$ 4.772,50 de comissões e R$ 2.960,00 de despesas, o lucro líquido real é de R$ 7.537,50 (margem de 49,4%). Há R$ 6.840,00 em folhas prontas para envio.',
+    summary: [
+      { label: 'Faturamento mensal', value: 'R$ 15.270,00' },
+      { label: 'Comissões + custos', value: '- R$ 7.732,50' },
+      { label: 'Lucro líquido real', value: 'R$ 7.537,50 (49,4%)' },
+      { label: 'Fechamentos (72h)', value: '3 folhas · R$ 6.840,00' },
+    ],
   },
 ];
 
 export const FAQ_ITEMS = [
   {
-    q: 'O Fluxo CAD integra mesmo com o Exocad sem precisar redigitar tudo?',
-    a: 'Sim. O Fluxo CAD possui um monitor nativo de pastas do Exocad (Exocad Watcher) que lê automaticamente arquivos .dentalProject (XML) assim que são salvos, extraindo nome do paciente, dentista/clínica, odontograma FDI com os dentes ativos, cor VITA, material e sugestão de serviço.',
+    q: 'Como funciona a integração automática com o Exocad?',
+    a: 'Você indica a pasta de trabalho do Exocad nas configurações do Fluxo CAD. Sempre que um arquivo .dentalProject (XML) é criado ou atualizado, o sistema lê paciente, dentista/clínica, dentes ativos no odontograma FDI, escala VITA e material, sugerindo o cadastro pronto para o Kanban.',
   },
   {
-    q: 'Funciona sem internet ou meus dados ficam presos na nuvem de terceiros?',
-    a: 'Seus dados ficam 100% no seu computador, em um banco SQLite local ultrarrápido com backups automáticos. Você continua operando normalmente mesmo se a internet cair, garantindo total privacidade dos pacientes e conformidade com a LGPD.',
+    q: 'O sistema depende de internet para funcionar no dia a dia?',
+    a: 'Não. O Fluxo CAD roda como aplicativo desktop nativo no Windows com banco SQLite local e backups automáticos. Mesmo se a internet do laboratório oscilar, sua produção, cadastro de trabalhos e consultas seguem operando normalmente com total privacidade dos dados clínicos (LGPD).',
   },
   {
-    q: 'Posso usar em vários computadores, tablets e celulares no laboratório?',
-    a: 'Sim! O aplicativo desktop nativo inclui um servidor proxy LAN integrado. Qualquer outro PC, notebook, tablet ou celular conectado ao mesmo Wi-Fi acessa o Fluxo CAD em tempo real pelo navegador (com proteção opcional por PIN de rede), mantendo o Kanban e financeiro sincronizados instantaneamente.',
+    q: 'Consigo usar em mais de um computador, tablet ou celular na bancada?',
+    a: 'Sim. O aplicativo inclui um servidor de rede local (LAN). Qualquer estação, notebook, tablet ou celular conectado ao mesmo Wi-Fi acessa o sistema pelo navegador em tempo real, com proteção opcional por PIN de rede.',
   },
   {
-    q: 'Como funciona o assistente J.A.R.V.I.S. por voz e visão de tela?',
-    a: 'Você pode acionar o J.A.R.V.I.S. de qualquer lugar do Windows usando o atalho global Ctrl+Shift+Space (mesmo com o Exocad ou WhatsApp abertos) ou dizendo "Ei Jarvis". Ele aceita comandos de voz (Whisper PT-BR local), texto e prints de tela (Ctrl+V), podendo operar 100% localmente via Ollama ou em modo híbrido com Gemini.',
+    q: 'O assistente J.A.R.V.I.S. consome a placa de vídeo usada pelo Exocad?',
+    a: 'O reconhecimento de voz (Whisper PT-BR) e a síntese de voz neural operam com 0 MB de VRAM. Para inteligência de texto e leitura de prints, você pode alternar entre modelos locais otimizados (Ollama) ou modo híbrido na nuvem (Gemini) conforme a configuração da sua máquina.',
   },
   {
-    q: 'O QR Code PIX na Folha de Fechamento funciona em qualquer banco?',
-    a: 'Sim. O Fluxo CAD gera o padrão oficial BR Code (EMVCo / Banco Central) diretamente com sua chave PIX cadastrada e o valor exato da folha de fechamento. O dentista ou clínica só aponta a câmera do banco ou usa o código Copia e Cola enviado no WhatsApp.',
+    q: 'O QR Code PIX gerado na folha de fechamento é aceito em todos os bancos?',
+    a: 'Sim. O sistema gera o código BR Code oficial (padrão EMVCo / Banco Central) vinculado à sua chave PIX e ao valor exato da folha de fechamento. O dentista pode pagar apontando a câmera ou usando o Copia e Cola enviado pelo WhatsApp.',
   },
   {
-    q: 'Serve tanto para cadista autônomo em home office quanto para grandes laboratórios?',
-    a: 'Perfeitamente. O sistema é multi-tenant e modular: cadistas autônomos usam o fluxo enxuto para controlar clientes, tabelas personalizadas e fechamento PIX, enquanto grandes laboratórios ativam gestão completa de equipe, comissões por cadista, DRE líquido, múltiplas marcas White-Label e acesso LAN simultâneo.',
+    q: 'O Fluxo CAD atende tanto cadistas autônomos quanto laboratórios maiores?',
+    a: 'Sim. Para cadistas solo, oferece organização de clientes, tabelas individuais, cronômetro por trabalho e fechamento PIX rápido. Para laboratórios com equipe, libera comissões por cadista, DRE líquido, múltiplas contas White-Label e acesso simultâneo na rede local.',
   },
   {
-    q: 'Como funcionam as atualizações do sistema e o suporte técnico?',
-    a: 'O Fluxo CAD conta com Central de Atualizações OTA (Over-The-Air) integrada: novas melhorias chegam diretamente no app sem apagar seu banco de dados ou configurações. Além disso, nossa equipe da VEXX Web oferece implantação assistida e suporte direto pelo WhatsApp +55 21 98020-2308.',
+    q: 'Posso colocar o logotipo e as cores do meu próprio laboratório?',
+    a: 'Sim. A aba Marca & Preços permite configurar logomarca, CNPJ, dados de PIX, dez paletas executivas ou qualquer cor HEX personalizada, além de cinco superfícies visuais (Dia Clássico, Papel Quente, Noite Grafite, Azul Profundo e OLED).',
   },
   {
-    q: 'Posso personalizar com a logo e as cores do meu laboratório?',
-    a: 'Sim! O modo White-Label permite cadastrar sua logomarca, CNPJ, dados PIX, escolher entre 10 paletas executivas ou qualquer cor HEX personalizada, além de 5 superfícies visuais (Dia Clássico, Papel Quente, Noite Grafite, Azul Profundo CAD e OLED Preto Puro).',
+    q: 'Como funcionam as atualizações e o suporte após a contratação?',
+    a: 'O sistema conta com atualização integrada via Central OTA — novas melhorias são aplicadas mantendo seu banco de dados intacto. A implantação assistida e o suporte técnico são realizados diretamente pela equipe da VEXX Web pelo WhatsApp +55 21 98020-2308.',
   },
 ];

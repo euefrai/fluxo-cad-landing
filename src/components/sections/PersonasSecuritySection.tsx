@@ -1,158 +1,123 @@
-import {
-  Building2,
-  Database,
-  HardDriveDownload,
-  KeyRound,
-  Laptop,
-  Lock,
-  Network,
-  ShieldCheck,
-  Sparkles,
-} from 'lucide-react';
+import { Check, ShieldCheck } from 'lucide-react';
 
-const PERSONAS = [
+const PROFILES = [
   {
-    icon: Laptop,
-    tag: 'Home Office & Autônomo',
-    title: 'Cadistas Exocad Solo',
-    desc: 'Organize clientes com tabelas personalizadas, cronometre quanto ganha por hora no Exocad e cobre em 1 clique com QR Code PIX no WhatsApp.',
-    highlights: [
+    tag: 'Home Office',
+    title: 'Cadistas Autônomos',
+    desc: 'Organize clientes com tabelas próprias, cronometre o tempo gasto em cada projeto Exocad e envie folhas com QR Code PIX em segundos.',
+    items: [
       'Leitura automática de pastas .dentalProject',
-      'Folha semanal/quinzenal com PIX instantâneo',
-      'J.A.R.V.I.S. por voz enquanto você desenha',
+      'Folha semanal ou quinzenal via WhatsApp',
+      'Comandos de voz sem sair do desenho',
     ],
   },
   {
-    icon: Sparkles,
-    tag: 'Design Centers & Equipes',
+    tag: 'Equipe & Comissões',
     title: 'Estúdios de Prótese Digital',
-    desc: 'Centralize múltiplos cadistas na rede Wi-Fi, automatize o cálculo de comissões por designer e acompanhe o DRE líquido sem planilhas.',
-    highlights: [
-      'Até 6+ cadistas com margem individual',
-      'White-Label com sua logomarca e paleta',
-      'Radar de oscilação de clínicas e doutores',
+    desc: 'Sincronize vários designers na mesma rede Wi-Fi, calcule comissões individuais automaticamente e visualize a margem real de cada caso.',
+    items: [
+      'Comissionamento por cadista e DRE mensal',
+      'Identidade visual própria (White-Label)',
+      'Radar de variação de demanda por clínica',
     ],
   },
   {
-    icon: Building2,
-    tag: 'Alta Produção & 5 Eixos',
-    title: 'Laboratórios Enterprise',
-    desc: 'Gerencie fresadoras 5 eixos, impressão 3D, múltiplas marcas/unidades, controle rigoroso de repetições e entregas Express sem atrasos.',
-    highlights: [
-      'Multi-tenant para filiais e marcas próprias',
-      'Controle de causa raiz de retrabalhos',
-      'Acesso simultâneo em PCs e tablets na LAN',
+    tag: 'Alta Produção',
+    title: 'Laboratórios & Fresagem 5 Eixos',
+    desc: 'Controle protocolos, lentes, guias cirúrgicos e placas em escala, reduzindo atrasos e rastreando a origem de cada repetição.',
+    items: [
+      'Múltiplas contas e unidades isoladas',
+      'Acesso simultâneo em PCs e tablets (LAN)',
+      'Implantação assistida e atualização OTA',
     ],
   },
 ];
 
-const SECURITY_PILLARS = [
+const SECURITY_ITEMS = [
   {
-    icon: Database,
-    title: 'SQLite 3 Local (WAL)',
-    desc: 'Seus registros, pacientes e histórico financeiro moram no seu próprio computador — sem mensalidade oculta de banco em nuvem.',
+    title: 'Banco SQLite 3 local',
+    desc: 'Todos os pacientes, trabalhos e histórico financeiro ficam no seu computador, sem dependência de nuvem de terceiros.',
   },
   {
-    icon: Lock,
-    title: 'Privacidade Total & LGPD',
-    desc: 'Modo Privacidade oculta cifras em tela compartilhada, e a IA local (Ollama) processa prints sem enviar dados clínicos para fora.',
+    title: 'Privacidade e LGPD',
+    desc: 'Modo Privacidade oculta cifras em tela compartilhada, e modelos locais permitem usar IA sem enviar dados clínicos para fora.',
   },
   {
-    icon: Network,
-    title: 'PIN de Segurança LAN',
-    desc: 'Compartilhe o acesso com estações da equipe no Wi-Fi local protegendo o painel com PIN exclusivo de rede.',
+    title: 'Acesso LAN com PIN',
+    desc: 'Libere o acesso para outros computadores e tablets no laboratório protegendo o painel com PIN de segurança.',
   },
   {
-    icon: HardDriveDownload,
-    title: 'Backups & Atualizações OTA',
-    desc: 'Backups automáticos locais, exportação JSON instantânea e Central OTA que atualiza o app preservando 100% dos seus dados.',
+    title: 'Backups e Central OTA',
+    desc: 'Rotina automática de backup local, exportação JSON instantânea e atualizações OTA que preservam integralmente seus dados.',
   },
 ];
 
 export function PersonasSecuritySection() {
   return (
-    <section className="relative py-24 sm:py-28 border-t border-slate-800/70">
+    <section className="py-24 sm:py-28 bg-[#F2F6F6] border-t border-[#E1EAEA]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-20">
-        {/* Personas */}
+        {/* Profiles */}
         <div>
-          <div className="max-w-2xl space-y-3 mb-10">
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono-tech uppercase tracking-wider bg-cyan-500/10 text-cyan-300 border border-cyan-500/25">
-              <KeyRound className="w-3.5 h-3.5" />
-              Feito para Escalar com Você
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
-              Do cadista solo ao laboratório com fresadoras 5 eixos
+          <div className="max-w-2xl space-y-3 mb-12">
+            <div className="font-mono-tech text-xs uppercase tracking-[0.16em] text-[#0D5C63] font-medium">
+              Estrutura Escalável
+            </div>
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#102027] leading-tight">
+              Do cadista independente ao laboratório de alta demanda.
             </h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {PERSONAS.map((p) => {
-              const Icon = p.icon;
-              return (
-                <div
-                  key={p.title}
-                  className="glass-panel glass-card-hover rounded-3xl p-7 flex flex-col justify-between gap-5"
-                >
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className="w-11 h-11 rounded-2xl bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center">
-                        <Icon className="w-5 h-5 text-cyan-400" />
-                      </div>
-                      <span className="text-[10px] font-mono-tech uppercase px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-300">
-                        {p.tag}
-                      </span>
-                    </div>
-                    <div>
-                      <h3 className="text-xl font-bold text-white">{p.title}</h3>
-                      <p className="text-sm text-slate-400 mt-2 leading-relaxed">{p.desc}</p>
-                    </div>
+            {PROFILES.map((p) => (
+              <div
+                key={p.title}
+                className="bg-white rounded-2xl border border-[#DCE6E7] p-7 flex flex-col justify-between gap-6 shadow-xs"
+              >
+                <div className="space-y-3">
+                  <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#B08952] font-semibold">
+                    {p.tag}
                   </div>
-
-                  <ul className="space-y-2 pt-3 border-t border-slate-800/80 text-xs text-slate-300">
-                    {p.highlights.map((h) => (
-                      <li key={h} className="flex items-center gap-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0" />
-                        <span>{h}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  <h3 className="text-xl font-bold text-[#102027]">{p.title}</h3>
+                  <p className="text-sm text-[#52626B] leading-relaxed">{p.desc}</p>
                 </div>
-              );
-            })}
+
+                <ul className="space-y-2.5 pt-4 border-t border-[#ECEAE3] text-xs sm:text-[13px] text-[#31424B]">
+                  {p.items.map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <Check className="w-4 h-4 text-[#0D5C63] flex-shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
         </div>
 
-        {/* Enterprise Security & Architecture */}
-        <div className="rounded-3xl p-6 sm:p-10 bg-gradient-to-br from-slate-900/90 via-[#071022] to-slate-950 border border-slate-800">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        {/* Local-First Clinical Governance Strip */}
+        <div className="bg-white rounded-3xl border border-[#DCE6E7] p-7 sm:p-10 shadow-xs">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-8 border-b border-[#ECEAE3]">
             <div>
-              <div className="inline-flex items-center gap-2 text-xs font-mono-tech uppercase text-emerald-300 mb-2">
+              <div className="inline-flex items-center gap-2 font-mono-tech text-xs uppercase tracking-wider text-[#0D5C63] font-medium mb-2">
                 <ShieldCheck className="w-4 h-4" />
-                Arquitetura Local-First & Segurança Empresarial
+                Arquitetura Local-First & Segurança Clínica
               </div>
-              <h3 className="text-2xl sm:text-3xl font-bold text-white">
-                Velocidade de aplicativo nativo. Controle total dos seus dados.
+              <h3 className="text-2xl sm:text-3xl font-bold text-[#102027]">
+                Seus dados clínicos sob sua guarda — com velocidade nativa.
               </h3>
             </div>
-            <div className="text-xs font-mono-tech text-slate-400 px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 self-start">
-              Windows 10/11 Nativo • Electron + Node + SQLite
+            <div className="font-mono-tech text-xs text-[#52626B] px-3 py-1.5 rounded-lg bg-[#F7F6F2] border border-[#E4E2DA] self-start">
+              Windows 10/11 · Electron + SQLite WAL
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {SECURITY_PILLARS.map((sec) => {
-              const Icon = sec.icon;
-              return (
-                <div
-                  key={sec.title}
-                  className="p-5 rounded-2xl bg-slate-950/75 border border-slate-800/90 space-y-2.5"
-                >
-                  <Icon className="w-5 h-5 text-cyan-400" />
-                  <div className="text-sm font-bold text-white">{sec.title}</div>
-                  <p className="text-xs text-slate-400 leading-relaxed">{sec.desc}</p>
-                </div>
-              );
-            })}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pt-8">
+            {SECURITY_ITEMS.map((sec) => (
+              <div key={sec.title} className="space-y-2">
+                <div className="text-sm font-bold text-[#102027]">{sec.title}</div>
+                <p className="text-xs sm:text-[13px] text-[#52626B] leading-relaxed">{sec.desc}</p>
+              </div>
+            ))}
           </div>
         </div>
       </div>

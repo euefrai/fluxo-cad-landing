@@ -15,7 +15,7 @@ import { FloatingWhatsapp } from './components/ui/FloatingWhatsapp';
 
 export function App() {
   return (
-    <div className="min-h-screen bg-[#040711] text-slate-100 overflow-x-clip">
+    <div className="min-h-screen bg-white text-[#102027] overflow-x-clip">
       <Navbar />
       <main>
         <HeroSection />

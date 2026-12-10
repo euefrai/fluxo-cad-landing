@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Calculator, Clock, MessageCircle, TrendingUp } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import { buildWhatsappUrl } from '@/data/fluxoData';
 
 export function RoiCalculatorSection() {
@@ -8,40 +8,38 @@ export function RoiCalculatorSection() {
   const [activeClients, setActiveClients] = useState(14);
 
   const metrics = useMemo(() => {
-    // Estimated conservative admin + billing + WhatsApp time saved per case & per closing sheet
     const adminHoursSaved = Math.round((monthlyCases * 6 + activeClients * 28) / 60);
-    // Typical 3.5% unbilled / forgotten adjustments & untracked repetitions recovered
     const recoveredMonthly = Math.round(monthlyCases * avgTicket * 0.042);
     const annualUpside = recoveredMonthly * 12;
     return { adminHoursSaved, recoveredMonthly, annualUpside };
   }, [monthlyCases, avgTicket, activeClients]);
 
   return (
-    <section className="relative py-24 sm:py-28 border-t border-slate-800/70 bg-slate-950/40">
+    <section className="py-24 sm:py-28 bg-white border-t border-[#E6E4DC]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="glass-panel rounded-3xl p-6 sm:p-10 lg:p-12 border border-cyan-500/20">
+        <div className="rounded-3xl bg-[#FAF9F6] border border-[#E4E2DA] p-6 sm:p-10 lg:p-12 shadow-clinical">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            {/* Left Sliders */}
+            {/* Sliders Column */}
             <div className="lg:col-span-7 space-y-6">
               <div className="space-y-2.5">
-                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono-tech uppercase tracking-wider bg-cyan-500/10 text-cyan-300 border border-cyan-500/25">
-                  <Calculator className="w-3.5 h-3.5" />
-                  Simulador de Retorno Empresarial (ROI)
-                </span>
-                <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
-                  Quanto seu laboratório deixa na mesa todos os meses?
+                <div className="font-mono-tech text-xs uppercase tracking-[0.16em] text-[#0D5C63] font-medium">
+                  Estimativa de Retorno Operacional
+                </div>
+                <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#102027]">
+                  Calcule o ganho de tempo e caixa na sua bancada.
                 </h2>
-                <p className="text-sm sm:text-base text-slate-400">
-                  Ajuste o volume da sua operação para estimar o tempo de bancada recuperado e o
-                  faturamento protegido contra cobranças esquecidas e retrabalhos sem rastreio.
+                <p className="text-sm sm:text-base text-[#52626B] leading-relaxed">
+                  Simule o volume mensal do seu estúdio para estimar horas economizadas com
+                  fechamentos manuais e receita protegida contra trabalhos esquecidos ou repetições
+                  sem controle.
                 </p>
               </div>
 
               <div className="space-y-5 pt-2">
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
-                    <span className="text-slate-300 font-medium">Trabalhos CAD / mês</span>
-                    <span className="font-mono-tech font-bold text-cyan-300">
+                    <span className="text-[#31424B] font-medium">Trabalhos CAD por mês</span>
+                    <span className="font-mono-tech font-semibold text-[#0D5C63]">
                       {monthlyCases} casos
                     </span>
                   </div>
@@ -52,14 +50,14 @@ export function RoiCalculatorSection() {
                     step={5}
                     value={monthlyCases}
                     onChange={(e) => setMonthlyCases(Number(e.target.value))}
-                    className="cad-slider w-full"
+                    className="clinical-slider w-full"
                   />
                 </div>
 
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
-                    <span className="text-slate-300 font-medium">Ticket médio por caso</span>
-                    <span className="font-mono-tech font-bold text-cyan-300">
+                    <span className="text-[#31424B] font-medium">Valor médio por trabalho</span>
+                    <span className="font-mono-tech font-semibold text-[#0D5C63]">
                       {avgTicket.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                     </span>
                   </div>
@@ -70,16 +68,16 @@ export function RoiCalculatorSection() {
                     step={20}
                     value={avgTicket}
                     onChange={(e) => setAvgTicket(Number(e.target.value))}
-                    className="cad-slider w-full"
+                    className="clinical-slider w-full"
                   />
                 </div>
 
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
-                    <span className="text-slate-300 font-medium">
-                      Dentistas, Clínicas e Laboratórios ativos
+                    <span className="text-[#31424B] font-medium">
+                      Dentistas, clínicas e laboratórios ativos
                     </span>
-                    <span className="font-mono-tech font-bold text-cyan-300">
+                    <span className="font-mono-tech font-semibold text-[#0D5C63]">
                       {activeClients} clientes
                     </span>
                   </div>
@@ -90,48 +88,43 @@ export function RoiCalculatorSection() {
                     step={1}
                     value={activeClients}
                     onChange={(e) => setActiveClients(Number(e.target.value))}
-                    className="cad-slider w-full"
+                    className="clinical-slider w-full"
                   />
                 </div>
               </div>
             </div>
 
-            {/* Right Results Card */}
-            <div className="lg:col-span-5 rounded-3xl p-6 sm:p-7 bg-gradient-to-br from-slate-900 via-slate-950 to-[#061523] border border-emerald-500/30 space-y-5">
-              <div className="text-xs font-mono-tech uppercase tracking-wider text-emerald-300">
-                Impacto Estimado com o Fluxo CAD
+            {/* Result Sheet */}
+            <div className="lg:col-span-5 rounded-2xl p-6 sm:p-8 bg-white border border-[#E2E0D8] shadow-xs space-y-5">
+              <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#B08952] font-semibold">
+                Projeção Estimada · Fluxo CAD
               </div>
 
-              <div className="space-y-4">
-                <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-3">
-                  <div>
-                    <div className="text-xs text-slate-400">Tempo administrativo economizado</div>
-                    <div className="text-2xl sm:text-3xl font-bold font-mono-tech text-cyan-300 mt-0.5">
-                      +{metrics.adminHoursSaved}h / mês
-                    </div>
+              <div className="divide-y divide-[#ECEAE3]">
+                <div className="pb-4">
+                  <div className="text-xs text-[#637680]">Tempo administrativo recuperado</div>
+                  <div className="text-3xl font-bold font-display text-[#102027] mt-1 tabular-nums">
+                    +{metrics.adminHoursSaved} horas
+                    <span className="text-sm font-normal text-[#637680] ml-1.5">/ mês</span>
                   </div>
-                  <Clock className="w-8 h-8 text-cyan-400/70" />
                 </div>
 
-                <div className="p-4 rounded-2xl bg-slate-950/80 border border-emerald-500/25 flex items-center justify-between gap-3">
-                  <div>
-                    <div className="text-xs text-slate-400">
-                      Receita mensal protegida (PIX + rastreio)
-                    </div>
-                    <div className="text-2xl sm:text-3xl font-bold font-mono-tech text-emerald-300 mt-0.5">
-                      {metrics.recoveredMonthly.toLocaleString('pt-BR', {
-                        style: 'currency',
-                        currency: 'BRL',
-                        maximumFractionDigits: 0,
-                      })}
-                    </div>
+                <div className="py-4">
+                  <div className="text-xs text-[#637680]">
+                    Receita mensal protegida (fechamento e rastreio)
                   </div>
-                  <TrendingUp className="w-8 h-8 text-emerald-400/80" />
+                  <div className="text-3xl font-bold font-display text-[#0D5C63] mt-1 tabular-nums">
+                    {metrics.recoveredMonthly.toLocaleString('pt-BR', {
+                      style: 'currency',
+                      currency: 'BRL',
+                      maximumFractionDigits: 0,
+                    })}
+                  </div>
                 </div>
 
-                <div className="px-4 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-200 flex items-center justify-between">
-                  <span>Projeção anual protegida:</span>
-                  <strong className="font-mono-tech text-sm">
+                <div className="pt-4 flex items-center justify-between text-sm">
+                  <span className="text-[#52626B]">Impacto anual estimado</span>
+                  <strong className="font-mono-tech text-[#102027]">
                     {metrics.annualUpside.toLocaleString('pt-BR', {
                       style: 'currency',
                       currency: 'BRL',
@@ -144,14 +137,14 @@ export function RoiCalculatorSection() {
 
               <a
                 href={buildWhatsappUrl(
-                  `Olá! Fiz a simulação de ROI do Fluxo CAD (${monthlyCases} casos/mês, ${activeClients} clientes) e quero implantar o sistema no meu laboratório.`
+                  `Olá! Fiz a estimativa no site do Fluxo CAD (${monthlyCases} casos/mês, ${activeClients} clientes) e gostaria de conversar sobre a implantação.`
                 )}
                 target="_blank"
                 rel="noreferrer"
-                className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition"
+                className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl bg-[#0D5C63] hover:bg-[#094146] text-white font-semibold text-sm transition"
               >
                 <MessageCircle className="w-4 h-4" />
-                Falar com Consultor Agora
+                Conversar com a equipe técnica
               </a>
             </div>
           </div>
