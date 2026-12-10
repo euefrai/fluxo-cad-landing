@@ -1,20 +1,20 @@
 import { useState } from 'react';
 import { Check, Image as ImageIcon, Keyboard, Mic, Volume2 } from 'lucide-react';
-import { JARVIS_SCENARIOS } from '@/data/fluxoData';
+import { FLUXO_AI_SCENARIOS } from '@/data/fluxoData';
 
-export function JarvisAiSection() {
-  const [activeScenarioId, setActiveScenarioId] = useState(JARVIS_SCENARIOS[0].id);
+export function FluxoAiSection() {
+  const [activeScenarioId, setActiveScenarioId] = useState(FLUXO_AI_SCENARIOS[0].id);
   const scenario =
-    JARVIS_SCENARIOS.find((s) => s.id === activeScenarioId) || JARVIS_SCENARIOS[0];
+    FLUXO_AI_SCENARIOS.find((s) => s.id === activeScenarioId) || FLUXO_AI_SCENARIOS[0];
 
   return (
-    <section id="jarvis-ia" className="py-24 sm:py-28 bg-[#F7F6F2] border-t border-[#E6E4DC]">
+    <section id="fluxo-ai" className="py-24 sm:py-28 bg-[#F7F6F2] border-t border-[#E6E4DC]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
           {/* Left Editorial Description */}
           <div className="lg:col-span-5 space-y-6">
             <div className="font-mono-tech text-xs uppercase tracking-[0.16em] text-[#0D5C63] font-medium">
-              Assistente Integrado · J.A.R.V.I.S.
+              Assistente Integrado · Fluxo AI
             </div>
 
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#102027] leading-[1.12]">
@@ -30,10 +30,10 @@ export function JarvisAiSection() {
               <kbd className="px-2 py-0.5 rounded-md bg-white border border-[#DCDAD1] font-mono-tech text-xs text-[#102027]">
                 Ctrl + Shift + Space
               </kbd>{' '}
-              em qualquer janela do Windows ou diga{' '}
-              <strong className="font-semibold text-[#102027]">“Ei Jarvis”</strong>. O assistente
-              interpreta voz em português, lê prints do WhatsApp e executa ações reais no banco
-              local.
+              em qualquer janela do Windows ou ative o{' '}
+              <strong className="font-semibold text-[#102027]">Fluxo AI</strong> por comando de voz.
+              O assistente interpreta voz em português, lê prints do WhatsApp e executa ações reais
+              no banco local.
             </p>
 
             <div className="divide-y divide-[#E4E2DA] border-y border-[#E4E2DA] pt-1">
@@ -63,7 +63,7 @@ export function JarvisAiSection() {
           <div className="lg:col-span-7 space-y-4">
             {/* Scenario Tabs */}
             <div className="flex flex-wrap gap-2">
-              {JARVIS_SCENARIOS.map((sc) => {
+              {FLUXO_AI_SCENARIOS.map((sc) => {
                 const active = sc.id === scenario.id;
                 const Icon =
                   sc.inputMode === 'Voz'
@@ -96,10 +96,10 @@ export function JarvisAiSection() {
                   <span className="w-2 h-2 rounded-full bg-[#0D5C63]" />
                   <div>
                     <div className="text-xs font-bold text-[#102027]">
-                      J.A.R.V.I.S. · Assistente Operacional
+                      Fluxo AI · Assistente Operacional
                     </div>
                     <div className="text-[11px] font-mono-tech text-[#6B7C85]">
-                      SQLite Local · Escuta “Ei Jarvis” · Voz Neural PT-BR
+                      SQLite Local · Comandos de Voz · Voz Neural PT-BR
                     </div>
                   </div>
                 </div>

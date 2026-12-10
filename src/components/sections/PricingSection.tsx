@@ -31,7 +31,7 @@ export function PricingSection() {
         'Até 6 cadistas com cálculo automático de comissões',
         'White-Label completo (sua marca, CNPJ e paleta)',
         'DRE líquido com despesas fixas e variáveis',
-        'Assistente J.A.R.V.I.S. por voz e leitura de prints',
+        'Fluxo AI por voz e leitura de prints',
         'Acesso multi-estação na rede Wi-Fi (LAN) com PIN',
         'Suporte prioritário direto pelo WhatsApp',
       ],
@@ -57,21 +57,22 @@ export function PricingSection() {
     <section id="planos" className="py-24 sm:py-28 bg-white border-t border-[#E6E4DC]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
           <div className="max-w-2xl space-y-3">
             <div className="font-mono-tech text-xs uppercase tracking-[0.16em] text-[#0D5C63] font-medium">
-              Licenciamento & Planos
+              Programa Beta Aberta · Condições de Pioneiro
             </div>
             <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-bold tracking-tight text-[#102027] leading-[1.12]">
-              Escolha o modelo ideal para o{' '}
+              Entre na{' '}
               <span className="font-serif-accent italic font-normal text-[#0D5C63]">
-                momento do seu laboratório
-              </span>
-              .
+                Beta aberta
+              </span>{' '}
+              e ajude a moldar a plataforma.
             </h2>
             <p className="text-[#52626B] text-base">
-              Assinatura flexível com implantação acompanhada — ou licença vitalícia de pagamento
-              único sem mensalidades.
+              Cadistas e laboratórios pioneiros recebem implantação acompanhada, acesso direto à
+              engenharia da VEXX Web, todas as atualizações OTA da evolução da Beta e condições
+              exclusivas de entrada.
             </p>
           </div>
 
@@ -100,28 +101,60 @@ export function PricingSection() {
           </div>
         </div>
 
+        {/* Pioneer Beta Program 3-Step Transparency Strip */}
+        <div className="mb-8 rounded-2xl bg-[#FAF9F6] border border-[#E4E2DA] p-5 sm:p-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {[
+              {
+                step: '01 · Implantação assistida',
+                text: 'Instalamos e configuramos o Exocad Watcher, rede LAN e tabela de preços junto com sua equipe.',
+              },
+              {
+                step: '02 · Feedback direto na engenharia',
+                text: 'Sugestões e ajustes da rotina real de prótese entram com prioridade nas liberações semanais via OTA.',
+              },
+              {
+                step: '03 · Condição de pioneiro travada',
+                text: 'Quem entra durante a Fase Beta Aberta garante valores especiais e acesso às evoluções da plataforma.',
+              },
+            ].map((item, idx) => (
+              <div
+                key={item.step}
+                className={idx > 0 ? 'md:border-l md:border-[#E4E2DA] md:pl-6' : ''}
+              >
+                <div className="font-mono-tech text-xs font-semibold text-[#8A6838] uppercase tracking-wider">
+                  {item.step}
+                </div>
+                <p className="text-xs sm:text-[13px] text-[#52626B] mt-1.5 leading-relaxed">
+                  {item.text}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
         {/* Highlighted Lifetime License Strip (Deep Petrol Clinical Authority) */}
         <div className="mb-8 rounded-3xl bg-[#0D2B30] text-white p-7 sm:p-9 shadow-clinical">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-2.5 max-w-2xl">
               <div className="font-mono-tech text-[11px] uppercase tracking-[0.16em] text-[#D4B07A] font-semibold">
-                Licença Vitalícia · Pagamento Único via PIX
+                Condição Exclusiva Beta Aberta · Pagamento Único via PIX
               </div>
               <h3 className="text-2xl sm:text-3xl font-bold text-white">
-                Fluxo CAD Vitalício — sem mensalidades
+                Fluxo CAD Vitalício (Pioneiro) — sem mensalidades
               </h3>
               <p className="text-sm text-[#BDD0D3] leading-relaxed">
-                Código exclusivo vinculado à sua máquina (
+                Disponível durante a fase Beta aberta: código exclusivo vinculado à sua máquina (
                 <span className="font-mono-tech text-white">FCAD-XXXX</span>), aplicativo Windows
-                nativo, banco SQLite local, integração Exocad, J.A.R.V.I.S. por voz e atualizações
-                via OTA.
+                nativo, SQLite local, integração Exocad, Fluxo AI por voz e atualizações OTA
+                contínuas da Beta para as próximas versões.
               </p>
             </div>
 
             <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end gap-3.5 flex-shrink-0">
               <div className="text-left lg:text-right">
                 <div className="font-mono-tech text-[11px] uppercase text-[#9AB6BA]">
-                  Investimento único
+                  Valor de pioneiro · único
                 </div>
                 <div className="text-4xl font-bold font-display text-white tabular-nums">
                   R$ 497
@@ -130,14 +163,14 @@ export function PricingSection() {
               </div>
               <a
                 href={buildWhatsappUrl(
-                  'Olá! Quero adquirir a Licença Vitalícia do Fluxo CAD (R$ 497 pagamento único).'
+                  'Olá! Quero garantir a Licença Vitalícia de Pioneiro na Fase Beta Aberta do Fluxo CAD (R$ 497 pagamento único).'
                 )}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#FAF9F6] hover:bg-white text-[#0D2B30] font-bold text-sm transition whitespace-nowrap"
               >
                 <MessageCircle className="w-4 h-4 text-[#0D5C63]" />
-                Garantir licença vitalícia
+                Garantir vaga de pioneiro
               </a>
             </div>
           </div>

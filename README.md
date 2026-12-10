@@ -1,6 +1,6 @@
 # Fluxo CAD — Landing Page Empresarial (3D Interativo + Telas Reais)
 
-Landing page oficial do **Fluxo CAD**, desenvolvida pela **VEXX Web**, com exemplos interativos em WebGL 3D (Three.js), capturas reais do sistema funcionando (modos Escuro CAD e Claro Executivo), simulador do assistente **J.A.R.V.I.S. IA**, calculadora de ROI, planos e integração direta com WhatsApp e Instagram.
+Landing page oficial do **Fluxo CAD** (Fase Beta Aberta), desenvolvida pela **VEXX Web**, com exemplos interativos em WebGL 3D (Three.js), capturas reais do sistema funcionando (modos Dia Clássico e Noturno CAD), simulador do **Fluxo AI**, calculadora de retorno operacional, planos e integração direta com WhatsApp e Instagram.
 
 ## Destaques Técnicos
 
@@ -9,7 +9,7 @@ Landing page oficial do **Fluxo CAD**, desenvolvida pela **VEXX Web**, com exemp
   1. **Odontograma FDI 3D Clicável:** Clique diretamente nos 16 dentes da arcada superior 3D com cálculo de orçamento e tempo CAD em tempo real.
   2. **Bloco Zircônia 98mm & Fresagem 5 Eixos:** Simulação CAM com 4 coroas aninhadas, sprues e spindle 5 eixos animado.
   3. **Inspeção de Camadas Protéticas:** Controle individual de visibilidade das camadas e presets de câmera.
-- **Capturas Reais do Fluxo CAD em Produção:** 8 módulos reais (Dashboard, Kanban 5 etapas, Fechamento com QR Code PIX, J.A.R.V.I.S. IA, Odontograma FDI, Analytics/Meta, Equipe & DRE e Agenda) com alternância real de tema e ampliação em tela cheia.
+- **Capturas Reais do Fluxo CAD em Produção (Beta):** 8 módulos reais (Dashboard, Kanban 5 etapas, Fechamento com QR Code PIX, Fluxo AI, Odontograma FDI, Analytics/Meta, Equipe & DRE e Agenda) com alternância real de tema e ampliação em tela cheia.
 - **Pronto para Deploy no Render:** Inclui `render.yaml` configurado com Static Site, cache de assets e rewrite SPA.
 
 ## Desenvolvimento Local

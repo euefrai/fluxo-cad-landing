@@ -29,19 +29,19 @@ export function ContactCtaSection() {
           <div className="lg:col-span-5 flex flex-col justify-between gap-7">
             <div className="space-y-3.5">
               <div className="font-mono-tech text-xs uppercase tracking-[0.16em] text-[#0D5C63] font-medium">
-                Atendimento & Implantação
+                Beta Aberta · Laboratórios Pioneiros
               </div>
               <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#102027] leading-tight">
-                Agende uma demonstração com a equipe{' '}
+                Participe dos testes oficiais com a equipe{' '}
                 <span className="font-serif-accent italic font-normal text-[#0D5C63]">
                   {CONTACT.companyName}
                 </span>
                 .
               </h2>
               <p className="text-[#52626B] text-base leading-relaxed">
-                Mostramos o sistema operando ao vivo com cenários de prótese digital, configuramos a
-                integração com sua pasta Exocad e auxiliamos na migração inicial da sua tabela de
-                preços.
+                O Fluxo CAD está em <strong>fase Beta aberta</strong>: fazemos uma demonstração ao
+                vivo, implantamos na bancada do seu laboratório e acompanhamos o uso de perto para
+                evoluir o sistema com atualizações OTA contínuas.
               </p>
             </div>
 
@@ -98,7 +98,7 @@ export function ContactCtaSection() {
               {[
                 'Configuração Exocad Watcher',
                 'Ajuste da rede Wi-Fi LAN',
-                'Setup de voz J.A.R.V.I.S.',
+                'Setup de voz Fluxo AI',
                 'Importação da tabela de preços',
               ].map((txt) => (
                 <span key={txt} className="flex items-center gap-1.5">
@@ -112,10 +112,12 @@ export function ContactCtaSection() {
           {/* Right Clean Briefing Form */}
           <div className="lg:col-span-7 bg-[#FAF9F6] rounded-3xl border border-[#E4E2DA] p-6 sm:p-9 shadow-clinical">
             <div className="mb-6">
-              <h3 className="text-2xl font-bold text-[#102027]">Solicitar demonstração</h3>
+              <h3 className="text-2xl font-bold text-[#102027]">
+                Inscrever laboratório na Beta Aberta
+              </h3>
               <p className="text-sm text-[#52626B] mt-1">
                 Informe os dados básicos abaixo para iniciar o atendimento direto no nosso WhatsApp
-                com seu cenário já detalhado.
+                e garantir sua vaga no grupo de laboratórios pioneiros.
               </p>
             </div>
 

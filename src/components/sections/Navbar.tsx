@@ -6,7 +6,7 @@ const NAV_LINKS = [
   { href: '#sistema-real', label: 'O Sistema' },
   { href: '#lab-3d', label: 'Estúdio 3D' },
   { href: '#funcionalidades', label: 'Recursos' },
-  { href: '#jarvis-ia', label: 'Assistente IA' },
+  { href: '#fluxo-ai', label: 'Fluxo AI' },
   { href: '#planos', label: 'Planos' },
   { href: '#faq', label: 'Dúvidas' },
   { href: '#contato', label: 'Contato' },
@@ -26,12 +26,33 @@ export function Navbar() {
     <header
       className={`fixed top-0 inset-x-0 z-50 transition-all duration-200 ${
         scrolled
-          ? 'bg-white/94 backdrop-blur-md border-b border-[#E6E4DC] shadow-xs'
-          : 'bg-white/80 backdrop-blur-sm border-b border-[#EFECE5]'
+          ? 'bg-white/95 backdrop-blur-md border-b border-[#E6E4DC] shadow-xs'
+          : 'bg-white/90 backdrop-blur-sm border-b border-[#EFECE5]'
       }`}
     >
+      {/* Subtle Editorial Open Beta Announcement Bar */}
+      <div className="bg-[#0B2226] text-[#DFEAEB] border-b border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-center sm:justify-between gap-x-4 gap-y-1 text-[11.5px]">
+          <div className="flex items-center gap-2 text-center sm:text-left">
+            <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#D4B07A] flex-shrink-0" />
+            <span className="font-mono-tech uppercase tracking-wider text-[#D4B07A] font-semibold">
+              Fase Beta Aberta
+            </span>
+            <span className="text-[#BDD0D3]">
+              · Programa de testes com laboratórios e cadistas pioneiros com evolução contínua via OTA.
+            </span>
+          </div>
+          <a
+            href="#contato"
+            className="font-semibold text-white hover:text-[#D4B07A] underline underline-offset-4 transition whitespace-nowrap"
+          >
+            Participar como pioneiro →
+          </a>
+        </div>
+      </div>
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="h-[72px] flex items-center justify-between gap-4">
+        <div className="h-[68px] flex items-center justify-between gap-4">
           {/* Architectural Monogram Brand */}
           <a href="#" className="flex items-center gap-3 flex-shrink-0 group">
             <div className="w-9 h-9 rounded-xl bg-[#0D5C63] flex items-center justify-center relative flex-shrink-0">
@@ -41,8 +62,11 @@ export function Navbar() {
               <span className="absolute bottom-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#D4B07A]" />
             </div>
             <div className="leading-tight whitespace-nowrap">
-              <div className="font-display font-bold text-base text-[#102027] tracking-tight">
-                Fluxo CAD
+              <div className="font-display font-bold text-base text-[#102027] tracking-tight flex items-center gap-2">
+                <span>Fluxo CAD</span>
+                <span className="font-mono-tech text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#FAF6EE] text-[#8A6838] border border-[#E3D5B9] font-semibold">
+                  Beta
+                </span>
               </div>
               <div className="text-[10px] font-mono-tech text-[#6B7C85] tracking-wide">
                 por {CONTACT.companyName}
@@ -84,14 +108,14 @@ export function Navbar() {
             </a>
             <a
               href={buildWhatsappUrl(
-                'Olá! Vim pelo site do Fluxo CAD e gostaria de agendar uma demonstração.'
+                'Olá! Vim pelo site do Fluxo CAD e quero participar da Fase Beta Aberta com meu laboratório.'
               )}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0D5C63] hover:bg-[#094146] text-white font-semibold text-xs sm:text-[13px] transition whitespace-nowrap flex-shrink-0"
             >
               <MessageCircle className="w-4 h-4 flex-shrink-0" />
-              Agendar demonstração
+              Entrar na Beta
             </a>
           </div>
 

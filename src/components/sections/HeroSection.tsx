@@ -4,14 +4,18 @@ import { buildWhatsappUrl, CONTACT } from '@/data/fluxoData';
 
 export function HeroSection() {
   return (
-    <section className="pt-28 sm:pt-32 pb-16 sm:pb-24 bg-white">
+    <section className="pt-36 sm:pt-40 pb-16 sm:pb-24 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-10 items-center">
           {/* Left Editorial Column */}
           <div className="lg:col-span-6 space-y-6">
-            <div className="flex items-center gap-3 text-xs font-mono-tech uppercase tracking-[0.16em] text-[#0D5C63] font-medium">
-              <span className="w-6 h-px bg-[#B08952]" />
-              <span>Gestão CAD/CAM Odontológico · Desktop & LAN</span>
+            <div className="flex flex-wrap items-center gap-2.5 text-xs font-mono-tech uppercase tracking-[0.14em] font-medium">
+              <span className="px-2.5 py-1 rounded-md bg-[#FAF6EE] border border-[#E3D5B9] text-[#8A6838] font-semibold">
+                Fase Beta Aberta
+              </span>
+              <span className="text-[#0D5C63]">
+                Testes com laboratórios pioneiros · Desktop & LAN
+              </span>
             </div>
 
             <h1 className="text-4xl sm:text-5xl xl:text-[56px] font-bold tracking-tight text-[#102027] leading-[1.07]">
@@ -21,25 +25,27 @@ export function HeroSection() {
             </h1>
 
             <p className="text-base sm:text-[17px] text-[#4E5F68] leading-relaxed max-w-xl">
-              O <strong className="font-semibold text-[#102027]">Fluxo CAD</strong> reúne em um
-              aplicativo nativo para Windows a leitura automática de projetos Exocad, Kanban em 5
-              etapas com cronômetro, Odontograma FDI, comissões de equipe, folha de fechamento com{' '}
+              Atualmente em <strong className="font-semibold text-[#102027]">fase Beta aberta</strong>{' '}
+              com cadistas e laboratórios pioneiros, o{' '}
+              <strong className="font-semibold text-[#102027]">Fluxo CAD</strong> reúne em um
+              aplicativo Windows nativo a leitura automática de projetos Exocad, Kanban em 5 etapas
+              com cronômetro, Odontograma FDI, comissões, folha com{' '}
               <strong className="font-semibold text-[#102027]">QR Code PIX</strong> e assistente por
-              voz — tudo armazenado localmente no seu laboratório.
+              voz — evoluindo continuamente com feedback real de bancada.
             </p>
 
             {/* Direct Action Buttons */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
               <a
                 href={buildWhatsappUrl(
-                  'Olá! Gostaria de agendar uma demonstração do Fluxo CAD para o meu laboratório.'
+                  'Olá! Quero participar da Fase Beta Aberta do Fluxo CAD como laboratório pioneiro e agendar uma demonstração.'
                 )}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#0D5C63] hover:bg-[#094146] text-white font-semibold text-sm transition whitespace-nowrap shadow-xs"
               >
                 <MessageCircle className="w-4 h-4 flex-shrink-0" />
-                Agendar demonstração ao vivo
+                Participar da Beta Aberta
                 <ArrowRight className="w-4 h-4 flex-shrink-0" />
               </a>
 
@@ -48,7 +54,7 @@ export function HeroSection() {
                 className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#FAF9F6] hover:bg-[#F1EFE9] border border-[#DFDDD4] text-[#102027] font-semibold text-sm transition whitespace-nowrap"
               >
                 <Play className="w-3.5 h-3.5 text-[#0D5C63] flex-shrink-0" />
-                Ver telas reais do sistema
+                Ver telas reais da Beta
               </a>
             </div>
 
@@ -60,11 +66,11 @@ export function HeroSection() {
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Check className="w-4 h-4 text-[#0D5C63]" />
-                Rede Wi-Fi para equipe
+                Atualizações OTA frequentes da Beta
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Check className="w-4 h-4 text-[#0D5C63]" />
-                Suporte direto: {CONTACT.phoneDisplay}
+                Canal direto: {CONTACT.phoneDisplay}
               </span>
             </div>
 

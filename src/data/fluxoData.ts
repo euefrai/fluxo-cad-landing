@@ -182,15 +182,15 @@ export const REAL_SCREENS: RealScreenItem[] = [
     ],
   },
   {
-    id: 'jarvis',
-    label: 'Assistente J.A.R.V.I.S.',
-    shortLabel: 'Assistente IA',
+    id: 'fluxo-ai',
+    label: 'Fluxo AI',
+    shortLabel: 'Fluxo AI',
     category: 'Produtividade',
     title: 'Dite pedidos por voz, cole prints do WhatsApp e consulte o caixa sem sair do Exocad.',
     description:
-      'Acionado por voz ("Ei Jarvis") ou pelo atalho global Ctrl+Shift+Space no Windows, o assistente lê prints de pedidos, lança trabalhos no banco local, gera planilhas Excel e responde por voz.',
-    lightImage: '/screenshots/jarvis-light.png',
-    darkImage: '/screenshots/jarvis-dark.png',
+      'Acionado por comando de voz ou pelo atalho global Ctrl+Shift+Space no Windows, o Fluxo AI lê prints de pedidos, lança trabalhos no banco local, gera planilhas Excel e responde por voz.',
+    lightImage: '/screenshots/fluxo-ai-light.png',
+    darkImage: '/screenshots/fluxo-ai-dark.png',
     highlights: [
       'Reconhecimento de voz PT-BR local (Whisper CPU, sem consumir VRAM da placa de vídeo)',
       'Leitura de prints do WhatsApp e Exocad (Ctrl+V) para cadastrar casos e orçamentos',
@@ -254,7 +254,7 @@ export const DENTAL_3D_SERVICES: DentalServiceItem[] = [
   },
 ];
 
-export interface JarvisScenario {
+export interface FluxoAiScenario {
   id: string;
   tag: string;
   inputMode: 'Voz' | 'Print / OCR' | 'Consulta';
@@ -264,13 +264,13 @@ export interface JarvisScenario {
   summary: Array<{ label: string; value: string }>;
 }
 
-export const JARVIS_SCENARIOS: JarvisScenario[] = [
+export const FLUXO_AI_SCENARIOS: FluxoAiScenario[] = [
   {
     id: 'voice-create',
     tag: 'Lançamento por voz',
     inputMode: 'Voz',
     command:
-      '“Ei Jarvis, lança 6 lentes de contato E-max cor BL1 nos dentes 13 ao 23 da Dra. Beatriz Alencar para a paciente Mariana Costa, prioridade Express.”',
+      '“Fluxo AI, lança 6 lentes de contato E-max cor BL1 nos dentes 13 ao 23 da Dra. Beatriz Alencar para a paciente Mariana Costa, prioridade Express.”',
     steps: [
       'Tabela personalizada da Dra. Beatriz Alencar aplicada (R$ 135/elem.)',
       'Caso inserido em Recebido / STL com odontograma FDI 13–23',
@@ -290,7 +290,7 @@ export const JARVIS_SCENARIOS: JarvisScenario[] = [
     tag: 'Leitura de print do WhatsApp',
     inputMode: 'Print / OCR',
     command:
-      '[Ctrl+V com print da conversa da clínica] — “Jarvis, extrai os dados desse pedido e monta o orçamento para o Dr. Henrique.”',
+      '[Ctrl+V com print da conversa da clínica] — “Fluxo AI, extrai os dados desse pedido e monta o orçamento para o Dr. Henrique.”',
     steps: [
       'Print lido localmente via visão computacional (1,1 s)',
       'Nota técnica recuperada: Ti-Base Medentika · espaço cimentante 0.05 mm',
@@ -329,6 +329,10 @@ export const JARVIS_SCENARIOS: JarvisScenario[] = [
 
 export const FAQ_ITEMS = [
   {
+    q: 'O que significa o Fluxo CAD estar em fase Beta aberta?',
+    a: 'Significa que o sistema principal (leitor Exocad .dentalProject, Kanban 5 etapas, Odontograma FDI, fechamento com QR Code PIX, DRE, SQLite local, rede LAN e Fluxo AI) já está funcional e em testes práticos com laboratórios e cadistas pioneiros. Quem entra nesta fase recebe acompanhamento direto da VEXX Web, atualizações frequentes via Central OTA, influencia prioridades do roadmap e garante condições especiais de pioneiro.',
+  },
+  {
     q: 'Como funciona a integração automática com o Exocad?',
     a: 'Você indica a pasta de trabalho do Exocad nas configurações do Fluxo CAD. Sempre que um arquivo .dentalProject (XML) é criado ou atualizado, o sistema lê paciente, dentista/clínica, dentes ativos no odontograma FDI, escala VITA e material, sugerindo o cadastro pronto para o Kanban.',
   },
@@ -341,7 +345,7 @@ export const FAQ_ITEMS = [
     a: 'Sim. O aplicativo inclui um servidor de rede local (LAN). Qualquer estação, notebook, tablet ou celular conectado ao mesmo Wi-Fi acessa o sistema pelo navegador em tempo real, com proteção opcional por PIN de rede.',
   },
   {
-    q: 'O assistente J.A.R.V.I.S. consome a placa de vídeo usada pelo Exocad?',
+    q: 'O Fluxo AI consome a placa de vídeo usada pelo Exocad?',
     a: 'O reconhecimento de voz (Whisper PT-BR) e a síntese de voz neural operam com 0 MB de VRAM. Para inteligência de texto e leitura de prints, você pode alternar entre modelos locais otimizados (Ollama) ou modo híbrido na nuvem (Gemini) conforme a configuração da sua máquina.',
   },
   {

@@ -5,7 +5,7 @@ import { FaqSection } from './components/sections/FaqSection';
 import { FeaturesBentoSection } from './components/sections/FeaturesBentoSection';
 import { Footer } from './components/sections/Footer';
 import { HeroSection } from './components/sections/HeroSection';
-import { JarvisAiSection } from './components/sections/JarvisAiSection';
+import { FluxoAiSection } from './components/sections/FluxoAiSection';
 import { Navbar } from './components/sections/Navbar';
 import { PersonasSecuritySection } from './components/sections/PersonasSecuritySection';
 import { PricingSection } from './components/sections/PricingSection';
@@ -23,7 +23,7 @@ export function App() {
         <SystemShowcaseSection />
         <DentalLab3DExplorer />
         <FeaturesBentoSection />
-        <JarvisAiSection />
+        <FluxoAiSection />
         <RoiCalculatorSection />
         <PersonasSecuritySection />
         <PricingSection />

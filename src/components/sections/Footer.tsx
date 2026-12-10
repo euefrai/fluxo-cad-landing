@@ -17,7 +17,12 @@ export function Footer() {
                 <span className="absolute bottom-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#D4B07A]" />
               </div>
               <div>
-                <div className="font-display font-bold text-base text-white">Fluxo CAD</div>
+                <div className="font-display font-bold text-base text-white flex items-center gap-2">
+                  <span>Fluxo CAD</span>
+                  <span className="font-mono-tech text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/10 text-[#D4B07A] border border-[#D4B07A]/30">
+                    Beta Aberta
+                  </span>
+                </div>
                 <div className="text-xs font-mono-tech text-[#8CA6AA]">
                   Desenvolvido por {CONTACT.companyName}
                 </div>
@@ -41,7 +46,7 @@ export function Footer() {
                 { href: '#sistema-real', label: 'Telas reais' },
                 { href: '#lab-3d', label: 'Estúdio 3D' },
                 { href: '#funcionalidades', label: 'Recursos' },
-                { href: '#jarvis-ia', label: 'Assistente IA' },
+                { href: '#fluxo-ai', label: 'Fluxo AI' },
                 { href: '#planos', label: 'Planos e Vitalício' },
                 { href: '#faq', label: 'Dúvidas' },
               ].map((l) => (
