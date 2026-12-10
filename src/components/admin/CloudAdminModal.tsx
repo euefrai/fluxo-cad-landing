@@ -46,6 +46,7 @@ interface LicenseUser {
   age: number | null;
   studioName: string;
   notes: string;
+  planType?: string;
   accessType: 'lifetime' | 'temporary';
   expiresAt: string;
   isExpired?: boolean;
@@ -454,6 +455,34 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
       await loadAll(true);
     } catch (err) {
       notify('err', err instanceof Error ? err.message : 'Erro ao salvar usuário.');
+    }
+  };
+
+  const handleQuickRenewUser = async (
+    u: LicenseUser,
+    mode: 'monthly' | 'annual' | 'lifetime'
+  ) => {
+    const label =
+      mode === 'monthly' ? '+30 dias (Mensal)' : mode === 'annual' ? '+365 dias (Anual)' : 'Vitalício';
+    if (!window.confirm(`Aplicar renovação "${label}" para "${u.name}"?`)) return;
+    try {
+      const payload =
+        mode === 'lifetime'
+          ? { accessType: 'lifetime', planType: 'vitalicio', paymentStatus: 'paid' }
+          : {
+              accessType: 'temporary',
+              renewDays: mode === 'annual' ? 365 : 30,
+              planType: mode === 'annual' ? 'anual' : 'mensal',
+              paymentStatus: 'paid',
+            };
+      await apiFetch(`/api/admin/users/${encodeURIComponent(u.id)}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+      notify('ok', `"${u.name}" renovado (${label})!`);
+      await loadAll(true);
+    } catch (err) {
+      notify('err', err instanceof Error ? err.message : 'Erro ao renovar licença.');
     }
   };
 
@@ -995,9 +1024,9 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
                                   : u.status === 'banned_temp'
                                     ? `Suspenso até ${new Date(u.banUntil).toLocaleString('pt-BR')}`
                                     : u.isExpired
-                                      ? 'Momentâneo Expirado'
+                                      ? `${u.planType === 'mensal' ? 'Mensal' : u.planType === 'anual' ? 'Anual' : 'Momentâneo'} Expirado`
                                       : u.accessType === 'temporary'
-                                        ? `Momentâneo até ${new Date(u.expiresAt).toLocaleString('pt-BR')}`
+                                        ? `${u.planType === 'mensal' ? 'Mensal' : u.planType === 'anual' ? 'Anual' : 'Momentâneo'} até ${new Date(u.expiresAt).toLocaleString('pt-BR')}`
                                         : 'Vitalício Ativo'}
                               </span>
                             </div>
@@ -1033,6 +1062,34 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
                           </div>
 
                           <div className="flex items-center gap-1.5 flex-wrap flex-shrink-0">
+                            {u.accessType === 'temporary' && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => handleQuickRenewUser(u, 'monthly')}
+                                  className="px-2 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 text-[11px] font-bold cursor-pointer"
+                                  title="Adicionar +30 dias"
+                                >
+                                  +30d
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleQuickRenewUser(u, 'annual')}
+                                  className="px-2 py-1.5 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-800 text-[11px] font-bold cursor-pointer"
+                                  title="Adicionar +1 ano"
+                                >
+                                  +1 ano
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleQuickRenewUser(u, 'lifetime')}
+                                  className="px-2 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-bold cursor-pointer"
+                                  title="Promover para Vitalício"
+                                >
+                                  Vitalício
+                                </button>
+                              </>
+                            )}
                             <button
                               type="button"
                               onClick={() => openEditUser(u)}
@@ -1444,7 +1501,7 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
                         required
                         value={newAdmUsername}
                         onChange={(e) => setNewAdmUsername(e.target.value)}
-                        placeholder="ex.: socio.tiago"
+                        placeholder="ex.: socio.fluxo"
                         className="w-full rounded-xl border border-[#DCDAD1] px-3 py-2 text-xs"
                       />
                     </div>
@@ -1457,7 +1514,7 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
                         required
                         value={newAdmName}
                         onChange={(e) => setNewAdmName(e.target.value)}
-                        placeholder="Ex.: Tiago Silva"
+                        placeholder="Ex.: Lucas Mendes"
                         className="w-full rounded-xl border border-[#DCDAD1] px-3 py-2 text-xs"
                       />
                     </div>

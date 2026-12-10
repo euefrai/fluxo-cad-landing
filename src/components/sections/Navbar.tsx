@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Instagram, Menu, MessageCircle, Phone, X } from 'lucide-react';
+import { Download, Instagram, Menu, MessageCircle, Phone, X } from 'lucide-react';
 import { buildWhatsappUrl, CONTACT } from '@/data/fluxoData';
+
+interface NavbarProps {
+  installerUrl?: string;
+}
 
 const NAV_LINKS = [
   { href: '#sistema-real', label: 'O Sistema' },
@@ -12,7 +16,7 @@ const NAV_LINKS = [
   { href: '#contato', label: 'Contato' },
 ];
 
-export function Navbar() {
+export function Navbar({ installerUrl }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -106,6 +110,17 @@ export function Navbar() {
               <Phone className="w-3.5 h-3.5 text-[#0D5C63]" />
               {CONTACT.phoneDisplay}
             </a>
+            {installerUrl && (
+              <a
+                href={installerUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#0D2B30] hover:bg-[#143d44] text-white font-semibold text-xs transition whitespace-nowrap flex-shrink-0"
+              >
+                <Download className="w-3.5 h-3.5 text-[#D4B07A] flex-shrink-0" />
+                Baixar App
+              </a>
+            )}
             <a
               href={buildWhatsappUrl(
                 'Olá! Vim pelo site do Fluxo CAD e quero participar da Fase Beta Aberta com meu laboratório.'
@@ -147,6 +162,17 @@ export function Navbar() {
             ))}
           </div>
           <div className="flex flex-col gap-2 pt-2 border-t border-[#ECEAE3]">
+            {installerUrl && (
+              <a
+                href={installerUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-[#0D2B30] hover:bg-[#143d44] text-white font-semibold text-sm transition"
+              >
+                <Download className="w-4 h-4 text-[#D4B07A] flex-shrink-0" />
+                Baixar Aplicativo Windows (.exe)
+              </a>
+            )}
             <a
               href={buildWhatsappUrl('Olá! Quero conhecer o Fluxo CAD para o meu laboratório.')}
               target="_blank"

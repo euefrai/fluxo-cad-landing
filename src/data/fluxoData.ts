@@ -380,6 +380,6 @@ export const FAQ_ITEMS = [
   },
   {
     q: 'Como funciona o licenciamento e o suporte durante a Fase Beta Aberta?',
-    a: 'Atualmente o licenciamento implementado no sistema é a Licença Vitalícia (pagamento único via PIX com código exclusivo FCAD-XXXX vinculado à máquina, sem mensalidades). Para agendar demonstração, testar na fase Beta ou tirar dúvidas técnicas, o atendimento é direto com a VEXX Web pelo WhatsApp +55 21 98020-2308.',
+    a: 'Você escolhe entre assinatura Mensal (30 dias), ciclo Anual (365 dias) ou Licença Vitalícia (pagamento único via PIX sem mensalidades), sempre com código exclusivo FCAD-XXXX vinculado à sua estação. Para agendar demonstração, testar na fase Beta ou tirar dúvidas técnicas, o atendimento é direto com a VEXX Web pelo WhatsApp +55 21 98020-2308.',
   },
 ];

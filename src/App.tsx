@@ -34,7 +34,8 @@ const DEFAULT_CHECKOUT: CheckoutPublicSettings = {
   pixKey: '',
   pixBeneficiary: 'VEXX Web — Fluxo CAD',
   supportWhatsapp: '5521980202308',
-  installerUrl: '',
+  installerUrl:
+    'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.0/FluxoCAD-Setup-1.0.0.exe',
   installerVersion: '1.0.0',
 };
 
@@ -78,9 +79,12 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-white text-[#102027] overflow-x-clip">
-      <Navbar />
+      <Navbar installerUrl={checkout.installerUrl} />
       <main>
-        <HeroSection />
+        <HeroSection
+          installerUrl={checkout.installerUrl}
+          installerVersion={checkout.installerVersion}
+        />
         <EcosystemStrip />
         <SystemShowcaseSection />
         <DentalLab3DExplorer />

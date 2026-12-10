@@ -1,4 +1,4 @@
-import { Check, MessageCircle, QrCode } from 'lucide-react';
+import { Check, Download, MessageCircle, QrCode } from 'lucide-react';
 import type {
   CheckoutPublicSettings,
   PlanBillingOption,
@@ -178,6 +178,25 @@ export function PricingSection({ checkout, onOpenCheckout }: PricingSectionProps
                 </li>
               ))}
             </ul>
+
+            {checkout?.installerUrl && (
+              <div className="pt-5 border-t border-white/12 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-[11px] text-[#9AB6BA] leading-relaxed">
+                  Já possui código? Baixe o instalador Windows. No 1º aviso azul do SmartScreen
+                  (Beta), clique em <strong className="text-white">Mais informações</strong> →{' '}
+                  <strong className="text-white">Executar assim mesmo</strong>.
+                </p>
+                <a
+                  href={checkout.installerUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-semibold text-xs transition whitespace-nowrap"
+                >
+                  <Download className="w-4 h-4 text-[#D4B07A]" />
+                  Baixar FluxoCAD-Setup.exe (v{checkout.installerVersion})
+                </a>
+              </div>
+            )}
           </div>
         )}
 

@@ -395,7 +395,10 @@ export function getDistributionSettings() {
     pixKey: String(saved.pixKey || ''),
     pixBeneficiary: String(saved.pixBeneficiary || 'VEXX Web — Fluxo CAD'),
     supportWhatsapp: String(saved.supportWhatsapp || '5521980202308'),
-    installerUrl: String(saved.installerUrl || ''),
+    installerUrl: String(
+      saved.installerUrl ||
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.0/FluxoCAD-Setup-1.0.0.exe'
+    ),
     installerVersion: String(saved.installerVersion || '1.0.0'),
   };
 }
@@ -700,6 +703,16 @@ export async function updateLicenseUser(id, patch = {}, actorName = 'Admin') {
   let nextExpiresAt = existing.expiresAt;
   if (nextAccessType === 'lifetime') {
     nextExpiresAt = '';
+  } else if (patch.renewDays !== undefined && Number(patch.renewDays) > 0) {
+    const baseMs = Math.max(
+      Date.now(),
+      existing.expiresAt && Number.isFinite(Date.parse(existing.expiresAt))
+        ? Date.parse(existing.expiresAt)
+        : 0
+    );
+    nextExpiresAt = new Date(
+      baseMs + Math.trunc(Number(patch.renewDays)) * 24 * 60 * 60 * 1000
+    ).toISOString();
   } else if (patch.expiresAt || patch.untilIso || patch.durationValue) {
     nextExpiresAt = computeFutureIso({
       untilIso: patch.expiresAt || patch.untilIso,
@@ -707,6 +720,15 @@ export async function updateLicenseUser(id, patch = {}, actorName = 'Admin') {
       durationUnit: patch.durationUnit,
     });
   }
+
+  const nextPlanType =
+    nextAccessType === 'lifetime'
+      ? 'vitalicio'
+      : patch.planType
+        ? String(patch.planType)
+        : existing.planType === 'mensal' || existing.planType === 'anual'
+          ? existing.planType
+          : 'momentaneo';
 
   let nextAge = existing.age;
   if (patch.age !== undefined) {
@@ -727,7 +749,7 @@ export async function updateLicenseUser(id, patch = {}, actorName = 'Admin') {
     notes: patch.notes !== undefined ? String(patch.notes).trim() : existing.notes,
     paymentStatus: patch.paymentStatus !== undefined ? String(patch.paymentStatus) : existing.paymentStatus,
     accessType: nextAccessType,
-    planType: nextAccessType === 'temporary' ? 'momentaneo' : 'vitalicio',
+    planType: nextPlanType,
     expiresAt: nextExpiresAt,
     features: patch.features !== undefined ? normalizeFeatures(patch.features) : existing.features,
     boundMachineId: patch.unbindMachine === true ? '' : existing.boundMachineId,

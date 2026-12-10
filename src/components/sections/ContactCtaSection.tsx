@@ -132,7 +132,7 @@ export function ContactCtaSection() {
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Ex.: Dr. Rafael / Tiago Silva"
+                    placeholder="Ex.: Dr. Rafael / Lucas Mendes"
                     className="w-full px-4 py-3 rounded-xl bg-white border border-[#DCDAD1] focus:border-[#0D5C63] focus:outline-none text-sm text-[#102027] placeholder:text-[#98A4AA]"
                   />
                 </div>
