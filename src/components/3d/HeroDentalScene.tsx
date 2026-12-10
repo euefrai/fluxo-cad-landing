@@ -253,7 +253,7 @@ export function HeroDentalScene() {
         <div className="flex items-center gap-2.5">
           <span className="w-2 h-2 rounded-full bg-[#0D5C63]" />
           <span className="font-mono-tech text-[11px] uppercase tracking-wider text-[#3F535C] font-medium">
-            Inspeção 3D · Coroa sobre Ti-Base (#16)
+            Demo 3D Ilustrativa · Caso Prótese (#16)
           </span>
         </div>
         <div className="flex items-center gap-1.5">

@@ -5,7 +5,7 @@ import { buildWhatsappUrl, CONTACT } from '@/data/fluxoData';
 export function ContactCtaSection() {
   const [name, setName] = useState('');
   const [studio, setStudio] = useState('');
-  const [profile, setProfile] = useState('Laboratório / Estúdio Digital');
+  const [profile, setProfile] = useState('Estúdio Digital c/ Equipe');
   const [notes, setNotes] = useState('');
 
   const handleSubmit = (e: FormEvent) => {
@@ -157,8 +157,8 @@ export function ContactCtaSection() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {[
                     'Cadista Solo (Home Office)',
-                    'Laboratório / Estúdio Digital',
-                    'Grande Lab + 5 Eixos',
+                    'Estúdio Digital c/ Equipe',
+                    'Laboratório de Prótese',
                   ].map((opt) => (
                     <button
                       key={opt}

@@ -2,53 +2,53 @@ import { Check, ShieldCheck } from 'lucide-react';
 
 const PROFILES = [
   {
-    tag: 'Home Office',
+    tag: 'Individual',
     title: 'Cadistas Autônomos',
-    desc: 'Organize clientes com tabelas próprias, cronometre o tempo gasto em cada projeto Exocad e envie folhas com QR Code PIX em segundos.',
+    desc: 'Organize clientes com tabelas próprias, cronometre o tempo de desenho de cada trabalho e gere folhas de fechamento com QR Code PIX.',
     items: [
-      'Leitura automática de pastas .dentalProject',
-      'Folha semanal ou quinzenal via WhatsApp',
-      'Comandos de voz sem sair do desenho',
+      'Monitor de pasta Exocad (.dentalProject XML)',
+      'Folha semanal, quinzenal ou mensal com QR Code PIX',
+      'Comandos de voz e prints via Fluxo AI',
     ],
   },
   {
     tag: 'Equipe & Comissões',
     title: 'Estúdios de Prótese Digital',
-    desc: 'Sincronize vários designers na mesma rede Wi-Fi, calcule comissões individuais automaticamente e visualize a margem real de cada caso.',
+    desc: 'Compartilhe o acesso na rede Wi-Fi local entre estações, calcule comissões percentuais por cadista e acompanhe o lucro líquido real.',
     items: [
-      'Comissionamento por cadista e DRE mensal',
-      'Identidade visual própria (White-Label)',
-      'Radar de variação de demanda por clínica',
+      'Comissionamento por cadista + cadastro de despesas',
+      'White-Label com logotipo, CNPJ e cor personalizada',
+      'Radar de oscilação (7d e 30d) por cliente e cadista',
     ],
   },
   {
-    tag: 'Alta Produção',
-    title: 'Laboratórios & Fresagem 5 Eixos',
-    desc: 'Controle protocolos, lentes, guias cirúrgicos e placas em escala, reduzindo atrasos e rastreando a origem de cada repetição.',
+    tag: 'Múltiplas Contas',
+    title: 'Laboratórios & Parceiros',
+    desc: 'Gerencie mais de uma conta/marca isolada no mesmo computador, classifique pedidos por Doutor, Clínica ou Laboratório e acompanhe prazos na agenda.',
     items: [
-      'Múltiplas contas e unidades isoladas',
-      'Acesso simultâneo em PCs e tablets (LAN)',
-      'Implantação assistida e atualização OTA',
+      'Multi-tenant local com alternância rápida de contas',
+      'Acesso simultâneo na rede Wi-Fi (LAN) com PIN',
+      'Controle de repetições com motivo e causa raiz',
     ],
   },
 ];
 
 const SECURITY_ITEMS = [
   {
-    title: 'Banco SQLite 3 local',
-    desc: 'Todos os pacientes, trabalhos e histórico financeiro ficam no seu computador, sem dependência de nuvem de terceiros.',
+    title: 'Banco SQLite local',
+    desc: 'Todos os cadastros, trabalhos e histórico financeiro ficam salvos no arquivo fluxo_cad.sqlite do seu computador.',
   },
   {
     title: 'Privacidade e LGPD',
-    desc: 'Modo Privacidade oculta cifras em tela compartilhada, e modelos locais permitem usar IA sem enviar dados clínicos para fora.',
+    desc: 'Modo Privacidade oculta valores em tela compartilhada, e o uso com Ollama/Whisper mantém dados clínicos localmente.',
   },
   {
     title: 'Acesso LAN com PIN',
-    desc: 'Libere o acesso para outros computadores e tablets no laboratório protegendo o painel com PIN de segurança.',
+    desc: 'Libere o painel para outros computadores, tablets ou celulares no mesmo Wi-Fi com proteção opcional por PIN.',
   },
   {
     title: 'Backups e Central OTA',
-    desc: 'Rotina automática de backup local, exportação JSON instantânea e atualizações OTA que preservam integralmente seus dados.',
+    desc: 'Mantém até 25 backups locais automáticos, exportação/importação JSON e atualizações OTA que preservam a pasta de dados.',
   },
 ];
 
@@ -60,10 +60,10 @@ export function PersonasSecuritySection() {
         <div>
           <div className="max-w-2xl space-y-3 mb-12">
             <div className="font-mono-tech text-xs uppercase tracking-[0.16em] text-[#0D5C63] font-medium">
-              Estrutura Escalável
+              Perfis Atendidos
             </div>
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#102027] leading-tight">
-              Do cadista independente ao laboratório de alta demanda.
+              Do cadista individual ao estúdio com equipe na rede local.
             </h2>
           </div>
 
@@ -94,20 +94,20 @@ export function PersonasSecuritySection() {
           </div>
         </div>
 
-        {/* Local-First Clinical Governance Strip */}
+        {/* Local-First Governance Strip */}
         <div className="bg-white rounded-3xl border border-[#DCE6E7] p-7 sm:p-10 shadow-xs">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-8 border-b border-[#ECEAE3]">
             <div>
               <div className="inline-flex items-center gap-2 font-mono-tech text-xs uppercase tracking-wider text-[#0D5C63] font-medium mb-2">
                 <ShieldCheck className="w-4 h-4" />
-                Arquitetura Local-First & Segurança Clínica
+                Arquitetura Local-First
               </div>
               <h3 className="text-2xl sm:text-3xl font-bold text-[#102027]">
-                Seus dados clínicos sob sua guarda — com velocidade nativa.
+                Seus dados clínicos sob sua guarda — rodando localmente no Windows.
               </h3>
             </div>
             <div className="font-mono-tech text-xs text-[#52626B] px-3 py-1.5 rounded-lg bg-[#F7F6F2] border border-[#E4E2DA] self-start">
-              Windows 10/11 · Electron + SQLite WAL
+              Windows · Electron + Node + SQLite
             </div>
           </div>
 

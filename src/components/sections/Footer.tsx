@@ -1,9 +1,27 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Instagram, MessageCircle, Phone, ShieldCheck, X } from 'lucide-react';
 import { buildWhatsappUrl, CONTACT } from '@/data/fluxoData';
 
-export function Footer() {
+interface FooterProps {
+  onSecretAdminTrigger?: () => void;
+}
+
+export function Footer({ onSecretAdminTrigger }: FooterProps) {
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
+  const tapStateRef = useRef({ count: 0, lastAt: 0 });
+
+  const handleSecretLogoClick = () => {
+    const now = Date.now();
+    if (now - tapStateRef.current.lastAt > 4000) {
+      tapStateRef.current.count = 0;
+    }
+    tapStateRef.current.count += 1;
+    tapStateRef.current.lastAt = now;
+    if (tapStateRef.current.count >= 7) {
+      tapStateRef.current.count = 0;
+      onSecretAdminTrigger?.();
+    }
+  };
 
   return (
     <footer className="bg-[#0B2226] text-[#B7C9CC]">
@@ -12,10 +30,15 @@ export function Footer() {
           {/* Brand Column */}
           <div className="lg:col-span-5 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-[#15454B] border border-[#D4B07A]/35 flex items-center justify-center relative">
+              <button
+                type="button"
+                onClick={handleSecretLogoClick}
+                className="w-9 h-9 rounded-xl bg-[#15454B] border border-[#D4B07A]/35 flex items-center justify-center relative select-none"
+                aria-label="Fluxo CAD"
+              >
                 <span className="font-display font-bold text-[#FAF9F6] text-base">F</span>
                 <span className="absolute bottom-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#D4B07A]" />
-              </div>
+              </button>
               <div>
                 <div className="font-display font-bold text-base text-white flex items-center gap-2">
                   <span>Fluxo CAD</span>
@@ -160,7 +183,7 @@ export function Footer() {
             <p className="text-sm text-[#4A5C65] leading-relaxed">
               {legalModal === 'privacy'
                 ? 'O Fluxo CAD adota arquitetura local-first: registros de pacientes, dentistas, valores e caminhos STL permanecem armazenados localmente no banco SQLite do laboratório contratante, sem comercialização de dados ou dependência obrigatória de servidores externos.'
-                : 'As licenças do Fluxo CAD (planos por assinatura ou Licença Vitalícia) são emitidas oficialmente pela VEXX Web com código exclusivo vinculado à estação autorizada, contemplando suporte técnico e atualizações compatíveis conforme o plano contratado.'}
+                : 'A Licença Vitalícia do Fluxo CAD é emitida oficialmente pela VEXX Web com código exclusivo vinculado ao computador autorizado, contemplando o aplicativo desktop na fase Beta aberta e atualizações liberadas via Central OTA.'}
             </p>
             <div className="text-xs text-[#6B7C85] pt-2 border-t border-[#ECEAE3]">
               Contato oficial: {CONTACT.phoneDisplay} · {CONTACT.instagramHandle}

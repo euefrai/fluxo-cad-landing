@@ -14,31 +14,32 @@ export function HeroSection() {
                 Fase Beta Aberta
               </span>
               <span className="text-[#0D5C63]">
-                Testes com laboratórios pioneiros · Desktop & LAN
+                Desktop Windows & Rede Local (LAN)
               </span>
             </div>
 
             <h1 className="text-4xl sm:text-5xl xl:text-[56px] font-bold tracking-tight text-[#102027] leading-[1.07]">
-              Precisão clínica do{' '}
+              Organização do{' '}
               <span className="font-serif-accent italic font-normal text-[#0D5C63]">Exocad</span>{' '}
               ao fechamento financeiro.
             </h1>
 
             <p className="text-base sm:text-[17px] text-[#4E5F68] leading-relaxed max-w-xl">
-              Atualmente em <strong className="font-semibold text-[#102027]">fase Beta aberta</strong>{' '}
-              com cadistas e laboratórios pioneiros, o{' '}
-              <strong className="font-semibold text-[#102027]">Fluxo CAD</strong> reúne em um
-              aplicativo Windows nativo a leitura automática de projetos Exocad, Kanban em 5 etapas
-              com cronômetro, Odontograma FDI, comissões, folha com{' '}
-              <strong className="font-semibold text-[#102027]">QR Code PIX</strong> e assistente por
-              voz — evoluindo continuamente com feedback real de bancada.
+              Em <strong className="font-semibold text-[#102027]">fase Beta aberta</strong> para
+              cadistas e laboratórios pioneiros, o{' '}
+              <strong className="font-semibold text-[#102027]">Fluxo CAD</strong> é um aplicativo
+              desktop para Windows que reúne leitura de arquivos{' '}
+              <span className="font-mono-tech text-[15px] text-[#102027]">.dentalProject</span>,
+              Kanban em 5 etapas com cronômetro, Odontograma FDI 2D, controle de comissões, folha
+              com <strong className="font-semibold text-[#102027]">QR Code PIX</strong> e o
+              assistente <strong className="font-semibold text-[#102027]">Fluxo AI</strong>.
             </p>
 
             {/* Direct Action Buttons */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
               <a
                 href={buildWhatsappUrl(
-                  'Olá! Quero participar da Fase Beta Aberta do Fluxo CAD como laboratório pioneiro e agendar uma demonstração.'
+                  'Olá! Quero conhecer a Fase Beta Aberta do Fluxo CAD e agendar uma demonstração.'
                 )}
                 target="_blank"
                 rel="noreferrer"
@@ -54,7 +55,7 @@ export function HeroSection() {
                 className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#FAF9F6] hover:bg-[#F1EFE9] border border-[#DFDDD4] text-[#102027] font-semibold text-sm transition whitespace-nowrap"
               >
                 <Play className="w-3.5 h-3.5 text-[#0D5C63] flex-shrink-0" />
-                Ver telas reais da Beta
+                Ver telas reais do app
               </a>
             </div>
 
@@ -62,25 +63,25 @@ export function HeroSection() {
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 text-xs sm:text-[13px] text-[#52626B]">
               <span className="inline-flex items-center gap-1.5">
                 <Check className="w-4 h-4 text-[#0D5C63]" />
-                Opera offline (SQLite local)
+                Funciona offline (SQLite local)
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Check className="w-4 h-4 text-[#0D5C63]" />
-                Atualizações OTA frequentes da Beta
+                Acesso na rede Wi-Fi (LAN)
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Check className="w-4 h-4 text-[#0D5C63]" />
-                Canal direto: {CONTACT.phoneDisplay}
+                Contato direto: {CONTACT.phoneDisplay}
               </span>
             </div>
 
-            {/* Swiss Architectural Metrics Strip (Hairline Divider Style) */}
+            {/* Swiss Architectural Metrics Strip */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 pt-6 mt-2 border-t border-[#E6E4DC]">
               {[
-                { value: '5 etapas', label: 'Kanban Exocad com timer' },
-                { value: '32 dentes', label: 'Odontograma FDI completo' },
+                { value: '5 etapas', label: 'Kanban com cronômetro' },
+                { value: '32 dentes', label: 'Odontograma FDI no app' },
                 { value: 'BR Code', label: 'QR Code PIX na folha' },
-                { value: '0 MB VRAM', label: 'Voz PT-BR e Whisper local' },
+                { value: '0 MB VRAM', label: 'Whisper e voz na CPU' },
               ].map((stat) => (
                 <div key={stat.label}>
                   <div className="font-display font-bold text-lg text-[#102027] tracking-tight">

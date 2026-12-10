@@ -39,7 +39,7 @@ export function Navbar() {
               Fase Beta Aberta
             </span>
             <span className="text-[#BDD0D3]">
-              · Programa de testes com laboratórios e cadistas pioneiros com evolução contínua via OTA.
+              · Aberto para cadistas e laboratórios pioneiros testarem e enviarem sugestões de melhoria.
             </span>
           </div>
           <a

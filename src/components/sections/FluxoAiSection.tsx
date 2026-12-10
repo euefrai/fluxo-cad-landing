@@ -30,25 +30,27 @@ export function FluxoAiSection() {
               <kbd className="px-2 py-0.5 rounded-md bg-white border border-[#DCDAD1] font-mono-tech text-xs text-[#102027]">
                 Ctrl + Shift + Space
               </kbd>{' '}
-              em qualquer janela do Windows ou ative o{' '}
-              <strong className="font-semibold text-[#102027]">Fluxo AI</strong> por comando de voz.
-              O assistente interpreta voz em português, lê prints do WhatsApp e executa ações reais
-              no banco local.
+              em qualquer janela do Windows ou abra o{' '}
+              <strong className="font-semibold text-[#102027]">Fluxo AI</strong> dentro do app
+              (<kbd className="px-1.5 py-0.5 rounded bg-white border border-[#DCDAD1] font-mono-tech text-xs text-[#102027]">Ctrl + K</kbd>).
+              Com três perfis (<strong className="font-semibold text-[#102027]">Fluxo, Luna e Marcos</strong>),
+              ele aceita comandos de voz em português, lê prints colados com Ctrl+V, localiza STLs
+              no PC e executa ações reais no banco local.
             </p>
 
             <div className="divide-y divide-[#E4E2DA] border-y border-[#E4E2DA] pt-1">
               {[
                 {
-                  title: 'Voz neural e Whisper PT-BR (0 MB VRAM)',
-                  desc: 'Reconhecimento e fala rodam na CPU sem disputar memória de vídeo com o Exocad.',
+                  title: 'Voz neural e Whisper-Base PT-BR (0 MB VRAM)',
+                  desc: 'Transcrição Whisper local na CPU e vozes PT-BR (Neural HD, Kokoro offline ou Gemini TTS com chave).',
                 },
                 {
-                  title: 'Leitura de prints do WhatsApp (Ctrl+V)',
-                  desc: 'Cole uma captura de pedido ou foto clínica para extrair dentes, material e orçamento.',
+                  title: 'Leitura de prints colados (Ctrl+V) e tela no desktop',
+                  desc: 'Cole uma captura de pedido do WhatsApp para extrair informações e montar orçamentos ou cadastros.',
                 },
                 {
-                  title: 'Privacidade local ou modo híbrido',
-                  desc: 'Funciona 100% offline via Ollama ou acelerado via Gemini, com memória em 3 camadas.',
+                  title: 'Ollama local ou sua chave de API externa',
+                  desc: 'Roda localmente quando o Ollama está instalado no PC, ou em modo híbrido com sua chave de API (ex.: Gemini), com memória em 3 camadas.',
                 },
               ].map((item) => (
                 <div key={item.title} className="py-4">

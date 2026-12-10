@@ -3,20 +3,25 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Landing page empresarial com exemplos 3D interativos e capturas reais do Fluxo CAD — Plataforma de Gestão CAD/CAM Odontológico + J.A.R.V.I.S. IA.",
+  "description": "Landing page empresarial + Central na Nuvem (Licenças Vitalícias, Multi-Admin, Webhooks PIX e OTA em tempo real) do Fluxo CAD.",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5174",
+    "dev:server": "node server/index.mjs",
     "build": "tsc --noEmit && vite build",
+    "start": "node server/index.mjs",
     "preview": "vite preview --host 0.0.0.0 --port 4174"
   },
   "dependencies": {
     "lucide-react": "^0.511.0",
+    "pg": "^8.14.1",
+    "qrcode": "^1.5.4",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "three": "^0.175.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.7",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.1.4",
     "@types/react-dom": "^19.1.5",
     "@types/three": "^0.175.0",

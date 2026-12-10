@@ -17,19 +17,19 @@ export function SystemShowcaseSection() {
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
           <div className="max-w-2xl space-y-3">
             <div className="font-mono-tech text-xs uppercase tracking-[0.16em] text-[#0D5C63] font-medium">
-              Interface Real · Versão Beta em Testes
+              Capturas Reais · Versão Beta Atual
             </div>
             <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-bold tracking-tight text-[#102027] leading-[1.12]">
               Conheça cada tela do{' '}
               <span className="font-serif-accent italic font-normal text-[#0D5C63]">
                 Fluxo CAD
               </span>{' '}
-              funcionando na prática.
+              funcionando de verdade.
             </h2>
             <p className="text-[#52626B] text-base sm:text-lg leading-relaxed">
-              Capturas reais da versão Beta atual já em operação com laboratórios pioneiros.
-              Navegue pelos módulos, alterne entre Dia Clássico e Modo Noturno CAD e amplie qualquer
-              tela.
+              Capturas reais do aplicativo rodando com dados fictícios de demonstração. Navegue
+              pelos módulos já implementados na Beta, alterne entre Dia Clássico e Modo Noturno CAD
+              e clique para ampliar.
             </p>
           </div>
 

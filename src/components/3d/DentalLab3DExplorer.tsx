@@ -4,7 +4,6 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {
   Check,
-  Clock,
   Eye,
   MessageCircle,
   RotateCcw,
@@ -91,7 +90,6 @@ export function DentalLab3DExplorer() {
   );
 
   const totalQuote = selectedTeeth.length * activeService.unitPrice;
-  const estCadMinutes = selectedTeeth.length * activeService.cadMinutesPerUnit;
 
   const toggleTooth = (fdi: number) => {
     setSelectedTeeth((prev) =>
@@ -597,28 +595,28 @@ export function DentalLab3DExplorer() {
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
           <div className="max-w-2xl space-y-3">
             <div className="font-mono-tech text-xs uppercase tracking-[0.16em] text-[#0D5C63] font-medium">
-              Estúdio 3D Interativo
+              Demonstração 3D Interativa na Página
             </div>
             <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-bold tracking-tight text-[#102027] leading-[1.12]">
-              Da anatomia dental ao orçamento,{' '}
+              Simule na prática a lógica do{' '}
               <span className="font-serif-accent italic font-normal text-[#0D5C63]">
-                em tempo real
+                Odontograma e orçamento
               </span>
               .
             </h2>
             <p className="text-[#52626B] text-base sm:text-lg leading-relaxed">
-              Clique nos elementos da arcada superior 3D para testar a lógica do Odontograma FDI e
-              do orçamento automático, explore o bloco de zircônia 98 mm ou inspecione as camadas do
-              implante.
+              O desenho 3D continua no seu Exocad — no aplicativo Fluxo CAD o cadastro usa um
+              Odontograma FDI 2D rápido. Este estúdio 3D ilustrativo na página permite testar a
+              seleção de dentes, o cálculo automático por elemento e o rastreio de etapas do sistema.
             </p>
           </div>
 
           {/* Clean Segmented Underline Switcher */}
           <div className="inline-flex flex-wrap sm:flex-nowrap gap-1 p-1 rounded-xl bg-[#ECEAE3] border border-[#DFDDD4] self-start lg:self-auto">
             {[
-              { id: 'odontograma' as LabMode, label: 'Odontograma 3D' },
-              { id: 'fresagem' as LabMode, label: 'Bloco 98mm & 5 Eixos' },
-              { id: 'implante' as LabMode, label: 'Camadas Implante' },
+              { id: 'odontograma' as LabMode, label: 'Simulador FDI 3D' },
+              { id: 'fresagem' as LabMode, label: 'Etapa Fresagem / 3D' },
+              { id: 'implante' as LabMode, label: 'Notas Técnicas' },
             ].map((tab) => {
               const active = labMode === tab.id;
               return (
@@ -646,10 +644,10 @@ export function DentalLab3DExplorer() {
             <div className="flex items-center justify-between gap-2 px-5 py-3.5 border-b border-[#ECEAE3] bg-[#FAF9F6]">
               <span className="font-mono-tech text-[11px] uppercase tracking-wider text-[#3F535C] font-medium">
                 {labMode === 'odontograma'
-                  ? 'Arcada Superior FDI · Clique nos dentes para marcar'
+                  ? 'Demo 3D Ilustrativa · Clique nos dentes para simular orçamento'
                   : labMode === 'fresagem'
-                    ? 'Simulação CAM · Disco Zircônia 98.5 mm · 5 Eixos'
-                    : 'Anatomia Protética · Coroa + Ti-Base + Implante'}
+                    ? 'Ilustração 3D · Etapa Fresagem / 3D no Fluxo Kanban'
+                    : 'Ilustração 3D · Ficha de Notas Técnicas por Cliente'}
               </span>
               <button
                 type="button"
@@ -856,8 +854,8 @@ export function DentalLab3DExplorer() {
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="inline-flex items-center gap-1 text-xs text-[#0D5C63] font-mono-tech font-medium">
-                        <Clock className="w-3.5 h-3.5" />~{estCadMinutes} min CAD
+                      <div className="text-xs text-[#0D5C63] font-mono-tech font-medium">
+                        {selectedTeeth.length} elemento{selectedTeeth.length === 1 ? '' : 's'}
                       </div>
                       <div className="text-[11px] text-[#637680] mt-0.5">
                         {activeService.material}
@@ -884,22 +882,23 @@ export function DentalLab3DExplorer() {
                 <div className="space-y-4">
                   <div>
                     <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#0D5C63]">
-                      Produção CAM & Custos
+                      Etapa Fresagem / 3D no Kanban
                     </div>
                     <h3 className="text-xl font-bold text-[#102027] mt-1">
-                      Disco Zircônia 98 mm · 5 Eixos
+                      Acompanhamento de fresagem e custos
                     </h3>
                     <p className="text-xs text-[#52626B] mt-1.5 leading-relaxed">
-                      Do nesting ao controle financeiro de discos fresados: cada peça que entra em{' '}
-                      <strong className="text-[#102027]">Fresagem / 3D</strong> é rastreada até a
-                      entrega, com custos de material integrados ao DRE mensal.
+                      O Fluxo CAD não controla fresadoras fisicamente (esta animação 3D é
+                      ilustrativa), mas organiza toda a gestão da etapa{' '}
+                      <strong className="text-[#102027]">Fresagem / 3D</strong> no Kanban, registra
+                      retrabalhos com causa raiz e consolida custos de fresagem e discos no DRE.
                     </p>
                   </div>
 
                   <div className="space-y-3 p-4 rounded-2xl bg-[#FAF9F6] border border-[#ECEAE3]">
                     <div className="space-y-1.5">
                       <div className="flex justify-between text-xs">
-                        <span className="text-[#3F535C] font-medium">Velocidade do spindle</span>
+                        <span className="text-[#3F535C] font-medium">Velocidade da animação 3D</span>
                         <span className="font-mono-tech text-[#0D5C63] font-medium">
                           {millingSpeed.toFixed(1)}x
                         </span>
@@ -925,7 +924,7 @@ export function DentalLab3DExplorer() {
                             : 'bg-white border-[#E4E2DA] text-[#52626B]'
                         }`}
                       >
-                        Trajetória CAM: {showToolpath ? 'ON' : 'OFF'}
+                        Linha guia: {showToolpath ? 'ON' : 'OFF'}
                       </button>
                       <button
                         type="button"
@@ -943,9 +942,9 @@ export function DentalLab3DExplorer() {
 
                   <ul className="space-y-2.5 text-xs text-[#3F535C]">
                     {[
-                      'Compatível com fluxos Roland DWX-52D, VHF K5+, Imes-Icore e impressão 3D',
-                      'Registro de causa raiz em repetições (clínica, desenho CAD ou fresagem)',
-                      'Despesas de discos e manutenção consolidadas no lucro líquido real',
+                      'Coluna dedicada "Fresagem / 3D" no quadro Kanban de 5 etapas',
+                      'Registro de repetições indicando causa raiz (clínica, desenho CAD ou fresagem)',
+                      'Categoria própria de despesas ("Fresagem / Terceiros") integrada ao lucro líquido do mês',
                     ].map((txt) => (
                       <li key={txt} className="flex items-start gap-2">
                         <Check className="w-4 h-4 text-[#0D5C63] flex-shrink-0 mt-0.5" />

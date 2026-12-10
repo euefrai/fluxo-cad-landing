@@ -1,0 +1,559 @@
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import {
+  activateLicenseOnCloud,
+  approvePaymentOrder,
+  banLicenseUser,
+  changeAdminPasswordCloud,
+  clearAuditLogs,
+  createAdminAccount,
+  createLicenseUser,
+  createPaymentOrder,
+  deleteAdminAccount,
+  deleteLicenseUser,
+  deletePaymentOrder,
+  findLicenseOrderById,
+  generateUniqueLicenseCode,
+  getCentralPublicKeyPem,
+  getCloudHealthSummary,
+  getDistributionSettings,
+  getLatestOtaManifest,
+  getOtaBundleLocalPath,
+  initCentralCloud,
+  listAdminAccounts,
+  listAuditLogs,
+  listConnectedOtaClients,
+  listLicenseOrders,
+  listLicenseUsers,
+  listOtaReleases,
+  loginAdminCloud,
+  logoutAdminCloud,
+  processPaymentWebhook,
+  publishCloudOtaRelease,
+  registerAdminSseClient,
+  registerOtaSseClient,
+  rejectPaymentOrder,
+  saveDistributionSettings,
+  unbanLicenseUser,
+  updateLicenseUser,
+  validateAdminSession,
+  verifyHeartbeatOnCloud,
+} from './centralCore.mjs';
+import { LANDING_ROOT } from './storage.mjs';
+
+const DIST_DIR = path.join(LANDING_ROOT, 'dist');
+const PORT = Number(process.env.PORT || 5180);
+const MAX_BODY_BYTES = 45 * 1024 * 1024; // Suporta upload de pacotes OTA .bundle.gz
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+};
+
+const COMPRESSIBLE = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg']);
+
+function applyCors(res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, PATCH, OPTIONS');
+  res.setHeader(
+    'Access-Control-Allow-Headers',
+    'Content-Type, Authorization, X-Requested-With, Accept, X-Admin-Token, X-Webhook-Secret'
+  );
+}
+
+function sendJson(res, statusCode, payload) {
+  applyCors(res);
+  const body = Buffer.from(JSON.stringify(payload), 'utf8');
+  res.writeHead(statusCode, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': String(body.length),
+    'Cache-Control': 'no-store',
+  });
+  res.end(body);
+}
+
+function readBody(req, maxBytes = MAX_BODY_BYTES) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let total = 0;
+    req.on('data', (c) => {
+      total += c.length;
+      if (total > maxBytes) {
+        reject(new Error('Corpo da requisição excede o limite permitido.'));
+        req.destroy();
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
+async function parseJsonBody(req) {
+  const raw = await readBody(req);
+  if (!raw.length) return {};
+  return JSON.parse(raw.toString('utf8'));
+}
+
+function serveStaticLanding(req, res, pathname) {
+  let cleanPath = decodeURIComponent(pathname || '/');
+  if (cleanPath === '/') cleanPath = '/index.html';
+  let filePath = path.resolve(DIST_DIR, `.${cleanPath}`);
+  if (!filePath.startsWith(DIST_DIR)) {
+    sendJson(res, 403, { error: 'Acesso negado.' });
+    return;
+  }
+  if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    filePath = path.join(DIST_DIR, 'index.html');
+  }
+  if (!fs.existsSync(filePath)) {
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Fluxo CAD Cloud Central online. Execute "npm run build" para gerar dist/ da Landing Page.');
+    return;
+  }
+
+  const ext = path.extname(filePath).toLowerCase();
+  const contentType = MIME[ext] || 'application/octet-stream';
+  const cacheControl = pathname.startsWith('/assets/')
+    ? 'public, max-age=31536000, immutable'
+    : pathname.startsWith('/screenshots/')
+      ? 'public, max-age=604800'
+      : 'no-cache';
+
+  const headers = {
+    'Content-Type': contentType,
+    'Cache-Control': cacheControl,
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+  };
+
+  const acceptGzip = String(req.headers['accept-encoding'] || '').includes('gzip');
+  const stream = fs.createReadStream(filePath);
+  if (acceptGzip && COMPRESSIBLE.has(ext)) {
+    headers['Content-Encoding'] = 'gzip';
+    res.writeHead(200, headers);
+    stream.pipe(zlib.createGzip()).pipe(res);
+  } else {
+    res.writeHead(200, headers);
+    stream.pipe(res);
+  }
+}
+
+async function startCloudServer() {
+  await initCentralCloud();
+
+  const server = http.createServer(async (req, res) => {
+    const urlObj = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+    const pathname = urlObj.pathname;
+
+    applyCors(res);
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+
+    // 1. Healthcheck do Render
+    if (pathname === '/api/health' && req.method === 'GET') {
+      sendJson(res, 200, getCloudHealthSummary());
+      return;
+    }
+
+    // 2. Informações públicas de Checkout & Download (usadas pela Landing Page e pelos PCs Clientes)
+    if (pathname === '/api/license/checkout-info' && req.method === 'GET') {
+      sendJson(res, 200, {
+        ok: true,
+        checkout: getDistributionSettings(),
+        publicKeyPem: getCentralPublicKeyPem(),
+        latestRelease: getLatestOtaManifest(),
+      });
+      return;
+    }
+
+    // 3. Licenciamento Remoto (Ativação, Heartbeat, Pedidos PIX)
+    if (pathname === '/api/license/central-activate' && req.method === 'POST') {
+      try {
+        const body = await parseJsonBody(req);
+        const ip =
+          String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+          req.socket?.remoteAddress ||
+          '';
+        const user = await activateLicenseOnCloud({ ...body, ip });
+        sendJson(res, 200, { ok: true, user });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Erro na ativação.';
+        const code = /outro computador|banida|suspensa|expirou/i.test(msg) ? 403 : 400;
+        sendJson(res, code, { ok: false, error: msg });
+      }
+      return;
+    }
+
+    if (pathname === '/api/license/central-heartbeat' && req.method === 'POST') {
+      try {
+        const body = await parseJsonBody(req);
+        const result = await verifyHeartbeatOnCloud(body);
+        sendJson(res, 200, result);
+      } catch (err) {
+        sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Erro no heartbeat.' });
+      }
+      return;
+    }
+
+    if ((pathname === '/api/license/central-order' || pathname === '/api/license/order') && req.method === 'POST') {
+      try {
+        const body = await parseJsonBody(req);
+        const order = await createPaymentOrder(body);
+        sendJson(res, 200, { ok: true, order });
+      } catch (err) {
+        sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Erro ao criar pedido.' });
+      }
+      return;
+    }
+
+    if (
+      (pathname.startsWith('/api/license/central-order/') || pathname.startsWith('/api/license/order/')) &&
+      req.method === 'GET'
+    ) {
+      const prefix = pathname.startsWith('/api/license/central-order/')
+        ? '/api/license/central-order/'
+        : '/api/license/order/';
+      const id = decodeURIComponent(pathname.slice(prefix.length));
+      const order = findLicenseOrderById(id);
+      if (!order) {
+        sendJson(res, 404, { ok: false, error: 'Pedido não encontrado.' });
+        return;
+      }
+      sendJson(res, 200, { ok: true, order });
+      return;
+    }
+
+    // 4. Webhooks de Pagamento Automático (preparados para Mercado Pago / Asaas / Kiwify / Custom)
+    if (pathname.startsWith('/api/webhook/') && req.method === 'POST') {
+      const gateway = pathname.slice('/api/webhook/'.length) || 'auto';
+      try {
+        const payload = await parseJsonBody(req);
+        const authHeader = String(req.headers.authorization || '');
+        const providedSecret =
+          String(req.headers['x-webhook-secret'] || '').trim() ||
+          (authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '') ||
+          String(urlObj.searchParams.get('secret') || '').trim();
+        const result = await processPaymentWebhook({ gateway, payload, providedSecret });
+        sendJson(res, result.ok ? 200 : result.statusCode || 400, result);
+      } catch (err) {
+        sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Erro no webhook.' });
+      }
+      return;
+    }
+
+    // 5. Central OTA Pública (Manifesto, SSE Push em tempo real, Download .bundle.gz / Redirect GitHub Releases)
+    if (pathname === '/api/ota/manifest' && req.method === 'GET') {
+      const proto = String(req.headers['x-forwarded-proto'] || 'http');
+      const publicUrl = String(process.env.CLOUD_PUBLIC_URL || `${proto}://${req.headers.host || 'localhost'}`).replace(
+        /\/+$/,
+        ''
+      );
+      sendJson(res, 200, {
+        ok: true,
+        manifest: getLatestOtaManifest(),
+        centralUrls: [publicUrl],
+      });
+      return;
+    }
+
+    if (pathname === '/api/ota/events' && req.method === 'GET') {
+      registerOtaSseClient(req, res, urlObj);
+      return;
+    }
+
+    if (pathname.startsWith('/api/ota/download/') && req.method === 'GET') {
+      const relId = decodeURIComponent(pathname.slice('/api/ota/download/'.length));
+      const release = listOtaReleases().find((r) => r.releaseId === relId);
+      if (release?.downloadUrl && !release.storedLocally) {
+        res.writeHead(302, { Location: release.downloadUrl, 'Cache-Control': 'no-store' });
+        res.end();
+        return;
+      }
+      const localPath = getOtaBundleLocalPath(relId);
+      if (localPath) {
+        const stat = fs.statSync(localPath);
+        res.writeHead(200, {
+          'Content-Type': 'application/gzip',
+          'Content-Length': String(stat.size),
+          'Content-Disposition': `attachment; filename="${path.basename(localPath)}"`,
+          'Cache-Control': 'no-store',
+        });
+        fs.createReadStream(localPath).pipe(res);
+        return;
+      }
+      if (release?.downloadUrl) {
+        res.writeHead(302, { Location: release.downloadUrl, 'Cache-Control': 'no-store' });
+        res.end();
+        return;
+      }
+      sendJson(res, 404, { error: 'Pacote de atualização não encontrado.' });
+      return;
+    }
+
+    // 6. Autenticação & API Completa Multi-Admin (/api/admin/*)
+    if (pathname === '/api/admin/auth/login' && req.method === 'POST') {
+      try {
+        const body = await parseJsonBody(req);
+        const result = await loginAdminCloud(body);
+        sendJson(res, result.ok ? 200 : 401, result);
+      } catch {
+        sendJson(res, 400, { ok: false, error: 'Requisição inválida.' });
+      }
+      return;
+    }
+
+    if (pathname === '/api/admin/auth/status' && req.method === 'GET') {
+      const auth = validateAdminSession(req.headers['x-admin-token']);
+      sendJson(res, 200, {
+        authenticated: Boolean(auth),
+        admin: auth?.admin || null,
+        isDefaultPassword: Boolean(auth?.admin?.isDefaultPassword),
+      });
+      return;
+    }
+
+    if (pathname === '/api/admin/auth/logout' && req.method === 'POST') {
+      await logoutAdminCloud(req.headers['x-admin-token']);
+      sendJson(res, 200, { ok: true });
+      return;
+    }
+
+    if (pathname.startsWith('/api/admin/')) {
+      const token = String(req.headers['x-admin-token'] || urlObj.searchParams.get('token') || '');
+      const auth = validateAdminSession(token);
+      if (!auth) {
+        sendJson(res, 401, {
+          ok: false,
+          error: 'Sessão de administrador inválida ou expirada.',
+          adminAuthRequired: true,
+        });
+        return;
+      }
+      const actorLabel = auth.admin.username || auth.admin.name || 'Admin';
+
+      if (pathname === '/api/admin/events' && req.method === 'GET') {
+        registerAdminSseClient(req, res, auth.admin);
+        return;
+      }
+
+      if (pathname === '/api/admin/auth/password' && req.method === 'POST') {
+        try {
+          const body = await parseJsonBody(req);
+          const result = await changeAdminPasswordCloud(
+            auth.admin.id,
+            body.currentPassword || '',
+            body.newPassword || ''
+          );
+          sendJson(res, 200, result);
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Erro ao alterar senha.' });
+        }
+        return;
+      }
+
+      if (pathname === '/api/admin/users' && req.method === 'GET') {
+        sendJson(res, 200, {
+          ok: true,
+          users: listLicenseUsers(),
+          orders: listLicenseOrders(),
+          auditLogs: listAuditLogs(150),
+          admins: listAdminAccounts(),
+          otaReleases: listOtaReleases(),
+          connectedClients: listConnectedOtaClients(),
+          settings: getDistributionSettings(),
+          health: getCloudHealthSummary(),
+          currentAdmin: auth.admin,
+          isDefaultPassword: Boolean(auth.admin.isDefaultPassword),
+        });
+        return;
+      }
+
+      if (pathname === '/api/admin/users' && req.method === 'POST') {
+        try {
+          const body = await parseJsonBody(req);
+          const user = await createLicenseUser(body, actorLabel);
+          sendJson(res, 200, { ok: true, user });
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Erro ao criar usuário.' });
+        }
+        return;
+      }
+
+      if (pathname === '/api/admin/generate-code' && req.method === 'GET') {
+        sendJson(res, 200, { ok: true, code: generateUniqueLicenseCode() });
+        return;
+      }
+
+      if (pathname === '/api/admin/settings' && req.method === 'PUT') {
+        try {
+          const body = await parseJsonBody(req);
+          const settings = await saveDistributionSettings(body);
+          sendJson(res, 200, { ok: true, settings });
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Erro ao salvar configurações.' });
+        }
+        return;
+      }
+
+      if (pathname === '/api/admin/audit' && req.method === 'GET') {
+        sendJson(res, 200, { ok: true, logs: listAuditLogs(200) });
+        return;
+      }
+
+      if (pathname === '/api/admin/audit' && req.method === 'DELETE') {
+        await clearAuditLogs();
+        sendJson(res, 200, { ok: true });
+        return;
+      }
+
+      if (pathname === '/api/admin/accounts' && req.method === 'GET') {
+        sendJson(res, 200, { ok: true, admins: listAdminAccounts() });
+        return;
+      }
+
+      if (pathname === '/api/admin/accounts' && req.method === 'POST') {
+        try {
+          const body = await parseJsonBody(req);
+          const admin = await createAdminAccount(body);
+          sendJson(res, 200, { ok: true, admin });
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Erro ao criar admin.' });
+        }
+        return;
+      }
+
+      const adminAccMatch = pathname.match(/^\/api\/admin\/accounts\/([^/]+)$/);
+      if (adminAccMatch && req.method === 'DELETE') {
+        try {
+          await deleteAdminAccount(decodeURIComponent(adminAccMatch[1]), auth.admin.id);
+          sendJson(res, 200, { ok: true });
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Erro ao remover admin.' });
+        }
+        return;
+      }
+
+      if (pathname === '/api/admin/ota/releases' && req.method === 'GET') {
+        sendJson(res, 200, {
+          ok: true,
+          releases: listOtaReleases(),
+          connectedClients: listConnectedOtaClients(),
+        });
+        return;
+      }
+
+      if (pathname === '/api/admin/ota/publish' && req.method === 'POST') {
+        try {
+          const body = await parseJsonBody(req);
+          const result = await publishCloudOtaRelease(body, actorLabel);
+          sendJson(res, 200, result);
+        } catch (err) {
+          sendJson(res, 400, {
+            ok: false,
+            error: err instanceof Error ? err.message : 'Erro ao publicar atualização OTA na nuvem.',
+          });
+        }
+        return;
+      }
+
+      const userMatch = pathname.match(/^\/api\/admin\/users\/([^/]+)(?:\/(ban|unban))?$/);
+      if (userMatch) {
+        const targetId = decodeURIComponent(userMatch[1]);
+        const sub = userMatch[2] || '';
+        try {
+          if (!sub && req.method === 'PUT') {
+            const body = await parseJsonBody(req);
+            sendJson(res, 200, { ok: true, user: await updateLicenseUser(targetId, body, actorLabel) });
+            return;
+          }
+          if (!sub && req.method === 'DELETE') {
+            sendJson(res, 200, await deleteLicenseUser(targetId, actorLabel));
+            return;
+          }
+          if (sub === 'ban' && req.method === 'POST') {
+            const body = await parseJsonBody(req);
+            sendJson(res, 200, { ok: true, user: await banLicenseUser(targetId, body, actorLabel) });
+            return;
+          }
+          if (sub === 'unban' && req.method === 'POST') {
+            sendJson(res, 200, { ok: true, user: await unbanLicenseUser(targetId, actorLabel) });
+            return;
+          }
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Erro no usuário.' });
+          return;
+        }
+      }
+
+      const orderMatch = pathname.match(/^\/api\/admin\/orders\/([^/]+)(?:\/(approve|reject))?$/);
+      if (orderMatch) {
+        const targetId = decodeURIComponent(orderMatch[1]);
+        const sub = orderMatch[2] || '';
+        try {
+          if (sub === 'approve' && req.method === 'POST') {
+            sendJson(res, 200, { ok: true, ...(await approvePaymentOrder(targetId, actorLabel)) });
+            return;
+          }
+          if (sub === 'reject' && req.method === 'POST') {
+            sendJson(res, 200, { ok: true, order: await rejectPaymentOrder(targetId) });
+            return;
+          }
+          if (!sub && req.method === 'DELETE') {
+            sendJson(res, 200, await deletePaymentOrder(targetId));
+            return;
+          }
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Erro no pedido.' });
+          return;
+        }
+      }
+
+      sendJson(res, 404, { ok: false, error: 'Endpoint administrativo não encontrado.' });
+      return;
+    }
+
+    if (pathname.startsWith('/api/')) {
+      sendJson(res, 404, { ok: false, error: `Rota API não encontrada: ${pathname}` });
+      return;
+    }
+
+    // 7. Landing Page SPA (dist/)
+    serveStaticLanding(req, res, pathname);
+  });
+
+  server.listen(PORT, '0.0.0.0', () => {
+    const h = getCloudHealthSummary();
+    console.log('');
+    console.log('==================================================================');
+    console.log('  FLUXO CAD — LANDING PAGE + CENTRAL NA NUVEM (RENDER READY)');
+    console.log('==================================================================');
+    console.log(`  URL Local  : http://localhost:${PORT}`);
+    console.log(`  Persistência: ${h.storageMode === 'postgres' ? 'PostgreSQL (Nuvem)' : 'Disco Local (fallback)'}`);
+    console.log(`  Webhook    : ${h.webhookEnabled ? 'ATIVO' : 'Preparado (defina WEBHOOK_SECRET)'}`);
+    console.log('==================================================================');
+    console.log('');
+  });
+}
+
+startCloudServer().catch((err) => {
+  console.error('[CLOUD CENTRAL] Falha crítica:', err);
+  process.exit(1);
+});

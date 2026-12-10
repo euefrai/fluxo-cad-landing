@@ -1,40 +1,50 @@
-# Fluxo CAD — Landing Page Empresarial (3D Interativo + Telas Reais)
+# Fluxo CAD — Landing Page + Central na Nuvem (Render)
 
-Landing page oficial do **Fluxo CAD** (Fase Beta Aberta), desenvolvida pela **VEXX Web**, com exemplos interativos em WebGL 3D (Three.js), capturas reais do sistema funcionando (modos Dia Clássico e Noturno CAD), simulador do **Fluxo AI**, calculadora de retorno operacional, planos e integração direta com WhatsApp e Instagram.
+Landing page oficial + **Central na Nuvem unificada** do **Fluxo CAD** (desenvolvida pela **VEXX Web**), hospedada em um único serviço Node.js no **Render**.
 
-## Destaques Técnicos
-
-- **Viewport 3D Interativo no Hero (Three.js + PBR Studio Lighting):** Coroa anatômica sobre pilar Ti-Base e implante helicoidal com alternância de materiais (`Zircônia`, `E-max`, `Malha STL`, `Mapa Oclusal`), escala VITA e slider de Vista Explodida.
-- **Laboratório CAD 3D Interativo:**
-  1. **Odontograma FDI 3D Clicável:** Clique diretamente nos 16 dentes da arcada superior 3D com cálculo de orçamento e tempo CAD em tempo real.
-  2. **Bloco Zircônia 98mm & Fresagem 5 Eixos:** Simulação CAM com 4 coroas aninhadas, sprues e spindle 5 eixos animado.
-  3. **Inspeção de Camadas Protéticas:** Controle individual de visibilidade das camadas e presets de câmera.
-- **Capturas Reais do Fluxo CAD em Produção (Beta):** 8 módulos reais (Dashboard, Kanban 5 etapas, Fechamento com QR Code PIX, Fluxo AI, Odontograma FDI, Analytics/Meta, Equipe & DRE e Agenda) com alternância real de tema e ampliação em tela cheia.
-- **Pronto para Deploy no Render:** Inclui `render.yaml` configurado com Static Site, cache de assets e rewrite SPA.
+Além da landing page 3D interativa (Three.js), o mesmo servidor opera em tempo real:
+- **Licenciamento Vitalício e Acessos Momentâneos** com trava de máquina (Hardware Fingerprint) e assinatura Ed25519;
+- **Checkout PIX ao vivo** com QR Code + liberação do código único `FCAD-XXXX-XXXX-XXXX` na tela do cliente assim que o Admin aprova;
+- **Portal Multi-Admin Oculto** (7 cliques no logo `F` do rodapé, atalho `Ctrl+Shift+Alt+A` ou `?admin=1`) sincronizado em tempo real para qualquer administrador logado;
+- **Central OTA na Nuvem** via SSE push instantâneo para disparar o botão flutuante **Atualizar** em todos os computadores clientes (compatível com pacotes `.bundle.gz` no GitHub Releases / R2 ou upload direto);
+- **Webhooks de Pagamento Automático** prontos para ativar (`/api/webhook/mercadopago`, `/api/webhook/asaas`, `/api/webhook/kiwify`, `/api/webhook/payment`).
 
 ## Desenvolvimento Local
 
 ```bash
 npm install
-npm run dev
-```
-
-## Build de Produção
-
-```bash
 npm run build
+npm start
 ```
+Acesse `http://localhost:5180` (ou rode `npm run dev` em paralelo ao `npm run dev:server`).
 
-## Deploy no Render (Static Site)
+## Deploy no Render (Web Service Node.js)
+
+O arquivo `render.yaml` já está configurado como **Web Service** (`runtime: node`).
+> Se você já tinha o site no Render como **Static Site**, crie um novo **Web Service** apontando para este repositório (ou aplique o Blueprint `render.yaml`) para ativar a API da Central na Nuvem na mesma URL.
 
 | Campo no Render | Valor |
 | :--- | :--- |
-| **Service Type** | Static Site |
+| **Service Type** | Web Service (`Node`) |
 | **Branch** | `main` |
-| **Root Directory** | *(deixe em branco)* |
-| **Build Command** | `npm ci && npm run build` |
-| **Publish Directory** | `dist` |
-| **Rewrite Rule (SPA)** | Source `/*` → Destination `/index.html` (Action: `Rewrite`) |
+| **Build Command** | `npm install && npm run build` |
+| **Start Command** | `npm start` |
+| **Health Check Path** | `/api/health` |
+
+### Variáveis de Ambiente no Render (Environment)
+
+| Variável | Obrigatória? | Descrição |
+| :--- | :---: | :--- |
+| `DATABASE_URL` | **Sim (produção)** | String PostgreSQL gratuita do **Neon** ou **Supabase** (garante que usuários, códigos e OTA nunca se percam ao reiniciar o Render) |
+| `ADMIN_MASTER_PASSWORD` | Recomendada | Senha inicial do Super Admin `admin` (se omitida, usa `admin123` até você trocar no painel) |
+| `WEBHOOK_SECRET` | Opcional (futuro) | Segredo para ativar emissão automática de licenças via Mercado Pago / Asaas / Kiwify |
+| `CLOUD_PUBLIC_URL` | Opcional | URL pública final do serviço no Render (ex.: `https://fluxo-cad.onrender.com`) |
+
+## Como Acessar o Painel Admin Oculto na Nuvem
+
+1. Na Landing Page, clique **7 vezes seguidas no ícone `F`** no rodapé (ou pressione `Ctrl + Shift + Alt + A`, ou abra `https://sua-url/?admin=1`).
+2. Entre com seu usuário (`admin`) e senha.
+3. Na aba **Admins**, você pode criar logins individuais para sócios/equipe — qualquer alteração feita por qualquer administrador sincroniza na hora.
 
 ## Contato Oficial
 

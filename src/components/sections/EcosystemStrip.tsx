@@ -1,10 +1,10 @@
 const ECOSYSTEM_ITEMS = [
-  { label: 'Exocad DentalCAD', detail: 'Leitura .dentalProject (XML)' },
-  { label: 'Fresadoras 5 Eixos', detail: 'Roland · VHF · Imes-Icore' },
-  { label: 'Banco SQLite 3 Local', detail: 'Backups locais e LGPD' },
-  { label: 'Rede Local Wi-Fi', detail: 'PCs, tablets e celulares' },
-  { label: 'PIX Banco Central', detail: 'BR Code + Copia e Cola' },
-  { label: 'Windows Nativo', detail: 'Bandeja 24/7 + Auto-Start' },
+  { label: 'Leitor Exocad XML', detail: 'Arquivos .dentalProject locais' },
+  { label: 'Banco SQLite Local', detail: 'Até 25 backups automáticos' },
+  { label: 'Rede Wi-Fi (LAN)', detail: 'Acesso pelo navegador + PIN' },
+  { label: 'PIX BR Code', detail: 'QR Code padrão Banco Central' },
+  { label: 'Fluxo AI & Voz', detail: 'Fluxo, Luna e Marcos · 0 MB VRAM' },
+  { label: 'Windows Nativo', detail: 'Bandeja 24/7 + atalhos globais' },
 ];
 
 export function EcosystemStrip() {

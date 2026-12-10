@@ -50,8 +50,8 @@ export function FeaturesBentoSection() {
             .
           </h2>
           <p className="text-[#52626B] text-base sm:text-lg leading-relaxed">
-            Em vez de adaptar um ERP genérico para a prótese dentária, cada recurso do Fluxo CAD foi
-            desenhado para falar o idioma do Exocad, da fresadora e do fechamento com dentistas.
+            Em vez de adaptar planilhas genéricas para a prótese dentária, cada módulo do Fluxo CAD
+            foi feito para a rotina do cadista, do estúdio digital e do fechamento com clientes.
           </p>
         </div>
 
@@ -66,9 +66,10 @@ export function FeaturesBentoSection() {
               mede o ganho por hora desenhada.
             </h3>
             <p className="text-sm sm:text-base text-[#52626B] leading-relaxed">
-              Aponte a pasta de projetos do Exocad uma única vez. Ao salvar um novo caso, o leitor
-              XML extrai paciente, clínica, dentes ativos no odontograma FDI, escala VITA e
-              material, levando tudo direto para o quadro Kanban de cinco etapas.
+              Aponte a pasta de projetos do Exocad nas configurações do aplicativo. Ao salvar um
+              arquivo <span className="font-mono-tech text-[#102027]">.dentalProject</span> (XML), o
+              monitor lê paciente, dentista/clínica, dentes ativos no odontograma FDI, escala VITA e
+              material, deixando o caso pronto para entrar no quadro Kanban de cinco etapas.
             </p>
             <ul className="space-y-2.5 pt-2 text-sm text-[#31424B]">
               {[
@@ -118,14 +119,15 @@ export function FeaturesBentoSection() {
             </h3>
             <p className="text-sm sm:text-base text-[#52626B] leading-relaxed">
               Cada dentista, clínica ou laboratório tem seu ciclo de cobrança e sua própria tabela
-              de preços. Quando chega o vencimento, o sistema avisa na tela inicial e monta o
-              extrato completo com marca própria, QR Code PIX e envio direto no WhatsApp ou Gmail.
+              de preços. Quando chega o vencimento, o sistema alerta na tela inicial e monta o
+              extrato completo com sua marca, QR Code PIX e atalhos para abrir a mensagem pronta no
+              WhatsApp, Gmail ou e-mail.
             </p>
             <ul className="space-y-2.5 pt-2 text-sm text-[#31424B]">
               {[
                 'QR Code PIX BR Code padrão Banco Central no valor exato da folha',
-                'Envio formatado para WhatsApp, e-mail ou PDF pronto para impressão',
-                'Integração automática com comissões de cadistas e DRE líquido do mês',
+                'Abre mensagem formatada no WhatsApp, Gmail ou app de e-mail + impressão em PDF',
+                'Integração com comissões de cadistas, despesas cadastradas e lucro líquido do mês',
               ].map((item) => (
                 <li key={item} className="flex items-start gap-2.5">
                   <Check className="w-4 h-4 text-[#0D5C63] flex-shrink-0 mt-0.5" />
