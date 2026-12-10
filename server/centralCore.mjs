@@ -384,6 +384,13 @@ export function getDistributionSettings() {
       saved.planSubtitle ||
         'Pagamento único • Código exclusivo vitalício • Sem mensalidades • Atualizações OTA em tempo real'
     ),
+    monthlyEnabled: saved.monthlyEnabled !== undefined ? Boolean(saved.monthlyEnabled) : true,
+    monthlyPrice: Number.isFinite(Number(saved.monthlyPrice)) ? Number(saved.monthlyPrice) : 97,
+    monthlyTitle: String(saved.monthlyTitle || 'Plano Mensal'),
+    annualEnabled: saved.annualEnabled !== undefined ? Boolean(saved.annualEnabled) : true,
+    annualPrice: Number.isFinite(Number(saved.annualPrice)) ? Number(saved.annualPrice) : 897,
+    annualTitle: String(saved.annualTitle || 'Plano Anual'),
+    lifetimeEnabled: saved.lifetimeEnabled !== undefined ? Boolean(saved.lifetimeEnabled) : true,
     lifetimePrice: Number.isFinite(Number(saved.lifetimePrice)) ? Number(saved.lifetimePrice) : 497,
     pixKey: String(saved.pixKey || ''),
     pixBeneficiary: String(saved.pixBeneficiary || 'VEXX Web — Fluxo CAD'),
@@ -398,6 +405,28 @@ export async function saveDistributionSettings(patch = {}) {
   const next = {
     planTitle: patch.planTitle !== undefined ? String(patch.planTitle).trim() || cur.planTitle : cur.planTitle,
     planSubtitle: patch.planSubtitle !== undefined ? String(patch.planSubtitle).trim() : cur.planSubtitle,
+    monthlyEnabled:
+      patch.monthlyEnabled !== undefined ? Boolean(patch.monthlyEnabled) : cur.monthlyEnabled,
+    monthlyPrice:
+      patch.monthlyPrice !== undefined && Number.isFinite(Number(patch.monthlyPrice))
+        ? Math.max(0, Number(patch.monthlyPrice))
+        : cur.monthlyPrice,
+    monthlyTitle:
+      patch.monthlyTitle !== undefined
+        ? String(patch.monthlyTitle).trim() || cur.monthlyTitle
+        : cur.monthlyTitle,
+    annualEnabled:
+      patch.annualEnabled !== undefined ? Boolean(patch.annualEnabled) : cur.annualEnabled,
+    annualPrice:
+      patch.annualPrice !== undefined && Number.isFinite(Number(patch.annualPrice))
+        ? Math.max(0, Number(patch.annualPrice))
+        : cur.annualPrice,
+    annualTitle:
+      patch.annualTitle !== undefined
+        ? String(patch.annualTitle).trim() || cur.annualTitle
+        : cur.annualTitle,
+    lifetimeEnabled:
+      patch.lifetimeEnabled !== undefined ? Boolean(patch.lifetimeEnabled) : cur.lifetimeEnabled,
     lifetimePrice:
       patch.lifetimePrice !== undefined && Number.isFinite(Number(patch.lifetimePrice))
         ? Math.max(0, Number(patch.lifetimePrice))
@@ -604,10 +633,12 @@ export async function createLicenseUser(data = {}, actorName = 'Admin') {
       : '';
 
   const paymentStatus =
-    accessType === 'temporary'
-      ? 'granted_by_admin'
-      : data.paymentStatus === 'granted_by_admin' || data.paymentStatus === 'pending'
-        ? data.paymentStatus
+    data.paymentStatus === 'paid' ||
+    data.paymentStatus === 'granted_by_admin' ||
+    data.paymentStatus === 'pending'
+      ? data.paymentStatus
+      : accessType === 'temporary'
+        ? 'granted_by_admin'
         : 'paid';
 
   const id = `usr-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
@@ -622,7 +653,7 @@ export async function createLicenseUser(data = {}, actorName = 'Admin') {
     age: Number.isFinite(parsedAge) ? parsedAge : null,
     studioName: String(data.studioName || '').trim(),
     notes: String(data.notes || '').trim(),
-    planType: accessType === 'temporary' ? 'momentaneo' : 'vitalicio',
+    planType: String(data.planType || (accessType === 'temporary' ? 'momentaneo' : 'vitalicio')),
     paymentStatus,
     accessType,
     expiresAt,
@@ -987,6 +1018,15 @@ export async function createPaymentOrder(data = {}) {
   if (!phone && !email) throw new Error('Informe seu WhatsApp ou E-mail para receber o código.');
 
   const dist = getDistributionSettings();
+  const planOption =
+    data.planOption === 'monthly' || data.planOption === 'annual' ? data.planOption : 'lifetime';
+  const orderAmount =
+    planOption === 'monthly'
+      ? dist.monthlyPrice
+      : planOption === 'annual'
+        ? dist.annualPrice
+        : dist.lifetimePrice;
+
   const parsedAge =
     data.age !== undefined && data.age !== null && String(data.age).trim() !== ''
       ? Math.max(1, Math.min(120, Math.trunc(Number(data.age))))
@@ -1001,7 +1041,8 @@ export async function createPaymentOrder(data = {}) {
     phone,
     age: Number.isFinite(parsedAge) ? parsedAge : null,
     studioName: String(data.studioName || '').trim(),
-    amount: dist.lifetimePrice,
+    planOption,
+    amount: orderAmount,
     paymentMethod: String(data.paymentMethod || 'PIX'),
     receiptNote: String(data.receiptNote || '').trim(),
     status: 'pending',
@@ -1023,6 +1064,30 @@ export async function approvePaymentOrder(orderId, actorName = 'Admin') {
     return { order, user: findLicenseUserById(order.issuedUserId) };
   }
 
+  const planOption = order.planOption || 'lifetime';
+  const planConfig =
+    planOption === 'monthly'
+      ? {
+          accessType: 'temporary',
+          durationValue: 30,
+          durationUnit: 'days',
+          planType: 'mensal',
+          label: 'Plano Mensal (30 dias)',
+        }
+      : planOption === 'annual'
+        ? {
+            accessType: 'temporary',
+            durationValue: 365,
+            durationUnit: 'days',
+            planType: 'anual',
+            label: 'Plano Anual (365 dias)',
+          }
+        : {
+            accessType: 'lifetime',
+            planType: 'vitalicio',
+            label: 'Plano Vitalício',
+          };
+
   const user = await createLicenseUser(
     {
       name: order.name,
@@ -1030,8 +1095,11 @@ export async function approvePaymentOrder(orderId, actorName = 'Admin') {
       phone: order.phone,
       age: order.age,
       studioName: order.studioName,
-      notes: order.receiptNote ? `PIX Vitalício (${order.receiptNote})` : 'Pagamento Plano Vitalício aprovado',
-      accessType: 'lifetime',
+      notes: order.receiptNote ? `PIX ${planConfig.label} (${order.receiptNote})` : `Pagamento ${planConfig.label} aprovado`,
+      accessType: planConfig.accessType,
+      durationValue: planConfig.durationValue,
+      durationUnit: planConfig.durationUnit,
+      planType: planConfig.planType,
       paymentStatus: 'paid',
     },
     actorName

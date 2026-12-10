@@ -113,13 +113,14 @@ export function SystemShowcaseSection() {
             {/* Real Screenshot Image */}
             <div
               onClick={() => setLightboxOpen(true)}
-              className="relative group cursor-zoom-in bg-white overflow-hidden"
+              className="relative group cursor-zoom-in bg-[#F3F2EC] aspect-[16/10] overflow-hidden"
             >
               <img
+                key={currentImg}
                 src={currentImg}
                 alt={`Tela real do sistema Fluxo CAD — ${activeScreen.label}`}
-                className="w-full h-auto block transition duration-500 group-hover:scale-[1.01]"
-                loading="lazy"
+                className="w-full h-full object-cover object-top block transition duration-500 group-hover:scale-[1.01]"
+                decoding="async"
               />
               <div className="absolute inset-0 bg-[#102027]/0 group-hover:bg-[#102027]/12 transition flex items-end justify-end p-4">
                 <span className="opacity-0 group-hover:opacity-100 transition inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/95 border border-[#E2E0D8] text-xs font-medium text-[#102027] shadow-sm">
@@ -182,12 +183,12 @@ export function SystemShowcaseSection() {
                     : 'border-[#E6E4DC] bg-[#FAF9F6] opacity-80 hover:opacity-100 hover:border-[#C7C4B9]'
                 }`}
               >
-                <div className="aspect-video overflow-hidden bg-[#F3F2EC]">
+                <div className="aspect-[16/10] overflow-hidden bg-[#F3F2EC]">
                   <img
                     src={thumb}
                     alt={item.shortLabel}
                     className="w-full h-full object-cover object-top group-hover:scale-105 transition duration-300"
-                    loading="lazy"
+                    decoding="async"
                   />
                 </div>
                 <div

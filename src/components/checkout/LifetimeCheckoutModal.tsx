@@ -15,9 +15,18 @@ import {
 import { buildWhatsappUrl } from '@/data/fluxoData';
 import { buildPixBrCode, generatePixQrDataUrl } from '@/utils/pix';
 
+export type PlanBillingOption = 'monthly' | 'annual' | 'lifetime';
+
 export interface CheckoutPublicSettings {
   planTitle: string;
   planSubtitle: string;
+  monthlyEnabled?: boolean;
+  monthlyPrice?: number;
+  monthlyTitle?: string;
+  annualEnabled?: boolean;
+  annualPrice?: number;
+  annualTitle?: string;
+  lifetimeEnabled?: boolean;
   lifetimePrice: number;
   pixKey: string;
   pixBeneficiary: string;
@@ -40,9 +49,54 @@ interface LifetimeCheckoutModalProps {
   open: boolean;
   onClose: () => void;
   checkout: CheckoutPublicSettings;
+  initialPlan?: PlanBillingOption;
 }
 
-export function LifetimeCheckoutModal({ open, onClose, checkout }: LifetimeCheckoutModalProps) {
+export function LifetimeCheckoutModal({
+  open,
+  onClose,
+  checkout,
+  initialPlan = 'lifetime',
+}: LifetimeCheckoutModalProps) {
+  const enabledPlans = useMemo(() => {
+    const list: Array<{
+      id: PlanBillingOption;
+      label: string;
+      price: number;
+      period: string;
+      txId: string;
+    }> = [];
+    if (checkout.monthlyEnabled !== false) {
+      list.push({
+        id: 'monthly',
+        label: checkout.monthlyTitle || 'Plano Mensal',
+        price: Number.isFinite(Number(checkout.monthlyPrice)) ? Number(checkout.monthlyPrice) : 97,
+        period: '30 dias de acesso completo',
+        txId: 'FLUXOCADMENSAL',
+      });
+    }
+    if (checkout.annualEnabled !== false) {
+      list.push({
+        id: 'annual',
+        label: checkout.annualTitle || 'Plano Anual',
+        price: Number.isFinite(Number(checkout.annualPrice)) ? Number(checkout.annualPrice) : 897,
+        period: '365 dias de acesso completo',
+        txId: 'FLUXOCADANUAL',
+      });
+    }
+    if (checkout.lifetimeEnabled !== false || list.length === 0) {
+      list.push({
+        id: 'lifetime',
+        label: checkout.planTitle || 'Plano Vitalício',
+        price: Number.isFinite(Number(checkout.lifetimePrice)) ? Number(checkout.lifetimePrice) : 497,
+        period: 'Pagamento único vitalício',
+        txId: 'FLUXOCADVITALICIO',
+      });
+    }
+    return list;
+  }, [checkout]);
+
+  const [selectedPlan, setSelectedPlan] = useState<PlanBillingOption>(initialPlan);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -63,15 +117,29 @@ export function LifetimeCheckoutModal({ open, onClose, checkout }: LifetimeCheck
   });
   const [checkingOrder, setCheckingOrder] = useState(false);
 
+  useEffect(() => {
+    if (!open) return;
+    if (enabledPlans.some((p) => p.id === initialPlan)) {
+      setSelectedPlan(initialPlan);
+    } else if (enabledPlans[0]) {
+      setSelectedPlan(enabledPlans[0].id);
+    }
+  }, [open, initialPlan, enabledPlans]);
+
+  const currentPlan = useMemo(
+    () => enabledPlans.find((p) => p.id === selectedPlan) || enabledPlans[0],
+    [enabledPlans, selectedPlan]
+  );
+
   const brCode = useMemo(() => {
-    if (!checkout.pixKey) return '';
+    if (!checkout.pixKey || !currentPlan) return '';
     return buildPixBrCode({
       pixKey: checkout.pixKey,
       merchantName: checkout.pixBeneficiary || 'FLUXO CAD',
-      amount: checkout.lifetimePrice,
-      txId: 'FLUXOCADVITALICIO',
+      amount: currentPlan.price,
+      txId: currentPlan.txId,
     });
-  }, [checkout.pixKey, checkout.pixBeneficiary, checkout.lifetimePrice]);
+  }, [checkout.pixKey, checkout.pixBeneficiary, currentPlan]);
 
   useEffect(() => {
     if (!open || !brCode) {
@@ -156,6 +224,7 @@ export function LifetimeCheckoutModal({ open, onClose, checkout }: LifetimeCheck
           email: email.trim(),
           studioName: studioName.trim(),
           receiptNote: receiptNote.trim(),
+          planOption: currentPlan?.id || 'lifetime',
           paymentMethod: 'PIX',
         }),
       });
@@ -181,17 +250,19 @@ export function LifetimeCheckoutModal({ open, onClose, checkout }: LifetimeCheck
     localStorage.removeItem('fluxo_cad_pending_order');
   };
 
-  const formattedPrice = checkout.lifetimePrice.toLocaleString('pt-BR', {
+  const formattedPrice = (currentPlan?.price ?? checkout.lifetimePrice).toLocaleString('pt-BR', {
     style: 'currency',
     currency: 'BRL',
   });
 
+  const activePlanLabel = currentPlan?.label || checkout.planTitle;
+
   const whatsappReceiptLink = order
     ? buildWhatsappUrl(
-        `Olá! Acabei de registrar meu pedido do Fluxo CAD Vitalício (${formattedPrice}).\nPedido: ${order.id}\nNome: ${order.name}\nSegue o comprovante PIX para liberação do meu código único!`
+        `Olá! Acabei de registrar meu pedido do ${activePlanLabel} (${formattedPrice}).\nPedido: ${order.id}\nNome: ${order.name}\nSegue o comprovante PIX para liberação do meu código único!`
       )
     : buildWhatsappUrl(
-        `Olá! Quero adquirir o Fluxo CAD Vitalício (${formattedPrice}) via PIX e receber meu código único.`
+        `Olá! Quero adquirir o ${activePlanLabel} (${formattedPrice}) via PIX e receber meu código único.`
       );
 
   return (
@@ -207,9 +278,9 @@ export function LifetimeCheckoutModal({ open, onClose, checkout }: LifetimeCheck
         <div className="bg-[#0D2B30] text-white px-6 py-5 flex items-start justify-between gap-4">
           <div>
             <div className="font-mono-tech text-[11px] uppercase tracking-[0.16em] text-[#D4B07A] font-semibold">
-              Licença Vitalícia · Pagamento Único via PIX
+              {currentPlan?.period || 'Licença Oficial · PIX'}
             </div>
-            <h3 className="text-xl sm:text-2xl font-bold mt-1">{checkout.planTitle}</h3>
+            <h3 className="text-xl sm:text-2xl font-bold mt-1">{activePlanLabel}</h3>
             <p className="text-xs text-[#BDD0D3] mt-1">{checkout.planSubtitle}</p>
           </div>
           <button
@@ -223,6 +294,37 @@ export function LifetimeCheckoutModal({ open, onClose, checkout }: LifetimeCheck
         </div>
 
         <div className="p-6 max-h-[82vh] overflow-y-auto space-y-5">
+          {/* Seletor de Modalidade (Mensal / Anual / Vitalício) */}
+          {!order && enabledPlans.length > 1 && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {enabledPlans.map((pl) => {
+                const isActive = currentPlan?.id === pl.id;
+                return (
+                  <button
+                    key={pl.id}
+                    type="button"
+                    onClick={() => setSelectedPlan(pl.id)}
+                    className={`rounded-2xl p-3 text-left border transition cursor-pointer ${
+                      isActive
+                        ? 'bg-[#0D2B30] text-white border-[#0D2B30] shadow-sm'
+                        : 'bg-[#FAF9F6] text-[#102027] border-[#E4E2DA] hover:border-[#0D5C63]/50'
+                    }`}
+                  >
+                    <div
+                      className={`text-[10px] font-mono-tech uppercase font-semibold ${
+                        isActive ? 'text-[#D4B07A]' : 'text-[#0D5C63]'
+                      }`}
+                    >
+                      {pl.id === 'monthly' ? 'Mensal · 30d' : pl.id === 'annual' ? 'Anual · 365d' : 'Vitalício'}
+                    </div>
+                    <div className="text-lg font-bold font-display tabular-nums mt-0.5">
+                      {pl.price.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
           {/* Pedido já APROVADO -> Exibe Código Único Vitalício */}
           {order && order.status === 'approved' && order.issuedLicenseCode ? (
             <div className="space-y-5 text-center py-2">
@@ -339,7 +441,11 @@ export function LifetimeCheckoutModal({ open, onClose, checkout }: LifetimeCheck
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-mono-tech uppercase text-[#0D5C63] font-semibold">
-                      Valor único
+                      {currentPlan?.id === 'monthly'
+                        ? 'Mensalidade'
+                        : currentPlan?.id === 'annual'
+                          ? 'Valor anual'
+                          : 'Valor único'}
                     </span>
                     <span className="text-2xl font-bold font-display text-[#102027] tabular-nums">
                       {formattedPrice}

@@ -4,6 +4,7 @@ import { CloudAdminModal } from './components/admin/CloudAdminModal';
 import {
   LifetimeCheckoutModal,
   type CheckoutPublicSettings,
+  type PlanBillingOption,
 } from './components/checkout/LifetimeCheckoutModal';
 import { ContactCtaSection } from './components/sections/ContactCtaSection';
 import { EcosystemStrip } from './components/sections/EcosystemStrip';
@@ -22,6 +23,13 @@ const DEFAULT_CHECKOUT: CheckoutPublicSettings = {
   planTitle: 'Fluxo CAD — Plano Vitalício',
   planSubtitle:
     'Pagamento único • Código exclusivo vitalício • Sem mensalidades • Atualizações OTA em tempo real',
+  monthlyEnabled: true,
+  monthlyPrice: 97,
+  monthlyTitle: 'Plano Mensal',
+  annualEnabled: true,
+  annualPrice: 897,
+  annualTitle: 'Plano Anual',
+  lifetimeEnabled: true,
   lifetimePrice: 497,
   pixKey: '',
   pixBeneficiary: 'VEXX Web — Fluxo CAD',
@@ -33,6 +41,7 @@ const DEFAULT_CHECKOUT: CheckoutPublicSettings = {
 export function App() {
   const [checkout, setCheckout] = useState<CheckoutPublicSettings>(DEFAULT_CHECKOUT);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [checkoutPlan, setCheckoutPlan] = useState<PlanBillingOption>('lifetime');
   const [adminOpen, setAdminOpen] = useState(false);
 
   useEffect(() => {
@@ -78,7 +87,13 @@ export function App() {
         <FeaturesBentoSection />
         <FluxoAiSection />
         <PersonasSecuritySection />
-        <PricingSection checkout={checkout} onOpenCheckout={() => setCheckoutOpen(true)} />
+        <PricingSection
+          checkout={checkout}
+          onOpenCheckout={(plan) => {
+            setCheckoutPlan(plan);
+            setCheckoutOpen(true);
+          }}
+        />
         <FaqSection />
         <ContactCtaSection />
       </main>
@@ -89,6 +104,7 @@ export function App() {
         open={checkoutOpen}
         onClose={() => setCheckoutOpen(false)}
         checkout={checkout}
+        initialPlan={checkoutPlan}
       />
       <CloudAdminModal
         open={adminOpen}

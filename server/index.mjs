@@ -109,41 +109,86 @@ async function parseJsonBody(req) {
   return JSON.parse(raw.toString('utf8'));
 }
 
+const STATIC_ASSET_EXT_RE =
+  /\.(png|jpe?g|webp|gif|svg|ico|js|mjs|css|map|woff2?|ttf|eot|json|webmanifest|txt|xml)$/i;
+
 function serveStaticLanding(req, res, pathname) {
-  let cleanPath = decodeURIComponent(pathname || '/');
+  let cleanPath = '/';
+  try {
+    cleanPath = decodeURIComponent(pathname || '/');
+  } catch {
+    cleanPath = pathname || '/';
+  }
   if (cleanPath === '/') cleanPath = '/index.html';
+
   let filePath = path.resolve(DIST_DIR, `.${cleanPath}`);
   if (!filePath.startsWith(DIST_DIR)) {
     sendJson(res, 403, { error: 'Acesso negado.' });
     return;
   }
+
+  let isFallbackSpa = false;
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    // Nunca servir index.html (200 OK) para assets estáticos ausentes (evita envenenar cache de imagem/JS)
+    if (STATIC_ASSET_EXT_RE.test(cleanPath)) {
+      res.writeHead(404, {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Cache-Control': 'no-store',
+      });
+      res.end('Asset não encontrado.');
+      return;
+    }
     filePath = path.join(DIST_DIR, 'index.html');
+    isFallbackSpa = true;
   }
+
   if (!fs.existsSync(filePath)) {
-    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end('Fluxo CAD Cloud Central online. Execute "npm run build" para gerar dist/ da Landing Page.');
     return;
   }
 
+  const stat = fs.statSync(filePath);
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME[ext] || 'application/octet-stream';
-  const cacheControl = pathname.startsWith('/assets/')
-    ? 'public, max-age=31536000, immutable'
-    : pathname.startsWith('/screenshots/')
-      ? 'public, max-age=604800'
-      : 'no-cache';
+  const cacheControl = isFallbackSpa
+    ? 'no-cache'
+    : cleanPath.startsWith('/assets/')
+      ? 'public, max-age=31536000, immutable'
+      : cleanPath.startsWith('/screenshots/')
+        ? 'public, max-age=3600'
+        : 'no-cache';
 
   const headers = {
     'Content-Type': contentType,
     'Cache-Control': cacheControl,
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Accept-Ranges': 'bytes',
   };
 
   const acceptGzip = String(req.headers['accept-encoding'] || '').includes('gzip');
+  const shouldGzip = acceptGzip && COMPRESSIBLE.has(ext);
+
+  if (!shouldGzip) {
+    headers['Content-Length'] = String(stat.size);
+  }
+
+  if (req.method === 'HEAD') {
+    res.writeHead(200, headers);
+    res.end();
+    return;
+  }
+
   const stream = fs.createReadStream(filePath);
-  if (acceptGzip && COMPRESSIBLE.has(ext)) {
+  stream.on('error', () => {
+    if (!res.headersSent) {
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+    }
+    res.end();
+  });
+
+  if (shouldGzip) {
     headers['Content-Encoding'] = 'gzip';
     res.writeHead(200, headers);
     stream.pipe(zlib.createGzip()).pipe(res);

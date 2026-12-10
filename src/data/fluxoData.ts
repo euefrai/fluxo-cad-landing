@@ -1,3 +1,25 @@
+import agendaDarkImg from '@/assets/screenshots/agenda-dark.webp';
+import agendaLightImg from '@/assets/screenshots/agenda-light.webp';
+import analyticsDarkImg from '@/assets/screenshots/analytics-dark.webp';
+import analyticsLightImg from '@/assets/screenshots/analytics-light.webp';
+import dashboardDarkImg from '@/assets/screenshots/dashboard-dark.webp';
+import dashboardLightImg from '@/assets/screenshots/dashboard-light.webp';
+import equipeDarkImg from '@/assets/screenshots/equipe-dark.webp';
+import equipeLightImg from '@/assets/screenshots/equipe-light.webp';
+import fechamentoDarkImg from '@/assets/screenshots/fechamento-dark.webp';
+import fechamentoLightImg from '@/assets/screenshots/fechamento-light.webp';
+import fluxoAiDarkImg from '@/assets/screenshots/fluxo-ai-dark.webp';
+import fluxoAiLightImg from '@/assets/screenshots/fluxo-ai-light.webp';
+import kanbanDarkImg from '@/assets/screenshots/kanban-dark.webp';
+import kanbanLightImg from '@/assets/screenshots/kanban-light.webp';
+import odontogramaDarkImg from '@/assets/screenshots/odontograma-dark.webp';
+import odontogramaLightImg from '@/assets/screenshots/odontograma-light.webp';
+
+export const FEATURE_IMAGES = {
+  kanbanLight: kanbanLightImg,
+  fechamentoLight: fechamentoLightImg,
+};
+
 export const CONTACT = {
   brandName: 'Fluxo CAD',
   companyName: 'VEXX Web',
@@ -35,8 +57,8 @@ export const REAL_SCREENS: RealScreenItem[] = [
     title: 'Bancada do dia, lembretes de cobrança e caixa líquido em uma única tela.',
     description:
       'A tela inicial reúne urgências da produção, lembretes de fechamento por cliente e indicadores de hoje, 7 dias, mês e ano já considerando despesas e comissões cadastradas.',
-    lightImage: '/screenshots/dashboard-light.png',
-    darkImage: '/screenshots/dashboard-dark.png',
+    lightImage: dashboardLightImg,
+    darkImage: dashboardDarkImg,
     highlights: [
       'Alertas de fechamento por ciclo (semanal, quinzenal ou mensal) com atalho para WhatsApp e e-mail',
       'Bancada de Hoje separando atrasados, entregas do dia, Express e cronômetros ativos',
@@ -57,8 +79,8 @@ export const REAL_SCREENS: RealScreenItem[] = [
     title: 'Acompanhe cada trabalho do recebimento até a entrega final.',
     description:
       'Quadro dividido em cinco etapas operacionais. Cada cartão mostra cliente, dentes FDI, escala VITA, material, prioridade e um cronômetro integrado que calcula o valor por hora trabalhada.',
-    lightImage: '/screenshots/kanban-light.png',
-    darkImage: '/screenshots/kanban-dark.png',
+    lightImage: kanbanLightImg,
+    darkImage: kanbanDarkImg,
     highlights: [
       'Cinco colunas: Recebido / STL, Desenhando Exocad, Aprovação, Fresagem / 3D e Finalizado',
       'Cronômetro por cartão com cálculo automático de retorno em R$/hora',
@@ -79,8 +101,8 @@ export const REAL_SCREENS: RealScreenItem[] = [
     title: 'Folha de fechamento pronta com QR Code PIX e atalhos de envio.',
     description:
       'Filtre por cliente e período, aplique descontos ou acréscimos e gere um extrato com os dados da sua marca, QR Code PIX padrão Banco Central e botões para abrir a cobrança pronta no WhatsApp, Gmail, e-mail ou impressão/PDF.',
-    lightImage: '/screenshots/fechamento-light.png',
-    darkImage: '/screenshots/fechamento-dark.png',
+    lightImage: fechamentoLightImg,
+    darkImage: fechamentoDarkImg,
     highlights: [
       'QR Code PIX BR Code gerado automaticamente com sua chave e valor exato da folha',
       'Abre mensagem pronta no WhatsApp, Gmail ou app de e-mail em 1 clique + botão Copiar PIX',
@@ -101,8 +123,8 @@ export const REAL_SCREENS: RealScreenItem[] = [
     title: 'Registro detalhado com Odontograma FDI 2D, escala VITA e tabela personalizada.',
     description:
       'Selecione dentes individuais ou arcadas completas no odontograma de 32 dentes, defina cor na escala VITA, material CAD, vínculo com a pasta do projeto Exocad e preço unitário.',
-    lightImage: '/screenshots/odontograma-light.png',
-    darkImage: '/screenshots/odontograma-dark.png',
+    lightImage: odontogramaLightImg,
+    darkImage: odontogramaDarkImg,
     highlights: [
       'Odontograma FDI completo (11–48) com botões rápidos para Arcada Superior e Inferior',
       'Escala VITA (A1 a BL4) e materiais CAD/CAM pré-cadastrados ou texto livre',
@@ -123,8 +145,8 @@ export const REAL_SCREENS: RealScreenItem[] = [
     title: 'Evolução de faturamento, meta mensal e radar de clientes.',
     description:
       'Visualize o valor pago versus a receber ao longo do tempo, acompanhe o progresso da meta mensal do estúdio e compare a oscilação de volume por dentista, clínica ou cadista.',
-    lightImage: '/screenshots/analytics-light.png',
-    darkImage: '/screenshots/analytics-dark.png',
+    lightImage: analyticsLightImg,
+    darkImage: analyticsDarkImg,
     highlights: [
       'Gráfico empilhado Pago × A Receber por faturamento, casos ou elementos (diário, semanal ou mensal)',
       'Anel de meta mensal com projeção de fechamento e ritmo diário necessário',
@@ -145,8 +167,8 @@ export const REAL_SCREENS: RealScreenItem[] = [
     title: 'Comissionamento por cadista e cálculo de lucro líquido com despesas.',
     description:
       'Cadastre os cadistas com percentual de comissão, registre despesas fixas ou pontuais em sete categorias e acompanhe o faturamento, comissões, custos e lucro líquido real do mês.',
-    lightImage: '/screenshots/equipe-light.png',
-    darkImage: '/screenshots/equipe-dark.png',
+    lightImage: equipeLightImg,
+    darkImage: equipeDarkImg,
     highlights: [
       'Resumo por cadista mostrando valor produzido, comissão devida e margem do laboratório',
       'Cadastro de despesas (licenças, fresagem/terceiros, infra, equipamentos, impostos, marketing, operacional)',
@@ -167,8 +189,8 @@ export const REAL_SCREENS: RealScreenItem[] = [
     title: 'Calendário mensal reunindo entregas, datas de cobrança e lançamentos.',
     description:
       'Visualize no mesmo calendário os prazos de entrega dos trabalhos, os dias de fechamento dos clientes e os casos lançados em cada data, com resumo detalhado no painel lateral.',
-    lightImage: '/screenshots/agenda-light.png',
-    darkImage: '/screenshots/agenda-dark.png',
+    lightImage: agendaLightImg,
+    darkImage: agendaDarkImg,
     highlights: [
       'Filtros visuais separando prazos de entrega, vencimentos de cobrança e lançamentos',
       'Painel lateral com as entregas do dia, clientes a cobrar e atalho de edição',
@@ -189,8 +211,8 @@ export const REAL_SCREENS: RealScreenItem[] = [
     title: 'Três perfis de IA (Fluxo, Luna e Marcos) com voz, prints e ações no sistema.',
     description:
       'Acionado dentro do app (Ctrl+K) ou de qualquer janela do Windows (Ctrl+Shift+Space / Alt+J), o Fluxo AI executa comandos no banco local, lê prints colados com Ctrl+V, localiza arquivos no PC e gera planilhas Excel (.xls) e CSV.',
-    lightImage: '/screenshots/fluxo-ai-light.png',
-    darkImage: '/screenshots/fluxo-ai-dark.png',
+    lightImage: fluxoAiLightImg,
+    darkImage: fluxoAiDarkImg,
     highlights: [
       'Três perfis selecionáveis (Fluxo, Luna e Marcos) com memória em 3 camadas e habilidades personalizáveis',
       'Reconhecimento de voz local (Whisper-Base PT-BR na CPU, 0 MB VRAM) e vozes neurais PT-BR ou Kokoro offline',

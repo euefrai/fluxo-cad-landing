@@ -67,6 +67,7 @@ interface LicenseOrder {
   email: string;
   phone: string;
   studioName: string;
+  planOption?: 'monthly' | 'annual' | 'lifetime';
   amount: number;
   paymentMethod: string;
   receiptNote: string;
@@ -141,6 +142,30 @@ function formatBytes(n: number): string {
   return `${(n / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+function parsePriceText(raw: string): number {
+  const cleaned = String(raw || '')
+    .replace(/[^\d.,]/g, '')
+    .replace(/\.(?=.*\.)/g, '')
+    .replace(',', '.');
+  const num = Number(cleaned);
+  return Number.isFinite(num) && num >= 0 ? Math.round(num * 100) / 100 : 0;
+}
+
+function formatPriceInput(val: number | undefined, fallback: number): string {
+  const n = Number.isFinite(Number(val)) ? Number(val) : fallback;
+  return Number.isInteger(n) ? String(n) : n.toFixed(2).replace('.', ',');
+}
+
+function formatBrl(val: number): string {
+  return (Number(val) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+function getPlanLabel(opt?: string): string {
+  if (opt === 'monthly') return 'Mensal (30d)';
+  if (opt === 'annual') return 'Anual (365d)';
+  return 'Vitalício';
+}
+
 export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminModalProps) {
   const [token, setToken] = useState<string>(() => sessionStorage.getItem(SESSION_KEY) || '');
   const [loginUser, setLoginUser] = useState('admin');
@@ -165,6 +190,13 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
   const [settings, setSettings] = useState<CheckoutPublicSettings>({
     planTitle: 'Fluxo CAD — Plano Vitalício',
     planSubtitle: '',
+    monthlyEnabled: true,
+    monthlyPrice: 97,
+    monthlyTitle: 'Plano Mensal',
+    annualEnabled: true,
+    annualPrice: 897,
+    annualTitle: 'Plano Anual',
+    lifetimeEnabled: true,
     lifetimePrice: 497,
     pixKey: '',
     pixBeneficiary: 'VEXX Web — Fluxo CAD',
@@ -172,6 +204,9 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
     installerUrl: '',
     installerVersion: '1.0.0',
   });
+  const [monthlyPriceInput, setMonthlyPriceInput] = useState('97');
+  const [annualPriceInput, setAnnualPriceInput] = useState('897');
+  const [lifetimePriceInput, setLifetimePriceInput] = useState('497');
 
   // Search & User Create/Edit Modal
   const [search, setSearch] = useState('');
@@ -264,8 +299,21 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
         setIsDefaultPassword(Boolean(data.isDefaultPassword));
         setHealth(data.health || null);
         if (data.settings) {
-          setSettings(data.settings);
-          onSettingsSynced?.(data.settings);
+          const merged: CheckoutPublicSettings = {
+            monthlyEnabled: true,
+            monthlyPrice: 97,
+            monthlyTitle: 'Plano Mensal',
+            annualEnabled: true,
+            annualPrice: 897,
+            annualTitle: 'Plano Anual',
+            lifetimeEnabled: true,
+            ...data.settings,
+          };
+          setSettings(merged);
+          setMonthlyPriceInput(formatPriceInput(merged.monthlyPrice, 97));
+          setAnnualPriceInput(formatPriceInput(merged.annualPrice, 897));
+          setLifetimePriceInput(formatPriceInput(merged.lifetimePrice, 497));
+          onSettingsSynced?.(merged);
         }
       } catch (err) {
         if (!silent) {
@@ -588,15 +636,24 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const payload: CheckoutPublicSettings = {
+        ...settings,
+        monthlyPrice: parsePriceText(monthlyPriceInput),
+        annualPrice: parsePriceText(annualPriceInput),
+        lifetimePrice: parsePriceText(lifetimePriceInput),
+      };
       const res = await apiFetch('/api/admin/settings', {
         method: 'PUT',
-        body: JSON.stringify(settings),
+        body: JSON.stringify(payload),
       });
       if (res.settings) {
         setSettings(res.settings);
+        setMonthlyPriceInput(formatPriceInput(res.settings.monthlyPrice, 97));
+        setAnnualPriceInput(formatPriceInput(res.settings.annualPrice, 897));
+        setLifetimePriceInput(formatPriceInput(res.settings.lifetimePrice, 497));
         onSettingsSynced?.(res.settings);
       }
-      notify('ok', 'Configurações salvas! A Landing Page já está atualizada.');
+      notify('ok', 'Preços (Mensal, Anual e Vitalício) e configurações salvos na Landing Page!');
     } catch (err) {
       notify('err', err instanceof Error ? err.message : 'Erro ao salvar configurações.');
     }
@@ -812,7 +869,7 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
                 },
                 { id: 'audit' as AdminTab, label: `Anti-Pirataria (${auditLogs.length})`, icon: ShieldAlert },
                 { id: 'admins' as AdminTab, label: `Admins (${admins.length})`, icon: UserCheck },
-                { id: 'settings' as AdminTab, label: 'Config & Webhook', icon: Settings },
+                { id: 'settings' as AdminTab, label: 'Preços, PIX & Webhook', icon: Settings },
               ].map((t) => {
                 const Icon = t.icon;
                 const active = tab === t.id;
@@ -1053,8 +1110,11 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
                         <div className="space-y-1">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-bold text-sm text-[#102027]">{o.name}</span>
+                            <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-[#E7F3F2] text-[#0D5C63]">
+                              {getPlanLabel(o.planOption)}
+                            </span>
                             <span className="font-mono-tech text-xs font-bold text-[#0D5C63]">
-                              R$ {Number(o.amount || 0).toFixed(2)}
+                              {formatBrl(Number(o.amount || 0))}
                             </span>
                             <span
                               className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
@@ -1483,47 +1543,171 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
                     onSubmit={handleSaveSettings}
                     className="lg:col-span-7 rounded-2xl bg-white border border-[#E4E2DA] p-5 space-y-3.5"
                   >
-                    <div className="font-bold text-sm text-[#102027]">
-                      Configurações de Venda, PIX e Download (Sincroniza na Landing Page)
+                    <div>
+                      <div className="font-bold text-sm text-[#102027]">
+                        Preços dos Planos (Mensal, Anual e Vitalício), PIX e Download
+                      </div>
+                      <p className="text-[11px] text-[#52626B] mt-0.5">
+                        Ative/desative qualquer modalidade e digite os valores livremente — a Landing
+                        Page e todos os PCs atualizam na hora.
+                      </p>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+
+                    {/* Mensalidade */}
+                    <div className="rounded-xl border border-[#E4E2DA] bg-[#FAF9F6] p-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="flex items-center gap-2 text-xs font-bold text-[#102027] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={settings.monthlyEnabled !== false}
+                            onChange={(e) =>
+                              setSettings({ ...settings, monthlyEnabled: e.target.checked })
+                            }
+                          />
+                          <span>Mensalidade (30 dias)</span>
+                        </label>
+                        <span className="font-mono-tech text-[11px] font-bold text-[#0D5C63]">
+                          {formatBrl(parsePriceText(monthlyPriceInput))}/mês
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[#31424B] mb-1">
+                            Valor Mensal (R$)
+                          </label>
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            value={monthlyPriceInput}
+                            onChange={(e) => setMonthlyPriceInput(e.target.value)}
+                            placeholder="Ex.: 97 ou 99,90"
+                            className="w-full rounded-xl border border-[#DCDAD1] bg-white px-3 py-2 text-xs font-semibold"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[#31424B] mb-1">
+                            Título do Plano Mensal
+                          </label>
+                          <input
+                            type="text"
+                            value={settings.monthlyTitle || ''}
+                            onChange={(e) =>
+                              setSettings({ ...settings, monthlyTitle: e.target.value })
+                            }
+                            placeholder="Plano Mensal"
+                            className="w-full rounded-xl border border-[#DCDAD1] bg-white px-3 py-2 text-xs"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Plano Anual */}
+                    <div className="rounded-xl border border-[#E4E2DA] bg-[#FAF9F6] p-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <label className="flex items-center gap-2 text-xs font-bold text-[#102027] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={settings.annualEnabled !== false}
+                            onChange={(e) =>
+                              setSettings({ ...settings, annualEnabled: e.target.checked })
+                            }
+                          />
+                          <span>Plano Anual (365 dias)</span>
+                        </label>
+                        <span className="font-mono-tech text-[11px] font-bold text-[#0D5C63]">
+                          {formatBrl(parsePriceText(annualPriceInput))}/ano (≈{' '}
+                          {formatBrl(parsePriceText(annualPriceInput) / 12)}/mês)
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[#31424B] mb-1">
+                            Valor Anual Total (R$)
+                          </label>
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            value={annualPriceInput}
+                            onChange={(e) => setAnnualPriceInput(e.target.value)}
+                            placeholder="Ex.: 897"
+                            className="w-full rounded-xl border border-[#DCDAD1] bg-white px-3 py-2 text-xs font-semibold"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[#31424B] mb-1">
+                            Título do Plano Anual
+                          </label>
+                          <input
+                            type="text"
+                            value={settings.annualTitle || ''}
+                            onChange={(e) =>
+                              setSettings({ ...settings, annualTitle: e.target.value })
+                            }
+                            placeholder="Plano Anual"
+                            className="w-full rounded-xl border border-[#DCDAD1] bg-white px-3 py-2 text-xs"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Plano Vitalício */}
+                    <div className="rounded-xl border border-[#0D5C63]/30 bg-[#E7F3F2]/40 p-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="flex items-center gap-2 text-xs font-bold text-[#0D2B30] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={settings.lifetimeEnabled !== false}
+                            onChange={(e) =>
+                              setSettings({ ...settings, lifetimeEnabled: e.target.checked })
+                            }
+                          />
+                          <span>Plano Vitalício (Pagamento Único)</span>
+                        </label>
+                        <span className="font-mono-tech text-[11px] font-bold text-[#0D2B30]">
+                          {formatBrl(parsePriceText(lifetimePriceInput))} único
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[#31424B] mb-1">
+                            Valor Vitalício (R$)
+                          </label>
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            value={lifetimePriceInput}
+                            onChange={(e) => setLifetimePriceInput(e.target.value)}
+                            placeholder="Ex.: 497"
+                            className="w-full rounded-xl border border-[#DCDAD1] bg-white px-3 py-2 text-xs font-semibold"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[#31424B] mb-1">
+                            Título do Plano Vitalício
+                          </label>
+                          <input
+                            type="text"
+                            value={settings.planTitle}
+                            onChange={(e) => setSettings({ ...settings, planTitle: e.target.value })}
+                            className="w-full rounded-xl border border-[#DCDAD1] bg-white px-3 py-2 text-xs"
+                          />
+                        </div>
+                      </div>
                       <div>
-                        <label className="block text-xs font-semibold text-[#31424B] mb-1">
-                          Título do Plano Vitalício
+                        <label className="block text-[11px] font-semibold text-[#31424B] mb-1">
+                          Subtítulo / Benefícios
                         </label>
                         <input
                           type="text"
-                          value={settings.planTitle}
-                          onChange={(e) => setSettings({ ...settings, planTitle: e.target.value })}
-                          className="w-full rounded-xl border border-[#DCDAD1] px-3 py-2 text-xs"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-[#31424B] mb-1">
-                          Valor Vitalício (R$)
-                        </label>
-                        <input
-                          type="number"
-                          step="0.01"
-                          value={settings.lifetimePrice}
+                          value={settings.planSubtitle}
                           onChange={(e) =>
-                            setSettings({ ...settings, lifetimePrice: Number(e.target.value) || 0 })
+                            setSettings({ ...settings, planSubtitle: e.target.value })
                           }
-                          className="w-full rounded-xl border border-[#DCDAD1] px-3 py-2 text-xs"
+                          className="w-full rounded-xl border border-[#DCDAD1] bg-white px-3 py-2 text-xs"
                         />
                       </div>
                     </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-[#31424B] mb-1">
-                        Subtítulo / Benefícios
-                      </label>
-                      <input
-                        type="text"
-                        value={settings.planSubtitle}
-                        onChange={(e) => setSettings({ ...settings, planSubtitle: e.target.value })}
-                        className="w-full rounded-xl border border-[#DCDAD1] px-3 py-2 text-xs"
-                      />
-                    </div>
+
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className="block text-xs font-semibold text-[#31424B] mb-1">
@@ -1582,7 +1766,7 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
                       type="submit"
                       className="px-5 py-2.5 rounded-xl bg-[#0D5C63] hover:bg-[#094146] text-white font-bold text-xs cursor-pointer"
                     >
-                      Salvar Configurações Públicas
+                      Salvar Preços e Configurações Públicas
                     </button>
                   </form>
 

@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react';
+import { FEATURE_IMAGES } from '@/data/fluxoData';
 
 const TECHNICAL_CAPABILITIES = [
   {
@@ -88,10 +89,10 @@ export function FeaturesBentoSection() {
           <div className="lg:col-span-7">
             <div className="rounded-2xl overflow-hidden border border-[#E2E0D8] bg-[#FAF9F6] p-2.5 shadow-clinical">
               <img
-                src="/screenshots/kanban-light.png"
+                src={FEATURE_IMAGES.kanbanLight}
                 alt="Quadro Kanban de 5 etapas do Fluxo CAD com cronômetro e odontograma"
-                className="w-full h-auto rounded-xl border border-[#ECEAE3] block"
-                loading="lazy"
+                className="w-full aspect-[16/10] object-cover object-top rounded-xl border border-[#ECEAE3] block"
+                decoding="async"
               />
             </div>
           </div>
@@ -102,10 +103,10 @@ export function FeaturesBentoSection() {
           <div className="lg:col-span-7 order-2 lg:order-1">
             <div className="rounded-2xl overflow-hidden border border-[#E2E0D8] bg-[#FAF9F6] p-2.5 shadow-clinical">
               <img
-                src="/screenshots/fechamento-light.png"
+                src={FEATURE_IMAGES.fechamentoLight}
                 alt="Folha de fechamento do Fluxo CAD com QR Code PIX gerado automaticamente"
-                className="w-full h-auto rounded-xl border border-[#ECEAE3] block"
-                loading="lazy"
+                className="w-full aspect-[16/10] object-cover object-top rounded-xl border border-[#ECEAE3] block"
+                decoding="async"
               />
             </div>
           </div>
