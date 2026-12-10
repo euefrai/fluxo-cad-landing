@@ -1,13 +1,16 @@
 import { Check, MessageCircle, QrCode } from 'lucide-react';
-import type { CheckoutPublicSettings } from '@/components/checkout/LifetimeCheckoutModal';
+import type {
+  CheckoutPublicSettings,
+  PlanBillingOption,
+} from '@/components/checkout/LifetimeCheckoutModal';
 import { buildWhatsappUrl, CONTACT } from '@/data/fluxoData';
 
 interface PricingSectionProps {
   checkout?: CheckoutPublicSettings;
-  onOpenCheckout?: () => void;
+  onOpenCheckout?: (plan: PlanBillingOption) => void;
 }
 
-const LIFETIME_FEATURES = [
+const CORE_FEATURES = [
   'Código exclusivo vinculado ao computador (padrão FCAD-XXXX)',
   'Aplicativo desktop Windows nativo (Electron) + servidor local na rede Wi-Fi (LAN)',
   'Banco SQLite local com até 25 backups automáticos, exportação JSON e importação CSV',
@@ -20,26 +23,66 @@ const LIFETIME_FEATURES = [
   'Recebimento de atualizações da Beta via Central OTA mantendo o banco preservado',
 ];
 
-const BETA_ACCESS_POINTS = [
-  'Demonstração ao vivo mostrando os módulos reais em funcionamento antes de decidir',
-  'Acompanhamento direto na configuração da pasta Exocad, rede LAN e tabela de preços',
-  'Canal direto via WhatsApp com a VEXX Web para reportar bugs e sugerir melhorias',
-  'Transparência total sobre o que já está pronto hoje e o que segue em evolução na Beta',
-];
+function formatBRL(value: number): string {
+  return value.toLocaleString('pt-BR', {
+    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
+}
 
 export function PricingSection({ checkout, onOpenCheckout }: PricingSectionProps) {
   const planTitle = checkout?.planTitle || 'Fluxo CAD — Plano Vitalício';
   const planSubtitle =
     checkout?.planSubtitle ||
     'Pagamento único · Código exclusivo vitalício · Sem mensalidades · Atualizações via OTA';
+
+  const lifetimeEnabled = checkout?.lifetimeEnabled !== false;
   const lifetimePrice = Number.isFinite(checkout?.lifetimePrice)
     ? Number(checkout?.lifetimePrice)
     : 497;
 
-  const formattedPrice = lifetimePrice.toLocaleString('pt-BR', {
-    minimumFractionDigits: Number.isInteger(lifetimePrice) ? 0 : 2,
-    maximumFractionDigits: 2,
-  });
+  const monthlyEnabled = Boolean(checkout?.monthlyEnabled);
+  const monthlyPrice = Number.isFinite(checkout?.monthlyPrice)
+    ? Number(checkout?.monthlyPrice)
+    : 97;
+  const monthlyTitle = checkout?.monthlyTitle || 'Plano Mensal';
+
+  const annualEnabled = Boolean(checkout?.annualEnabled);
+  const annualPrice = Number.isFinite(checkout?.annualPrice)
+    ? Number(checkout?.annualPrice)
+    : 897;
+  const annualTitle = checkout?.annualTitle || 'Plano Anual';
+
+  const subscriptionCards: Array<{
+    id: PlanBillingOption;
+    title: string;
+    tag: string;
+    price: number;
+    period: string;
+    desc: string;
+  }> = [];
+
+  if (monthlyEnabled) {
+    subscriptionCards.push({
+      id: 'monthly',
+      title: monthlyTitle,
+      tag: 'Recorrente · 30 dias',
+      price: monthlyPrice,
+      period: '/mês via PIX',
+      desc: 'Acesso completo a todos os módulos implementados no Fluxo CAD com renovação mensal.',
+    });
+  }
+
+  if (annualEnabled) {
+    subscriptionCards.push({
+      id: 'annual',
+      title: annualTitle,
+      tag: 'Acesso · 12 meses',
+      price: annualPrice,
+      period: '/ano via PIX',
+      desc: 'Licença anual com todos os módulos atuais, suporte direto e atualizações OTA no período.',
+    });
+  }
 
   return (
     <section id="planos" className="py-24 sm:py-28 bg-white border-t border-[#E6E4DC]">
@@ -50,137 +93,176 @@ export function PricingSection({ checkout, onOpenCheckout }: PricingSectionProps
             Licenciamento na Fase Beta Aberta
           </div>
           <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-bold tracking-tight text-[#102027] leading-[1.12]">
-            Modelo simples e transparente,{' '}
+            Acesso completo e transparente,{' '}
             <span className="font-serif-accent italic font-normal text-[#0D5C63]">
-              sem mensalidades surpresa
+              no formato que preferir
             </span>
             .
           </h2>
           <p className="text-[#52626B] text-base leading-relaxed">
-            Durante a fase Beta aberta, o licenciamento oficial do Fluxo CAD opera no formato de{' '}
-            <strong className="font-semibold text-[#102027]">Licença Vitalícia</strong> (pagamento
-            único via PIX, sem recorrência). Antes de adquirir, você pode conversar direto com a
-            equipe e ver tudo funcionando ao vivo.
+            Todos os formatos liberam os mesmos módulos reais já construídos no aplicativo desktop
+            Fluxo CAD. Antes de adquirir, você pode conversar direto com a equipe e agendar uma
+            demonstração ao vivo.
           </p>
         </div>
 
-        {/* Honest 2-Column Layout: Real Lifetime License + Beta Demonstration Card */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          {/* Primary Real Implemented License */}
-          <div className="lg:col-span-7 rounded-3xl bg-[#0D2B30] text-white p-7 sm:p-9 shadow-clinical flex flex-col justify-between gap-8">
-            <div className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="font-mono-tech text-[11px] uppercase tracking-[0.16em] text-[#D4B07A] font-semibold">
-                  Licença Oficial · Pagamento Único via PIX
+        {/* Lifetime Highlight Card */}
+        {lifetimeEnabled && (
+          <div className="mb-8 rounded-3xl bg-[#0D2B30] text-white p-7 sm:p-9 shadow-clinical space-y-7">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-white/12">
+              <div className="space-y-2 max-w-2xl">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="font-mono-tech text-[11px] uppercase tracking-[0.16em] text-[#D4B07A] font-semibold">
+                    Licença Vitalícia · Pagamento Único via PIX
+                  </span>
+                  <span className="font-mono-tech text-[10px] uppercase px-2 py-0.5 rounded bg-white/10 text-[#E6EFF0] border border-white/15">
+                    Fase Beta Aberta
+                  </span>
                 </div>
-                <span className="font-mono-tech text-[10px] uppercase px-2.5 py-1 rounded-md bg-white/10 text-[#E6EFF0] border border-white/15">
-                  Fase Beta Aberta
-                </span>
+                <h3 className="text-2xl sm:text-3xl font-bold text-white">{planTitle}</h3>
+                <p className="text-sm text-[#BDD0D3]">{planSubtitle}</p>
               </div>
 
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-white/12">
-                <div>
-                  <h3 className="text-2xl sm:text-3xl font-bold text-white">{planTitle}</h3>
-                  <p className="text-sm text-[#BDD0D3] mt-1.5">{planSubtitle}</p>
-                </div>
-                <div className="sm:text-right flex-shrink-0">
+              <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end gap-3 flex-shrink-0">
+                <div className="lg:text-right">
                   <div className="text-4xl font-bold font-display text-white tabular-nums">
-                    R$ {formattedPrice}
+                    R$ {formatBRL(lifetimePrice)}
                   </div>
                   <div className="font-mono-tech text-[11px] text-[#D4B07A]">
-                    valor único via PIX
+                    valor único · sem mensalidades
                   </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {onOpenCheckout ? (
+                    <button
+                      type="button"
+                      onClick={() => onOpenCheckout('lifetime')}
+                      className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#FAF9F6] hover:bg-white text-[#0D2B30] font-bold text-sm transition cursor-pointer whitespace-nowrap"
+                    >
+                      <QrCode className="w-4 h-4 text-[#0D5C63]" />
+                      Adquirir via PIX
+                    </button>
+                  ) : (
+                    <a
+                      href={buildWhatsappUrl(
+                        `Olá! Quero informações para adquirir o ${planTitle} (R$ ${formatBRL(lifetimePrice)}).`
+                      )}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#FAF9F6] hover:bg-white text-[#0D2B30] font-bold text-sm transition whitespace-nowrap"
+                    >
+                      <MessageCircle className="w-4 h-4 text-[#0D5C63]" />
+                      Adquirir via WhatsApp
+                    </a>
+                  )}
+                  <a
+                    href={buildWhatsappUrl(
+                      `Olá! Quero agendar uma demonstração do Fluxo CAD antes de adquirir.`
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-sm transition whitespace-nowrap"
+                  >
+                    <MessageCircle className="w-4 h-4 text-[#D4B07A]" />
+                    Agendar demo
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 text-xs sm:text-[13px] text-[#DFEAEB]">
+              {CORE_FEATURES.map((f) => (
+                <li key={f} className="flex items-start gap-2.5">
+                  <Check className="w-4 h-4 text-[#D4B07A] flex-shrink-0 mt-0.5" />
+                  <span>{f}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* Secondary Synced Billing Options (Monthly / Annual from Cloud Admin) + Direct Demo */}
+        <div
+          className={`grid grid-cols-1 ${
+            subscriptionCards.length === 2
+              ? 'lg:grid-cols-3'
+              : subscriptionCards.length === 1
+                ? 'lg:grid-cols-2'
+                : ''
+          } gap-6`}
+        >
+          {subscriptionCards.map((card) => (
+            <div
+              key={card.id}
+              className="rounded-3xl bg-white border border-[#E4E2DA] p-7 flex flex-col justify-between gap-6 shadow-xs"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-xl font-bold text-[#102027]">{card.title}</h3>
+                  <span className="font-mono-tech text-[10px] uppercase px-2.5 py-1 rounded-md bg-[#F4F3EE] text-[#52626B] border border-[#E4E2DA] font-semibold">
+                    {card.tag}
+                  </span>
+                </div>
+                <p className="text-xs text-[#52626B] leading-relaxed">{card.desc}</p>
+                <div className="pt-3 flex items-baseline gap-1.5">
+                  <span className="text-3xl font-bold font-display text-[#102027] tabular-nums">
+                    R$ {formatBRL(card.price)}
+                  </span>
+                  <span className="text-xs text-[#637680]">{card.period}</span>
                 </div>
               </div>
 
-              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-3 text-xs sm:text-[13px] text-[#DFEAEB]">
-                {LIFETIME_FEATURES.map((f) => (
-                  <li key={f} className="flex items-start gap-2">
-                    <Check className="w-4 h-4 text-[#D4B07A] flex-shrink-0 mt-0.5" />
-                    <span>{f}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
               {onOpenCheckout ? (
                 <button
                   type="button"
-                  onClick={onOpenCheckout}
-                  className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#FAF9F6] hover:bg-white text-[#0D2B30] font-bold text-sm transition cursor-pointer"
+                  onClick={() => onOpenCheckout(card.id)}
+                  className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#FAF9F6] hover:bg-[#F0EFE9] text-[#102027] border border-[#DCDAD1] font-semibold text-sm transition cursor-pointer"
                 >
                   <QrCode className="w-4 h-4 text-[#0D5C63]" />
-                  Adquirir Licença Vitalícia via PIX
+                  Selecionar {card.title}
                 </button>
               ) : (
                 <a
                   href={buildWhatsappUrl(
-                    `Olá! Quero informações para adquirir o ${planTitle} (R$ ${formattedPrice}) na Fase Beta Aberta.`
+                    `Olá! Tenho interesse no ${card.title} (R$ ${formatBRL(card.price)}) do Fluxo CAD.`
                   )}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#FAF9F6] hover:bg-white text-[#0D2B30] font-bold text-sm transition"
+                  className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#FAF9F6] hover:bg-[#F0EFE9] text-[#102027] border border-[#DCDAD1] font-semibold text-sm transition"
                 >
                   <MessageCircle className="w-4 h-4 text-[#0D5C63]" />
-                  Adquirir Licença Vitalícia via WhatsApp
+                  Contratar {card.title}
                 </a>
               )}
-              <a
-                href={buildWhatsappUrl(
-                  `Olá! Tenho uma dúvida sobre o ${planTitle} (R$ ${formattedPrice}) na Fase Beta Aberta.`
-                )}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-sm transition whitespace-nowrap"
-              >
-                <MessageCircle className="w-4 h-4 text-[#D4B07A]" />
-                Tirar dúvida
-              </a>
             </div>
-          </div>
+          ))}
 
-          {/* Right Card: Pioneer Beta Demo & Honest Expectations */}
-          <div className="lg:col-span-5 rounded-3xl bg-[#FAF9F6] border border-[#E4E2DA] p-7 sm:p-9 flex flex-col justify-between gap-6">
-            <div className="space-y-4">
-              <div className="font-mono-tech text-[11px] uppercase tracking-[0.16em] text-[#8A6838] font-semibold">
-                Programa de Pioneiros · Demonstração
+          {/* Honest Pioneer Beta Demo Card */}
+          <div className="rounded-3xl bg-[#FAF9F6] border border-[#E4E2DA] p-7 flex flex-col justify-between gap-6">
+            <div className="space-y-2.5">
+              <div className="font-mono-tech text-[11px] uppercase tracking-wider text-[#8A6838] font-semibold">
+                Fase Beta Aberta · Demonstração
               </div>
-              <h3 className="text-2xl font-bold text-[#102027] leading-snug">
-                Quer conhecer primeiro antes de decidir?
+              <h3 className="text-xl font-bold text-[#102027]">
+                Quer ver o sistema ao vivo antes de decidir?
               </h3>
-              <p className="text-sm text-[#52626B] leading-relaxed">
-                Por estarmos em <strong className="text-[#102027]">fase Beta aberta</strong>,
-                fazemos questão de conversar diretamente com cada cadista ou laboratório interessado
-                para mostrar exatamente o que já funciona hoje e alinhar expectativas reais.
-              </p>
-
-              <ul className="space-y-3 pt-3 border-t border-[#E6E4DC] text-sm text-[#31424B]">
-                {BETA_ACCESS_POINTS.map((pt) => (
-                  <li key={pt} className="flex items-start gap-2.5">
-                    <Check className="w-4 h-4 text-[#0D5C63] flex-shrink-0 mt-0.5" />
-                    <span>{pt}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="space-y-3 pt-4 border-t border-[#E6E4DC]">
-              <a
-                href={buildWhatsappUrl(
-                  'Olá! Quero agendar uma demonstração ao vivo do Fluxo CAD na Fase Beta Aberta.'
-                )}
-                target="_blank"
-                rel="noreferrer"
-                className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl bg-[#0D5C63] hover:bg-[#094146] text-white font-semibold text-sm transition"
-              >
-                <MessageCircle className="w-4 h-4" />
-                Agendar demonstração ({CONTACT.phoneDisplay})
-              </a>
-              <p className="text-[11.5px] text-[#6B7C85] text-center leading-relaxed">
-                Sem promessas irreais: mostramos o aplicativo real rodando na prática.
+              <p className="text-xs sm:text-sm text-[#52626B] leading-relaxed">
+                Mostramos o aplicativo real funcionando na prática, explicamos o que já está pronto
+                na Beta e tiramos suas dúvidas sobre Exocad, rede LAN e Fluxo AI.
               </p>
             </div>
+
+            <a
+              href={buildWhatsappUrl(
+                'Olá! Quero agendar uma demonstração ao vivo do Fluxo CAD na Fase Beta Aberta.'
+              )}
+              target="_blank"
+              rel="noreferrer"
+              className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#0D5C63] hover:bg-[#094146] text-white font-semibold text-sm transition"
+            >
+              <MessageCircle className="w-4 h-4" />
+              Agendar via WhatsApp ({CONTACT.phoneDisplay})
+            </a>
           </div>
         </div>
       </div>
