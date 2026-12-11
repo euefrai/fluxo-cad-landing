@@ -188,28 +188,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v1.0.7 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v1.0.8 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has107OrNewer = existingReleases.some((r) => {
+  const has108OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '1.0.7' || v.localeCompare('1.0.7', undefined, { numeric: true }) > 0;
+    return v === '1.0.8' || v.localeCompare('1.0.8', undefined, { numeric: true }) > 0;
   });
-  if (!has107OrNewer) {
-    await putItem('ota_releases', 'rel-1.0.7-github', {
-      releaseId: 'rel-1.0.7-github',
-      version: '1.0.7',
+  if (!has108OrNewer) {
+    await putItem('ota_releases', 'rel-1.0.8-github', {
+      releaseId: 'rel-1.0.8-github',
+      version: '1.0.8',
       notes:
-        'v1.0.7: Suporte nativo ao Hermes Proxy (porta 8645), priorização automática de modelos :free no topo, auto-resolução inteligente de nomes de modelos em proxies locais, busca de modelos em Minhas IAs / Configurações e mensagens de erro claras no chat do Fluxo AI.',
-      publishedAt: '2026-12-11T15:21:00.000Z',
+        'v1.0.8: Correção definitiva de Voz e Microfone Google Gemini (gemini-3.5-transcribe / gemini-3.1-flash-lite + gemini-3.8-flash-lite-tts HD) e nova Central Multi-Provedor em Configurações > Voz & TTS aceitando Google Gemini, Groq Whisper Turbo, OpenAI (Whisper + TTS), ElevenLabs e Proxy/API Voz Custom.',
+      publishedAt: '2026-12-11T16:25:00.000Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
       fileCount: 39,
-      sizeBytes: 794452,
-      sha256: 'a43ac49256c9234298ec6bb6b836a9059161c40e194aa51be76ae086b2adb18c',
+      sizeBytes: 807003,
+      sha256: 'f0ac49f59d58a156be04a0f275f719674879a396cc049a36b0bcdaf5cc347f7b',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.7/fluxo-cad-ota-v1.0.7.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.8/fluxo-cad-ota-v1.0.8.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v1.0.7.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v1.0.8.bundle.gz',
     });
   }
 }
