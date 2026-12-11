@@ -68,6 +68,35 @@ const MIME = {
 
 const COMPRESSIBLE = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg']);
 
+// Rate-limiter leve em memória contra força bruta em login admin, ativação de código e pedidos
+const rateBuckets = new Map();
+function getClientIp(req) {
+  return (
+    String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+    req.socket?.remoteAddress ||
+    'unknown'
+  );
+}
+function checkRateLimit(scope, ip, maxHits, windowMs) {
+  const now = Date.now();
+  const key = `${scope}:${ip}`;
+  const list = (rateBuckets.get(key) || []).filter((ts) => now - ts < windowMs);
+  if (list.length >= maxHits) {
+    const oldest = list[0] || now;
+    const retryAfterSec = Math.max(1, Math.ceil((windowMs - (now - oldest)) / 1000));
+    rateBuckets.set(key, list);
+    return { allowed: false, retryAfterSec };
+  }
+  list.push(now);
+  rateBuckets.set(key, list);
+  if (rateBuckets.size > 4000) {
+    for (const [k, arr] of rateBuckets.entries()) {
+      if (arr.every((ts) => now - ts >= windowMs)) rateBuckets.delete(k);
+    }
+  }
+  return { allowed: true, retryAfterSec: 0 };
+}
+
 function applyCors(res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, PATCH, OPTIONS');
@@ -243,12 +272,18 @@ async function startCloudServer() {
 
     // 3. Licenciamento Remoto (Ativação, Heartbeat, Pedidos PIX)
     if (pathname === '/api/license/central-activate' && req.method === 'POST') {
+      const ip = getClientIp(req);
+      const rl = checkRateLimit('activate', ip, 20, 5 * 60 * 1000);
+      if (!rl.allowed) {
+        res.setHeader('Retry-After', String(rl.retryAfterSec));
+        sendJson(res, 429, {
+          ok: false,
+          error: `Muitas tentativas de ativação. Aguarde ${rl.retryAfterSec}s e tente novamente.`,
+        });
+        return;
+      }
       try {
         const body = await parseJsonBody(req);
-        const ip =
-          String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
-          req.socket?.remoteAddress ||
-          '';
         const user = await activateLicenseOnCloud({ ...body, ip });
         sendJson(res, 200, { ok: true, user });
       } catch (err) {
@@ -271,6 +306,15 @@ async function startCloudServer() {
     }
 
     if ((pathname === '/api/license/central-order' || pathname === '/api/license/order') && req.method === 'POST') {
+      const rl = checkRateLimit('order', getClientIp(req), 15, 10 * 60 * 1000);
+      if (!rl.allowed) {
+        res.setHeader('Retry-After', String(rl.retryAfterSec));
+        sendJson(res, 429, {
+          ok: false,
+          error: `Muitas solicitações enviadas. Aguarde ${rl.retryAfterSec}s.`,
+        });
+        return;
+      }
       try {
         const body = await parseJsonBody(req);
         const order = await createPaymentOrder(body);
@@ -367,6 +411,15 @@ async function startCloudServer() {
 
     // 6. Autenticação & API Completa Multi-Admin (/api/admin/*)
     if (pathname === '/api/admin/auth/login' && req.method === 'POST') {
+      const rl = checkRateLimit('admin_login', getClientIp(req), 10, 5 * 60 * 1000);
+      if (!rl.allowed) {
+        res.setHeader('Retry-After', String(rl.retryAfterSec));
+        sendJson(res, 429, {
+          ok: false,
+          error: `Muitas tentativas de login. Aguarde ${rl.retryAfterSec}s para tentar novamente.`,
+        });
+        return;
+      }
       try {
         const body = await parseJsonBody(req);
         const result = await loginAdminCloud(body);

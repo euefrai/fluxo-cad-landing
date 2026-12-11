@@ -188,28 +188,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v1.0.5 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v1.0.6 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has105OrNewer = existingReleases.some((r) => {
+  const has106OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '1.0.5' || v.localeCompare('1.0.5', undefined, { numeric: true }) > 0;
+    return v === '1.0.6' || v.localeCompare('1.0.6', undefined, { numeric: true }) > 0;
   });
-  if (!has105OrNewer) {
-    await putItem('ota_releases', 'rel-1.0.5-github', {
-      releaseId: 'rel-1.0.5-github',
-      version: '1.0.5',
+  if (!has106OrNewer) {
+    await putItem('ota_releases', 'rel-1.0.6-github', {
+      releaseId: 'rel-1.0.6-github',
+      version: '1.0.6',
       notes:
-        'v1.0.5: IAs Personalizadas com Nome + API Key + Voz + Despertar por Voz + Conversa Contínua em toda a interface e no Ctrl+K; Visão de Tela universal (Electron + captura nativa Windows); fim de respostas JSON cruas; fallback inteligente sem modelos Ollama; 19 macros e habilidades prontas.',
-      publishedAt: '2026-12-11T04:52:00.000Z',
+        'v1.0.6: API Keys criptografadas com AES-256-GCM (export .fxc sem segredos), Rate-Limit no Render, Groq/OpenAI Whisper STT, Push-to-Talk global (Ctrl+Shift+Espaço), histórico do Overlay sincronizado, menu Slash Commands (/), IAs Personalizadas unificadas na aba Fluxo AI, Baixar PDF em 1 clique no Fechamento, Fotos nos Trabalhos + Abrir Pasta no Kanban, Espelhamento Drive/OneDrive, i18n expandido e code-splitting Vite.',
+      publishedAt: '2026-12-11T15:00:00.000Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
-      fileCount: 26,
-      sizeBytes: 764097,
-      sha256: '3bec9fe7f28b588fc925c3479e1129a2490fc647e9a854c1d966c67237808a97',
+      fileCount: 39,
+      sizeBytes: 791360,
+      sha256: '042d81cbec349f3fc223de36f647fdb34d82022cbab5dc69cbb9aacdd1937a1c',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.5/fluxo-cad-ota-v1.0.5.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.6/fluxo-cad-ota-v1.0.6.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v1.0.5.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v1.0.6.bundle.gz',
     });
   }
 }
@@ -422,9 +422,9 @@ export function getDistributionSettings() {
     supportWhatsapp: String(saved.supportWhatsapp || '5521980202308'),
     installerUrl: String(
       saved.installerUrl ||
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.5/FluxoCAD-Setup-1.0.5.exe'
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.6/FluxoCAD-Setup-1.0.6.exe'
     ),
-    installerVersion: String(saved.installerVersion || '1.0.5'),
+    installerVersion: String(saved.installerVersion || '1.0.6'),
   };
 }
 
