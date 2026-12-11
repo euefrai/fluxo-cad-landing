@@ -188,28 +188,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v1.0.11 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v1.0.12 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has111OrNewer = existingReleases.some((r) => {
+  const has112OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '1.0.11' || v.localeCompare('1.0.11', undefined, { numeric: true }) > 0;
+    return v === '1.0.12' || v.localeCompare('1.0.12', undefined, { numeric: true }) > 0;
   });
-  if (!has111OrNewer) {
-    await putItem('ota_releases', 'rel-1.0.11-github', {
-      releaseId: 'rel-1.0.11-github',
-      version: '1.0.11',
+  if (!has112OrNewer) {
+    await putItem('ota_releases', 'rel-1.0.12-github', {
+      releaseId: 'rel-1.0.12-github',
+      version: '1.0.12',
       notes:
-        'v1.0.11: Novo Painel Ao Vivo de IAs & API Keys Salvas, Ativas e Funcionando (em Configurações > IAs & API Keys e chip interativo direto na barra do chat com latência em ms e teste paralelo de tudo), roteamento inteligente 26x mais rápido para Fluxo/Luna, atualização definitiva dos defaults Gemini 3.x, botão Regenerar resposta e ajustes de modo escuro no chat tela cheia.',
-      publishedAt: '2026-12-11T17:41:47.792Z',
+        'v1.0.12: Correção definitiva do despertar por voz para IAs personalizadas (variantes fonéticas PT-BR, matching fuzzy, prefixos colados como IVEX -> vexx, todas as alternativas do reconhecedor, fix de perda no onend, fallback automático VAD + STT e ativação direta no chat tela cheia), transcrição ao vivo token por token diretamente dentro do campo de digitação (sem caixa acima do input) e Central de Voz Multi-Provedor + Multi-Modelo com combinações livres de 2 IAs (Groq + Gemini, Gemini + Groq, etc.) e failover automático por cota/limite (RPM/RPS/RPD/429).',
+      publishedAt: '2026-12-11T22:42:33.467Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
-      fileCount: 39,
-      sizeBytes: 820462,
-      sha256: '4c4465ab19428874b3fec9ec1ba2d03fb9a2a0c1b967dd7bc8c478970d19e841',
+      fileCount: 40,
+      sizeBytes: 832613,
+      sha256: '93b354ec6b66f81236885b258a018335da8a27ff38e5fd9895d72a5e5da98539',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.11/fluxo-cad-ota-v1.0.11.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.12/fluxo-cad-ota-v1.0.12.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v1.0.11.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v1.0.12.bundle.gz',
     });
   }
 }
