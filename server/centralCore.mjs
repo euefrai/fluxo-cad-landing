@@ -188,28 +188,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v1.0.2 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v1.0.3 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has102OrNewer = existingReleases.some((r) => {
+  const has103OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '1.0.2' || v.localeCompare('1.0.2', undefined, { numeric: true }) > 0;
+    return v === '1.0.3' || v.localeCompare('1.0.3', undefined, { numeric: true }) > 0;
   });
-  if (!has102OrNewer) {
-    await putItem('ota_releases', 'rel-1.0.2-github', {
-      releaseId: 'rel-1.0.2-github',
-      version: '1.0.2',
+  if (!has103OrNewer) {
+    await putItem('ota_releases', 'rel-1.0.3-github', {
+      releaseId: 'rel-1.0.3-github',
+      version: '1.0.3',
       notes:
-        'v1.0.2: 100% padronizado para Fluxo CAD (removidas todas as referências antigas), instalação automática do motor Ollama com confirmação ao baixar IAs locais, sino de Lembretes na TopBar recolhida, correção do Toast e banner verde quando a API Key já está ativa.',
-      publishedAt: '2026-12-11T02:28:00.000Z',
+        'v1.0.3: Instalação automática do motor Ollama com confirmação e botão direto nas Configurações, correção definitiva de fingerprint de licença no boot do Windows, sino de Lembretes na TopBar recolhida e ajustes de UI.',
+      publishedAt: '2026-12-11T03:03:00.000Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
       fileCount: 26,
-      sizeBytes: 727436,
-      sha256: 'baf1ae3755a6905c48778f42f06928a0e710e4d04083522dc847fee00eafd98e',
+      sizeBytes: 727558,
+      sha256: '70731e5bbcec9ad94c67f364bd2b1b38d1139e0b0353822643adefb95b142785',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.2/fluxo-cad-ota-v1.0.2.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.3/fluxo-cad-ota-v1.0.3.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v1.0.2.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v1.0.3.bundle.gz',
     });
   }
 }
@@ -422,9 +422,9 @@ export function getDistributionSettings() {
     supportWhatsapp: String(saved.supportWhatsapp || '5521980202308'),
     installerUrl: String(
       saved.installerUrl ||
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.2/FluxoCAD-Setup-1.0.2.exe'
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.3/FluxoCAD-Setup-1.0.3.exe'
     ),
-    installerVersion: String(saved.installerVersion || '1.0.2'),
+    installerVersion: String(saved.installerVersion || '1.0.3'),
   };
 }
 
