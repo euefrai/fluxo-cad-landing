@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   Ban,
+  Bell,
   Check,
   CheckCircle2,
   Clock,
@@ -14,7 +15,9 @@ import {
   Loader2,
   Lock,
   LogOut,
+  Megaphone,
   Monitor,
+  Pin,
   Plus,
   RefreshCw,
   Search,
@@ -126,7 +129,17 @@ interface HealthSummary {
   connectedClients: number;
 }
 
-type AdminTab = 'users' | 'orders' | 'ota' | 'audit' | 'admins' | 'settings';
+interface CloudAnnouncement {
+  id: string;
+  title: string;
+  message: string;
+  level: 'info' | 'update' | 'warning' | 'success';
+  pinned?: boolean;
+  author: string;
+  createdAt: string;
+}
+
+type AdminTab = 'users' | 'orders' | 'announcements' | 'ota' | 'audit' | 'admins' | 'settings';
 
 interface CloudAdminModalProps {
   open: boolean;
@@ -178,6 +191,12 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [copiedId, setCopiedId] = useState('');
+  const [announcements, setAnnouncements] = useState<CloudAnnouncement[]>([]);
+  const [annTitle, setAnnTitle] = useState('');
+  const [annMessage, setAnnMessage] = useState('');
+  const [annLevel, setAnnLevel] = useState<'info' | 'update' | 'warning' | 'success'>('info');
+  const [annPinned, setAnnPinned] = useState(false);
+  const [savingAnn, setSavingAnn] = useState(false);
 
   const [users, setUsers] = useState<LicenseUser[]>([]);
   const [orders, setOrders] = useState<LicenseOrder[]>([]);
@@ -293,6 +312,7 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
         setUsers(data.users || []);
         setOrders(data.orders || []);
         setAuditLogs(data.auditLogs || []);
+        setAnnouncements(data.announcements || []);
         setAdmins(data.admins || []);
         setOtaReleases(data.otaReleases || []);
         setConnectedClients(data.connectedClients || []);
@@ -341,6 +361,8 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
     es.addEventListener('ota_release', refreshSilent);
     es.addEventListener('ota_clients_changed', refreshSilent);
     es.addEventListener('settings_updated', refreshSilent);
+    es.addEventListener('announcement_created', refreshSilent);
+    es.addEventListener('announcement_deleted', refreshSilent);
 
     return () => {
       es.close();
@@ -662,6 +684,44 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
     }
   };
 
+  const handleCreateAnnouncement = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!annTitle.trim() || !annMessage.trim()) return;
+    setSavingAnn(true);
+    try {
+      await apiFetch('/api/admin/announcements', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: annTitle.trim(),
+          message: annMessage.trim(),
+          level: annLevel,
+          pinned: annPinned,
+        }),
+      });
+      setAnnTitle('');
+      setAnnMessage('');
+      setAnnLevel('info');
+      setAnnPinned(false);
+      notify('ok', 'Aviso publicado nos Lembretes de todos os usuários conectados!');
+      await loadAll(true);
+    } catch (err) {
+      notify('err', err instanceof Error ? err.message : 'Erro ao publicar aviso.');
+    } finally {
+      setSavingAnn(false);
+    }
+  };
+
+  const handleDeleteAnnouncement = async (a: CloudAnnouncement) => {
+    if (!window.confirm(`Remover o aviso "${a.title}" dos Lembretes?`)) return;
+    try {
+      await apiFetch(`/api/admin/announcements/${encodeURIComponent(a.id)}`, { method: 'DELETE' });
+      notify('ok', 'Aviso removido dos Lembretes.');
+      await loadAll(true);
+    } catch (err) {
+      notify('err', err instanceof Error ? err.message : 'Erro ao excluir aviso.');
+    }
+  };
+
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -890,6 +950,11 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
                   label: `Pedidos PIX${pendingOrdersCount > 0 ? ` (${pendingOrdersCount})` : ''}`,
                   icon: KeyRound,
                   highlight: pendingOrdersCount > 0,
+                },
+                {
+                  id: 'announcements' as AdminTab,
+                  label: `Avisos (${announcements.length})`,
+                  icon: Megaphone,
                 },
                 {
                   id: 'ota' as AdminTab,
@@ -1885,6 +1950,131 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
                         Atualizar Senha
                       </button>
                     </form>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB: AVISOS NOS LEMBRETES */}
+              {tab === 'announcements' && (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                  <form
+                    onSubmit={handleCreateAnnouncement}
+                    className="lg:col-span-5 rounded-2xl bg-white border border-[#E4E2DA] p-5 space-y-3.5 h-fit"
+                  >
+                    <div className="flex items-center gap-2 font-bold text-sm text-[#102027]">
+                      <Bell className="w-4 h-4 text-[#0D5C63]" />
+                      Publicar Nota nos Lembretes (Global)
+                    </div>
+                    <p className="text-xs text-[#52626B]">
+                      Qualquer nota criada aqui aparece automaticamente no sino de Lembretes de todos os usuários do Fluxo CAD.
+                    </p>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-[#31424B] mb-1">
+                        Título *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={annTitle}
+                        onChange={(e) => setAnnTitle(e.target.value)}
+                        placeholder="Ex.: Nova atualização disponível!"
+                        className="w-full rounded-xl border border-[#DCDAD1] px-3 py-2 text-xs text-[#102027]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-[#31424B] mb-1">
+                        Mensagem *
+                      </label>
+                      <textarea
+                        required
+                        rows={4}
+                        value={annMessage}
+                        onChange={(e) => setAnnMessage(e.target.value)}
+                        placeholder="Escreva o comunicado para todos os estúdios..."
+                        className="w-full rounded-xl border border-[#DCDAD1] px-3 py-2 text-xs text-[#102027] resize-none"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#31424B] mb-1">
+                          Categoria
+                        </label>
+                        <select
+                          value={annLevel}
+                          onChange={(e) =>
+                            setAnnLevel(e.target.value as 'info' | 'update' | 'warning' | 'success')
+                          }
+                          className="w-full rounded-xl border border-[#DCDAD1] bg-white px-2.5 py-2 text-xs"
+                        >
+                          <option value="info">Comunicado</option>
+                          <option value="update">Atualização</option>
+                          <option value="success">Novidade</option>
+                          <option value="warning">Alerta</option>
+                        </select>
+                      </div>
+                      <label className="flex items-end pb-2 gap-2 text-xs font-semibold text-[#31424B] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={annPinned}
+                          onChange={(e) => setAnnPinned(e.target.checked)}
+                        />
+                        <Pin className="w-3.5 h-3.5 text-amber-600" />
+                        Fixar topo
+                      </label>
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={savingAnn}
+                      className="w-full py-2.5 rounded-xl bg-[#0D5C63] hover:bg-[#094146] text-white font-bold text-xs cursor-pointer disabled:opacity-60"
+                    >
+                      {savingAnn ? 'Enviando...' : 'Publicar nos Lembretes de Todos'}
+                    </button>
+                  </form>
+
+                  <div className="lg:col-span-7 rounded-2xl bg-white border border-[#E4E2DA] p-5 space-y-3">
+                    <div className="font-bold text-sm text-[#102027]">
+                      Avisos Ativos ({announcements.length})
+                    </div>
+                    {announcements.length === 0 ? (
+                      <div className="py-10 text-center text-xs text-[#64748B]">
+                        Nenhum aviso global publicado ainda.
+                      </div>
+                    ) : (
+                      <div className="space-y-2.5 max-h-[440px] overflow-y-auto pr-1">
+                        {announcements.map((a) => (
+                          <div
+                            key={a.id}
+                            className="rounded-xl border border-[#E4E2DA] bg-[#FAF9F6] p-3.5 flex items-start justify-between gap-3"
+                          >
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                {a.pinned && (
+                                  <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">
+                                    Fixado
+                                  </span>
+                                )}
+                                <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-white border border-[#E4E2DA] text-[#52626B]">
+                                  {a.level}
+                                </span>
+                                <span className="font-bold text-xs text-[#102027]">{a.title}</span>
+                              </div>
+                              <p className="text-xs text-[#31424B] whitespace-pre-wrap">{a.message}</p>
+                              <div className="text-[10px] text-[#64748B]">
+                                Por {a.author} · {new Date(a.createdAt).toLocaleString('pt-BR')}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteAnnouncement(a)}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer shrink-0"
+                              title="Remover aviso"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

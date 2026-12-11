@@ -1328,3 +1328,56 @@ export function getCloudHealthSummary() {
     serverTime: new Date().toISOString(),
   };
 }
+
+// =========================================================================
+// AVISOS GLOBAIS DOS ADMINISTRADORES (EXIBIDOS NOS LEMBRETES DE TODOS OS PCS)
+// =========================================================================
+export function listCloudAnnouncements(limit = 50) {
+  return listItems('global_announcements')
+    .sort((a, b) => {
+      if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+      return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+    })
+    .slice(0, Math.min(100, Math.max(1, Number(limit) || 50)));
+}
+
+export async function createCloudAnnouncement(
+  { title, message, level = 'info', pinned = false } = {},
+  actorName = 'Admin Fluxo'
+) {
+  const cleanTitle = String(title || '').trim().slice(0, 140);
+  const cleanMessage = String(message || '').trim().slice(0, 2000);
+  if (!cleanTitle) throw new Error('Informe o título do aviso.');
+  if (!cleanMessage) throw new Error('Escreva o conteúdo do aviso para os usuários.');
+  const cleanLevel = ['info', 'update', 'warning', 'success'].includes(String(level))
+    ? String(level)
+    : 'info';
+  const id = `ann-cloud-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+  const item = {
+    id,
+    title: cleanTitle,
+    message: cleanMessage,
+    level: cleanLevel,
+    pinned: Boolean(pinned),
+    author: String(actorName || 'Admin Fluxo').slice(0, 80),
+    source: 'cloud',
+    createdAt: new Date().toISOString(),
+  };
+  await putItem('global_announcements', id, item);
+  const all = listCloudAnnouncements(100);
+  if (all.length > 80) {
+    for (const old of all.slice(80)) {
+      await deleteItem('global_announcements', old.id);
+    }
+  }
+  broadcastOtaEvent('announcement_created', item);
+  return item;
+}
+
+export async function deleteCloudAnnouncement(id) {
+  const cleanId = String(id || '').trim();
+  if (!cleanId) throw new Error('ID do aviso inválido.');
+  await deleteItem('global_announcements', cleanId);
+  broadcastOtaEvent('announcement_deleted', { id: cleanId });
+  return { ok: true, id: cleanId };
+}

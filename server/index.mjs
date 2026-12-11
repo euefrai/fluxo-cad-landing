@@ -9,9 +9,11 @@ import {
   changeAdminPasswordCloud,
   clearAuditLogs,
   createAdminAccount,
+  createCloudAnnouncement,
   createLicenseUser,
   createPaymentOrder,
   deleteAdminAccount,
+  deleteCloudAnnouncement,
   deleteLicenseUser,
   deletePaymentOrder,
   findLicenseOrderById,
@@ -24,6 +26,7 @@ import {
   initCentralCloud,
   listAdminAccounts,
   listAuditLogs,
+  listCloudAnnouncements,
   listConnectedOtaClients,
   listLicenseOrders,
   listLicenseUsers,
@@ -229,6 +232,15 @@ async function startCloudServer() {
       return;
     }
 
+    // 2.5. Avisos Globais dos Administradores (consumidos nos Lembretes de todos os PCs)
+    if (pathname === '/api/announcements' && req.method === 'GET') {
+      sendJson(res, 200, {
+        ok: true,
+        announcements: listCloudAnnouncements(50),
+      });
+      return;
+    }
+
     // 3. Licenciamento Remoto (Ativação, Heartbeat, Pedidos PIX)
     if (pathname === '/api/license/central-activate' && req.method === 'POST') {
       try {
@@ -420,6 +432,7 @@ async function startCloudServer() {
           users: listLicenseUsers(),
           orders: listLicenseOrders(),
           auditLogs: listAuditLogs(150),
+          announcements: listCloudAnnouncements(50),
           admins: listAdminAccounts(),
           otaReleases: listOtaReleases(),
           connectedClients: listConnectedOtaClients(),
@@ -428,6 +441,39 @@ async function startCloudServer() {
           currentAdmin: auth.admin,
           isDefaultPassword: Boolean(auth.admin.isDefaultPassword),
         });
+        return;
+      }
+
+      if (pathname === '/api/admin/announcements' && req.method === 'GET') {
+        sendJson(res, 200, { ok: true, announcements: listCloudAnnouncements(50) });
+        return;
+      }
+
+      if (pathname === '/api/admin/announcements' && req.method === 'POST') {
+        try {
+          const body = await parseJsonBody(req);
+          const announcement = await createCloudAnnouncement(body, actorLabel);
+          sendJson(res, 200, { ok: true, announcement });
+        } catch (err) {
+          sendJson(res, 400, {
+            ok: false,
+            error: err instanceof Error ? err.message : 'Erro ao criar aviso.',
+          });
+        }
+        return;
+      }
+
+      const annDeleteMatch = pathname.match(/^\/api\/admin\/announcements\/([^/]+)$/);
+      if (annDeleteMatch && req.method === 'DELETE') {
+        try {
+          await deleteCloudAnnouncement(decodeURIComponent(annDeleteMatch[1]));
+          sendJson(res, 200, { ok: true });
+        } catch (err) {
+          sendJson(res, 400, {
+            ok: false,
+            error: err instanceof Error ? err.message : 'Erro ao excluir aviso.',
+          });
+        }
         return;
       }
 
