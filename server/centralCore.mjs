@@ -188,28 +188,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v1.0.8 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v1.0.9 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has108OrNewer = existingReleases.some((r) => {
+  const has109OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '1.0.8' || v.localeCompare('1.0.8', undefined, { numeric: true }) > 0;
+    return v === '1.0.9' || v.localeCompare('1.0.9', undefined, { numeric: true }) > 0;
   });
-  if (!has108OrNewer) {
-    await putItem('ota_releases', 'rel-1.0.8-github', {
-      releaseId: 'rel-1.0.8-github',
-      version: '1.0.8',
+  if (!has109OrNewer) {
+    await putItem('ota_releases', 'rel-1.0.9-github', {
+      releaseId: 'rel-1.0.9-github',
+      version: '1.0.9',
       notes:
-        'v1.0.8: Correção definitiva de Voz e Microfone Google Gemini (gemini-3.5-transcribe / gemini-3.1-flash-lite + gemini-3.8-flash-lite-tts HD) e nova Central Multi-Provedor em Configurações > Voz & TTS aceitando Google Gemini, Groq Whisper Turbo, OpenAI (Whisper + TTS), ElevenLabs e Proxy/API Voz Custom.',
-      publishedAt: '2026-12-11T16:25:00.000Z',
+        'v1.0.9: Transcrição de voz em tempo real + streaming real token por token no Fluxo AI, bloqueio padrão de emojis/emoticons (salvo pedido explícito), encerramento natural da conversa contínua por voz + desligamento automático por inatividade (check-in em 25s e desliga em 1 min), nova aba Soul & Memória (Modo Muse) em Configurações com edição livre de personalidade, nomes e memória global, e correção de fala pura no Gemini 3.x TTS.',
+      publishedAt: '2026-12-11T17:09:03.300Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
       fileCount: 39,
-      sizeBytes: 807003,
-      sha256: 'f0ac49f59d58a156be04a0f275f719674879a396cc049a36b0bcdaf5cc347f7b',
+      sizeBytes: 828952,
+      sha256: '7fc420f81c95b2cef57dcfdc0a77eef490b0c2e15b7b6e90a2bebabb7c8939cc',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.8/fluxo-cad-ota-v1.0.8.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.9/fluxo-cad-ota-v1.0.9.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v1.0.8.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v1.0.9.bundle.gz',
     });
   }
 }
