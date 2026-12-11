@@ -188,28 +188,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v1.0.12 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v1.0.13 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has112OrNewer = existingReleases.some((r) => {
+  const has113OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '1.0.12' || v.localeCompare('1.0.12', undefined, { numeric: true }) > 0;
+    return v === '1.0.13' || v.localeCompare('1.0.13', undefined, { numeric: true }) > 0;
   });
-  if (!has112OrNewer) {
-    await putItem('ota_releases', 'rel-1.0.12-github', {
-      releaseId: 'rel-1.0.12-github',
-      version: '1.0.12',
+  if (!has113OrNewer) {
+    await putItem('ota_releases', 'rel-1.0.13-github', {
+      releaseId: 'rel-1.0.13-github',
+      version: '1.0.13',
       notes:
-        'v1.0.12: Correção definitiva do despertar por voz para IAs personalizadas (variantes fonéticas PT-BR, matching fuzzy, prefixos colados como IVEX -> vexx, todas as alternativas do reconhecedor, fix de perda no onend, fallback automático VAD + STT e ativação direta no chat tela cheia), transcrição ao vivo token por token diretamente dentro do campo de digitação (sem caixa acima do input) e Central de Voz Multi-Provedor + Multi-Modelo com combinações livres de 2 IAs (Groq + Gemini, Gemini + Groq, etc.) e failover automático por cota/limite (RPM/RPS/RPD/429).',
-      publishedAt: '2026-12-11T22:42:33.467Z',
+        'v1.0.13: Correção definitiva do despertar por voz no Desktop Electron — o aplicativo agora solicita explicitamente autorização do microfone com teste ao vivo da barra de áudio e seletor de microfone do Windows, e usa diretamente microfone real + VAD adaptativo + Groq/Gemini STT em vez do webkitSpeechRecognition inativo do Electron.',
+      publishedAt: '2026-12-11T22:58:11.411Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
       fileCount: 40,
-      sizeBytes: 832613,
-      sha256: '93b354ec6b66f81236885b258a018335da8a27ff38e5fd9895d72a5e5da98539',
+      sizeBytes: 837195,
+      sha256: '7b5889efdfa3f9ad1bbf2a972e8c81d8269b32a0464e62fdf0f8e7b404c0b823',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.12/fluxo-cad-ota-v1.0.12.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.13/fluxo-cad-ota-v1.0.13.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v1.0.12.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v1.0.13.bundle.gz',
     });
   }
 }
