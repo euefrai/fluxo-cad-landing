@@ -397,9 +397,9 @@ export function getDistributionSettings() {
     supportWhatsapp: String(saved.supportWhatsapp || '5521980202308'),
     installerUrl: String(
       saved.installerUrl ||
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.0/FluxoCAD-Setup-1.0.0.exe'
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.1/FluxoCAD-Setup-1.0.1.exe'
     ),
-    installerVersion: String(saved.installerVersion || '1.0.0'),
+    installerVersion: String(saved.installerVersion || '1.0.1'),
   };
 }
 
