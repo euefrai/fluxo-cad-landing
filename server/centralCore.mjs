@@ -187,6 +187,31 @@ export async function initCentralCloud() {
       updatedAt: now,
     });
   }
+
+  // Garante release OTA oficial v1.0.1 hospedada na CDN do GitHub Releases (GitOps)
+  const existingReleases = listOtaReleases();
+  const has101OrNewer = existingReleases.some((r) => {
+    const v = String(r.version || '').replace(/^v/, '');
+    return v === '1.0.1' || v.localeCompare('1.0.1', undefined, { numeric: true }) > 0;
+  });
+  if (!has101OrNewer) {
+    await putItem('ota_releases', 'rel-1.0.1-github', {
+      releaseId: 'rel-1.0.1-github',
+      version: '1.0.1',
+      notes:
+        'v1.0.1: Menu Perfil & Configurações unificadas (foto, nome, idioma PT/EN/ES, IAs e API Keys), Fluxo AI com TTS Gemini 2.5 HD + STT Gemini Flash + fallback nativo, círculo de progresso (%) no canto superior direito e Avisos Globais de Admin nos Lembretes.',
+      publishedAt: '2026-12-11T01:28:00.000Z',
+      publishedBy: 'Fluxo CAD Release Pipeline',
+      centralHostname: 'Fluxo CAD Cloud (Render)',
+      fileCount: 25,
+      sizeBytes: 720238,
+      sha256: '56bf54aa73dac7ea4f6d6fbf129d4bcfae3ae993608d44073346f66f83a54cc7',
+      downloadUrl:
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.1/fluxo-cad-ota-v1.0.1.bundle.gz',
+      storedLocally: false,
+      bundleFilename: 'fluxo-cad-ota-v1.0.1.bundle.gz',
+    });
+  }
 }
 
 export function getCentralPublicKeyPem() {
