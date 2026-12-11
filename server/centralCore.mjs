@@ -188,28 +188,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v1.0.9 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v1.0.10 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has109OrNewer = existingReleases.some((r) => {
+  const has110OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '1.0.9' || v.localeCompare('1.0.9', undefined, { numeric: true }) > 0;
+    return v === '1.0.10' || v.localeCompare('1.0.10', undefined, { numeric: true }) > 0;
   });
-  if (!has109OrNewer) {
-    await putItem('ota_releases', 'rel-1.0.9-github', {
-      releaseId: 'rel-1.0.9-github',
-      version: '1.0.9',
+  if (!has110OrNewer) {
+    await putItem('ota_releases', 'rel-1.0.10-github', {
+      releaseId: 'rel-1.0.10-github',
+      version: '1.0.10',
       notes:
-        'v1.0.9: Transcrição de voz em tempo real + streaming real token por token no Fluxo AI, bloqueio padrão de emojis/emoticons (salvo pedido explícito), encerramento natural da conversa contínua por voz + desligamento automático por inatividade (check-in em 25s e desliga em 1 min), nova aba Soul & Memória (Modo Muse) em Configurações com edição livre de personalidade, nomes e memória global, e correção de fala pura no Gemini 3.x TTS.',
-      publishedAt: '2026-12-11T17:09:03.300Z',
+        'v1.0.10: Tela do Fluxo AI 100% tela cheia de ponta a ponta (removido o cabeçalho externo Fluxo AI — Controle Total e barra de botões externos), aba Habilidades & Macros movida para Configurações > Habilidades e remoção dos últimos emojis de respostas automáticas.',
+      publishedAt: '2026-12-11T17:28:42.873Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
       fileCount: 39,
-      sizeBytes: 828952,
-      sha256: '7fc420f81c95b2cef57dcfdc0a77eef490b0c2e15b7b6e90a2bebabb7c8939cc',
+      sizeBytes: 809854,
+      sha256: '941ba09ea1fd392ec6b131369b5a8bf0865d63ba24c346d9a3422cc833857225',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.9/fluxo-cad-ota-v1.0.9.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.10/fluxo-cad-ota-v1.0.10.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v1.0.9.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v1.0.10.bundle.gz',
     });
   }
 }
