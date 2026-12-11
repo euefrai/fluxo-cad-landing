@@ -188,28 +188,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v1.0.10 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v1.0.11 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has110OrNewer = existingReleases.some((r) => {
+  const has111OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '1.0.10' || v.localeCompare('1.0.10', undefined, { numeric: true }) > 0;
+    return v === '1.0.11' || v.localeCompare('1.0.11', undefined, { numeric: true }) > 0;
   });
-  if (!has110OrNewer) {
-    await putItem('ota_releases', 'rel-1.0.10-github', {
-      releaseId: 'rel-1.0.10-github',
-      version: '1.0.10',
+  if (!has111OrNewer) {
+    await putItem('ota_releases', 'rel-1.0.11-github', {
+      releaseId: 'rel-1.0.11-github',
+      version: '1.0.11',
       notes:
-        'v1.0.10: Tela do Fluxo AI 100% tela cheia de ponta a ponta (removido o cabeçalho externo Fluxo AI — Controle Total e barra de botões externos), aba Habilidades & Macros movida para Configurações > Habilidades e remoção dos últimos emojis de respostas automáticas.',
-      publishedAt: '2026-12-11T17:28:42.873Z',
+        'v1.0.11: Novo Painel Ao Vivo de IAs & API Keys Salvas, Ativas e Funcionando (em Configurações > IAs & API Keys e chip interativo direto na barra do chat com latência em ms e teste paralelo de tudo), roteamento inteligente 26x mais rápido para Fluxo/Luna, atualização definitiva dos defaults Gemini 3.x, botão Regenerar resposta e ajustes de modo escuro no chat tela cheia.',
+      publishedAt: '2026-12-11T17:41:47.792Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
       fileCount: 39,
-      sizeBytes: 809854,
-      sha256: '941ba09ea1fd392ec6b131369b5a8bf0865d63ba24c346d9a3422cc833857225',
+      sizeBytes: 820462,
+      sha256: '4c4465ab19428874b3fec9ec1ba2d03fb9a2a0c1b967dd7bc8c478970d19e841',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.10/fluxo-cad-ota-v1.0.10.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.11/fluxo-cad-ota-v1.0.11.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v1.0.10.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v1.0.11.bundle.gz',
     });
   }
 }
