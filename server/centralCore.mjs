@@ -188,28 +188,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v1.0.6 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v1.0.7 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has106OrNewer = existingReleases.some((r) => {
+  const has107OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '1.0.6' || v.localeCompare('1.0.6', undefined, { numeric: true }) > 0;
+    return v === '1.0.7' || v.localeCompare('1.0.7', undefined, { numeric: true }) > 0;
   });
-  if (!has106OrNewer) {
-    await putItem('ota_releases', 'rel-1.0.6-github', {
-      releaseId: 'rel-1.0.6-github',
-      version: '1.0.6',
+  if (!has107OrNewer) {
+    await putItem('ota_releases', 'rel-1.0.7-github', {
+      releaseId: 'rel-1.0.7-github',
+      version: '1.0.7',
       notes:
-        'v1.0.6: API Keys criptografadas com AES-256-GCM (export .fxc sem segredos), Rate-Limit no Render, Groq/OpenAI Whisper STT, Push-to-Talk global (Ctrl+Shift+Espaço), histórico do Overlay sincronizado, menu Slash Commands (/), IAs Personalizadas unificadas na aba Fluxo AI, Baixar PDF em 1 clique no Fechamento, Fotos nos Trabalhos + Abrir Pasta no Kanban, Espelhamento Drive/OneDrive, i18n expandido e code-splitting Vite.',
-      publishedAt: '2026-12-11T15:00:00.000Z',
+        'v1.0.7: Suporte nativo ao Hermes Proxy (porta 8645), priorização automática de modelos :free no topo, auto-resolução inteligente de nomes de modelos em proxies locais, busca de modelos em Minhas IAs / Configurações e mensagens de erro claras no chat do Fluxo AI.',
+      publishedAt: '2026-12-11T15:21:00.000Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
       fileCount: 39,
-      sizeBytes: 791360,
-      sha256: '042d81cbec349f3fc223de36f647fdb34d82022cbab5dc69cbb9aacdd1937a1c',
+      sizeBytes: 794452,
+      sha256: 'a43ac49256c9234298ec6bb6b836a9059161c40e194aa51be76ae086b2adb18c',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.6/fluxo-cad-ota-v1.0.6.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.7/fluxo-cad-ota-v1.0.7.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v1.0.6.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v1.0.7.bundle.gz',
     });
   }
 }
