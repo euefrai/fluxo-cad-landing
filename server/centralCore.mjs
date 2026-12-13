@@ -188,28 +188,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v1.0.13 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v1.0.14 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has113OrNewer = existingReleases.some((r) => {
+  const has114OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '1.0.13' || v.localeCompare('1.0.13', undefined, { numeric: true }) > 0;
+    return v === '1.0.14' || v.localeCompare('1.0.14', undefined, { numeric: true }) > 0;
   });
-  if (!has113OrNewer) {
-    await putItem('ota_releases', 'rel-1.0.13-github', {
-      releaseId: 'rel-1.0.13-github',
-      version: '1.0.13',
+  if (!has114OrNewer) {
+    await putItem('ota_releases', 'rel-1.0.14-github', {
+      releaseId: 'rel-1.0.14-github',
+      version: '1.0.14',
       notes:
-        'v1.0.13: Correção definitiva do despertar por voz no Desktop Electron — o aplicativo agora solicita explicitamente autorização do microfone com teste ao vivo da barra de áudio e seletor de microfone do Windows, e usa diretamente microfone real + VAD adaptativo + Groq/Gemini STT em vez do webkitSpeechRecognition inativo do Electron.',
-      publishedAt: '2026-12-11T22:58:11.411Z',
+        'v1.0.14: Visualizador 3D de Casos CAD (STL/OBJ/PLY/GLB/GLTF com armazenamento seguro SHA-256 e inclusão em backups .fxc), segurança reforçada (troca obrigatória de senha inicial admin, PIN obrigatório para clientes remotos na LAN com limite por IP, cookies HttpOnly para SSE e política estrita de CORS) e suíte automatizada de testes.',
+      publishedAt: '2026-12-13T22:16:15.550Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
-      fileCount: 40,
-      sizeBytes: 837195,
-      sha256: '7b5889efdfa3f9ad1bbf2a972e8c81d8269b32a0464e62fdf0f8e7b404c0b823',
+      fileCount: 54,
+      sizeBytes: 1100887,
+      sha256: '3f87413cf84cd5654e8aba7283e73cf346190c242af80ec1ec5549fc912e4a30',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.13/fluxo-cad-ota-v1.0.13.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.14/fluxo-cad-ota-v1.0.14.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v1.0.13.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v1.0.14.bundle.gz',
     });
   }
 }
