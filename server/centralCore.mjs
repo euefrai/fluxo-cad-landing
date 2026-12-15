@@ -188,32 +188,32 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v1.2.0 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v1.2.1 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has120OrNewer = existingReleases.some((r) => {
+  const has121OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '1.2.0' || v.localeCompare('1.2.0', undefined, { numeric: true }) > 0;
+    return v === '1.2.1' || v.localeCompare('1.2.1', undefined, { numeric: true }) > 0;
   });
-  if (!has120OrNewer) {
-    await putItem('ota_releases', 'rel-1.2.0-github', {
-      releaseId: 'rel-1.2.0-github',
-      version: '1.2.0',
+  if (!has121OrNewer) {
+    await putItem('ota_releases', 'rel-1.2.1-github', {
+      releaseId: 'rel-1.2.1-github',
+      version: '1.2.1',
       notes:
-        'v1.2.0: Central de Bots Completa (WhatsApp QR/8 dígitos, API CNPJ, Telegram e E-mail), Multi-IA sem modelo fixo sem identificador de IA no WhatsApp, Senha do Dono (juh, ****) e Senha Individual de Clientes (.fxc), Print da Tela e Ações Reais no WhatsApp, Áudio STT/TTS, Visão de Fotos, Debounce, Chat Ampliado Tela Cheia e Campanhas em Lote Anti-Ban.',
-      publishedAt: '2026-12-15T19:34:26.923Z',
+        'v1.2.1: Fluxo AI com acesso completo à Central de Bots (conversas, busca, arquivos, áudios, reprodução, envio por voz/print/arquivo), Print Remoto de qualquer aba/parte/3D/fechamento/rolagem com restauração automática, Reconhecimento Fonético e Confirmação Pendente de contato/mensagem no WhatsApp, Selo Roxo IA estilizado e proteção contra HTTP 413/401.',
+      publishedAt: '2026-12-15T21:10:26.776Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
       fileCount: 63,
-      sizeBytes: 1384379,
-      sha256: '5f45b01562b9a029cae063c0b1a5fc84fd81421af9e1b5c028c7cc4fbb98d644',
+      sizeBytes: 1430852,
+      sha256: 'fe21a7ec1a6a5c06fc6b4a71f875a6bed30e7dc7ecee265c85079e7cd00bd999',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.0/fluxo-cad-ota-v1.2.0.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.1/fluxo-cad-ota-v1.2.1.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v1.2.0.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v1.2.1.bundle.gz',
     });
   }
 
-  // Atualiza automaticamente o link do instalador oficial na landing page caso ainda aponte para versão antiga (< 1.2.0)
+  // Atualiza automaticamente o link do instalador oficial na landing page caso ainda aponte para versão antiga (< 1.2.1)
   const savedDist = getMetaValue('distribution_settings', null);
   if (savedDist && typeof savedDist === 'object') {
     const curVer = String(savedDist.installerVersion || '').replace(/^v/, '');
@@ -222,13 +222,13 @@ export async function initCentralCloud() {
       !curUrl || curUrl.includes('github.com/euefrai/fluxo-cad-landing/releases/download/');
     if (
       isOfficialGithubUrl &&
-      (!curVer || curVer.localeCompare('1.2.0', undefined, { numeric: true }) < 0)
+      (!curVer || curVer.localeCompare('1.2.1', undefined, { numeric: true }) < 0)
     ) {
       await setMetaValue('distribution_settings', {
         ...savedDist,
         installerUrl:
-          'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.0/FluxoCAD-Setup-1.2.0.exe',
-        installerVersion: '1.2.0',
+          'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.1/FluxoCAD-Setup-1.2.1.exe',
+        installerVersion: '1.2.1',
       });
     }
   }
@@ -442,9 +442,9 @@ export function getDistributionSettings() {
     supportWhatsapp: String(saved.supportWhatsapp || '5521980202308'),
     installerUrl: String(
       saved.installerUrl ||
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.0/FluxoCAD-Setup-1.2.0.exe'
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.1/FluxoCAD-Setup-1.2.1.exe'
     ),
-    installerVersion: String(saved.installerVersion || '1.2.0'),
+    installerVersion: String(saved.installerVersion || '1.2.1'),
   };
 }
 
