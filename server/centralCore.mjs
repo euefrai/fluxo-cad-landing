@@ -188,32 +188,32 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v1.2.1 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v1.2.2 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has121OrNewer = existingReleases.some((r) => {
+  const has122OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '1.2.1' || v.localeCompare('1.2.1', undefined, { numeric: true }) > 0;
+    return v === '1.2.2' || v.localeCompare('1.2.2', undefined, { numeric: true }) > 0;
   });
-  if (!has121OrNewer) {
-    await putItem('ota_releases', 'rel-1.2.1-github', {
-      releaseId: 'rel-1.2.1-github',
-      version: '1.2.1',
+  if (!has122OrNewer) {
+    await putItem('ota_releases', 'rel-1.2.2-github', {
+      releaseId: 'rel-1.2.2-github',
+      version: '1.2.2',
       notes:
-        'v1.2.1: Fluxo AI com acesso completo à Central de Bots (conversas, busca, arquivos, áudios, reprodução, envio por voz/print/arquivo), Print Remoto de qualquer aba/parte/3D/fechamento/rolagem com restauração automática, Reconhecimento Fonético e Confirmação Pendente de contato/mensagem no WhatsApp, Selo Roxo IA estilizado e proteção contra HTTP 413/401.',
-      publishedAt: '2026-12-15T21:10:26.776Z',
+        'v1.2.2: Recebimento, envio e exibição inline de Figurinhas (.webp estáticas/animadas), GIFs em loop, Vídeos, Notas de Vídeo (ptvMessage), Imagens (inclusive viewOnce), Localização e Contatos no WhatsApp e Telegram, Streaming HTTP 206 Range e Lightbox universal com download.',
+      publishedAt: '2026-12-15T21:26:01.492Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
       fileCount: 63,
-      sizeBytes: 1430852,
-      sha256: 'fe21a7ec1a6a5c06fc6b4a71f875a6bed30e7dc7ecee265c85079e7cd00bd999',
+      sizeBytes: 1437080,
+      sha256: 'f03cfb6941acc38983b7c8ba8165ed49566b454021c27d0e0081dd14fc9effc3',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.1/fluxo-cad-ota-v1.2.1.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.2/fluxo-cad-ota-v1.2.2.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v1.2.1.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v1.2.2.bundle.gz',
     });
   }
 
-  // Atualiza automaticamente o link do instalador oficial na landing page caso ainda aponte para versão antiga (< 1.2.1)
+  // Atualiza automaticamente o link do instalador oficial na landing page caso ainda aponte para versão antiga (< 1.2.2)
   const savedDist = getMetaValue('distribution_settings', null);
   if (savedDist && typeof savedDist === 'object') {
     const curVer = String(savedDist.installerVersion || '').replace(/^v/, '');
@@ -222,13 +222,13 @@ export async function initCentralCloud() {
       !curUrl || curUrl.includes('github.com/euefrai/fluxo-cad-landing/releases/download/');
     if (
       isOfficialGithubUrl &&
-      (!curVer || curVer.localeCompare('1.2.1', undefined, { numeric: true }) < 0)
+      (!curVer || curVer.localeCompare('1.2.2', undefined, { numeric: true }) < 0)
     ) {
       await setMetaValue('distribution_settings', {
         ...savedDist,
         installerUrl:
-          'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.1/FluxoCAD-Setup-1.2.1.exe',
-        installerVersion: '1.2.1',
+          'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.2/FluxoCAD-Setup-1.2.2.exe',
+        installerVersion: '1.2.2',
       });
     }
   }
@@ -442,9 +442,9 @@ export function getDistributionSettings() {
     supportWhatsapp: String(saved.supportWhatsapp || '5521980202308'),
     installerUrl: String(
       saved.installerUrl ||
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.1/FluxoCAD-Setup-1.2.1.exe'
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.2/FluxoCAD-Setup-1.2.2.exe'
     ),
-    installerVersion: String(saved.installerVersion || '1.2.1'),
+    installerVersion: String(saved.installerVersion || '1.2.2'),
   };
 }
 
