@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {
   Check,
   Eye,
@@ -10,42 +9,31 @@ import {
 } from 'lucide-react';
 import { buildWhatsappUrl, DENTAL_3D_SERVICES } from '@/data/fluxoData';
 import {
+  createSculptedMaxillaryArchGroup,
+  getUpperArchPlacements,
+} from './dentalArchModel';
+import {
+  applyCrownVertexShading,
   buildCrownMaterial,
   createAnatomicalCrownGeometry,
   createImplantFixtureGroup,
   createProstheticScrewGroup,
-  createTiBaseGeometry,
+  createTiBaseGroup,
   VITA_SHADE_COLORS,
-  type ToothKind,
 } from './dentalGeometry';
+import {
+  createDentalStudioEnvironment,
+  getEnamelTextures,
+  getMachinedMetalTextures,
+  getSoftShadowTexture,
+  getZirconiaPuckSideTexture,
+  getZirconiaPuckTopTexture,
+} from './dentalStudioEnv';
 
 type LabMode = 'odontograma' | 'fresagem' | 'implante';
+type CameraPreset = 'iso' | 'frontal' | 'occlusal' | 'cervical';
 
-interface ArchToothSpec {
-  fdi: number;
-  kind: ToothKind;
-  angle: number;
-  scale: [number, number, number];
-}
-
-const UPPER_ARCH_SPECS: ArchToothSpec[] = [
-  { fdi: 18, kind: 'molar', angle: -1.36, scale: [0.44, 0.38, 0.44] },
-  { fdi: 17, kind: 'molar', angle: -1.17, scale: [0.47, 0.4, 0.46] },
-  { fdi: 16, kind: 'molar', angle: -0.96, scale: [0.5, 0.42, 0.48] },
-  { fdi: 15, kind: 'premolar', angle: -0.76, scale: [0.38, 0.44, 0.4] },
-  { fdi: 14, kind: 'premolar', angle: -0.59, scale: [0.39, 0.46, 0.41] },
-  { fdi: 13, kind: 'canine', angle: -0.42, scale: [0.4, 0.54, 0.42] },
-  { fdi: 12, kind: 'incisor', angle: -0.25, scale: [0.34, 0.5, 0.34] },
-  { fdi: 11, kind: 'incisor', angle: -0.085, scale: [0.42, 0.56, 0.36] },
-  { fdi: 21, kind: 'incisor', angle: 0.085, scale: [0.42, 0.56, 0.36] },
-  { fdi: 22, kind: 'incisor', angle: 0.25, scale: [0.34, 0.5, 0.34] },
-  { fdi: 23, kind: 'canine', angle: 0.42, scale: [0.4, 0.54, 0.42] },
-  { fdi: 24, kind: 'premolar', angle: 0.59, scale: [0.39, 0.46, 0.41] },
-  { fdi: 25, kind: 'premolar', angle: 0.76, scale: [0.38, 0.44, 0.4] },
-  { fdi: 26, kind: 'molar', angle: 0.96, scale: [0.5, 0.42, 0.48] },
-  { fdi: 27, kind: 'molar', angle: 1.17, scale: [0.47, 0.4, 0.46] },
-  { fdi: 28, kind: 'molar', angle: 1.36, scale: [0.44, 0.38, 0.44] },
-];
+const ARCH_PLACEMENTS = getUpperArchPlacements();
 
 export function DentalLab3DExplorer() {
   const [labMode, setLabMode] = useState<LabMode>('odontograma');
@@ -62,7 +50,7 @@ export function DentalLab3DExplorer() {
   const [xrayDisc, setXrayDisc] = useState<boolean>(false);
 
   // Mode 3: Implant Layers
-  const [layerExplode, setLayerExplode] = useState<number>(46);
+  const [layerExplode, setLayerExplode] = useState<number>(42);
   const [layers, setLayers] = useState({
     crown: true,
     wireframe: true,
@@ -77,12 +65,15 @@ export function DentalLab3DExplorer() {
   selectedTeethRef.current = selectedTeeth;
   const shadeRef = useRef(shade);
   shadeRef.current = shade;
+  const serviceIdRef = useRef(selectedServiceId);
+  serviceIdRef.current = selectedServiceId;
   const millingRef = useRef({ millingSpeed, showToolpath, xrayDisc });
   millingRef.current = { millingSpeed, showToolpath, xrayDisc };
   const implantRef = useRef({ layerExplode, layers });
   implantRef.current = { layerExplode, layers };
 
-  const cameraPresetRef = useRef<((preset: 'iso' | 'occlusal' | 'cervical') => void) | null>(null);
+  const cameraPresetRef = useRef<((preset: CameraPreset) => void) | null>(null);
+  const syncArchShadeRef = useRef<((nextShade: string, nextSelected: number[], srvId: string) => void) | null>(null);
 
   const activeService = useMemo(
     () => DENTAL_3D_SERVICES.find((s) => s.id === selectedServiceId) || DENTAL_3D_SERVICES[0],
@@ -98,6 +89,10 @@ export function DentalLab3DExplorer() {
   };
 
   useEffect(() => {
+    syncArchShadeRef.current?.(shade, selectedTeeth, selectedServiceId);
+  }, [shade, selectedTeeth, selectedServiceId]);
+
+  useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
 
@@ -105,7 +100,7 @@ export function DentalLab3DExplorer() {
     const height = container.clientHeight || 500;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
+    const camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 100);
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: true,
@@ -114,142 +109,241 @@ export function DentalLab3DExplorer() {
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.02;
+    renderer.toneMappingExposure = 1.05;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environment = envTex;
+    const studioEnv = createDentalStudioEnvironment(renderer);
+    scene.environment = studioEnv.envMap;
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
     controls.enablePan = false;
-    controls.minDistance = 3.4;
-    controls.maxDistance = 12;
+    controls.minDistance = 3.0;
+    controls.maxDistance = 12.5;
 
-    // Studio Lightbox Lighting
-    const hemi = new THREE.HemisphereLight('#ffffff', '#c5d1d4', 0.85);
+    // Dental Macro Studio Lighting with Soft Shadows
+    const hemi = new THREE.HemisphereLight('#ffffff', '#cfc9be', 0.65);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight('#fffbf2', 1.6);
-    keyLight.position.set(5, 8, 6);
+    const keyLight = new THREE.DirectionalLight('#fffbf3', 1.65);
+    keyLight.position.set(5.0, 8.2, 5.8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 24;
+    keyLight.shadow.camera.left = -4.5;
+    keyLight.shadow.camera.right = 4.5;
+    keyLight.shadow.camera.top = 4.5;
+    keyLight.shadow.camera.bottom = -4.5;
+    keyLight.shadow.bias = -0.0004;
+    keyLight.shadow.radius = 4;
     scene.add(keyLight);
 
-    const rimTeal = new THREE.DirectionalLight('#8ac4c8', 1.05);
-    rimTeal.position.set(-6, 4, -5);
+    const rimTeal = new THREE.DirectionalLight('#9ad0d4', 0.9);
+    rimTeal.position.set(-5.8, 4.0, -4.8);
     scene.add(rimTeal);
 
-    const warmFill = new THREE.DirectionalLight('#e4d2b4', 0.55);
-    warmFill.position.set(3, -3, 4);
+    const warmFill = new THREE.DirectionalLight('#e8d4b0', 0.52);
+    warmFill.position.set(3.2, -3.0, 4.0);
     scene.add(warmFill);
-
-    const polarGrid = new THREE.PolarGridHelper(3.3, 16, 5, 64, 0xcad3d6, 0xe3e6e4);
-    polarGrid.position.y = -1.35;
-    scene.add(polarGrid);
 
     const disposables: Array<{ dispose: () => void }> = [];
     let cleanupEvents: (() => void) | null = null;
     let frameCallback: ((t: number) => void) | null = null;
 
     if (labMode === 'odontograma') {
-      camera.position.set(0, 5.5, 5.8);
-      controls.target.set(0, -0.05, -0.25);
+      // Balanced 3/4 anterior-occlusal view framing ALL 16 maxillary teeth (18..28) with clean lightbox margins!
+      camera.position.set(0, 5.2, 6.95);
+      controls.target.set(0, -0.28, -0.18);
 
-      const archGroup = new THREE.Group();
-      scene.add(archGroup);
+      const archRoot = new THREE.Group();
+      scene.add(archRoot);
 
-      // Realistic clinical gingival tissue arch
-      const gumPoints: THREE.Vector3[] = [];
-      for (let i = 0; i <= 36; i++) {
-        const a = -1.46 + (i / 36) * 2.92;
-        const x = Math.sin(a) * 2.45;
-        const z = Math.cos(a) * 2.25 - 0.85;
-        gumPoints.push(new THREE.Vector3(x, -0.32, z));
-      }
-      const gumCurve = new THREE.CatmullRomCurve3(gumPoints);
-      const gumGeo = new THREE.TubeGeometry(gumCurve, 64, 0.44, 18, false);
-      gumGeo.scale(1, 0.72, 1);
-      const gumMat = new THREE.MeshPhysicalMaterial({
-        color: '#d48695',
-        roughness: 0.34,
-        metalness: 0.01,
-        clearcoat: 0.55,
-        clearcoatRoughness: 0.24,
+      // Soft studio lightbox shadow underneath the 3D-printed cast base
+      const floorShadowGeo = new THREE.PlaneGeometry(7.6, 6.8);
+      const floorShadowMat = new THREE.MeshBasicMaterial({
+        map: getSoftShadowTexture(),
         transparent: true,
-        opacity: 0.9,
+        depthWrite: false,
+        opacity: 0.62,
       });
-      disposables.push(gumGeo, gumMat);
-      archGroup.add(new THREE.Mesh(gumGeo, gumMat));
+      disposables.push(floorShadowGeo, floorShadowMat);
+      const floorShadow = new THREE.Mesh(floorShadowGeo, floorShadowMat);
+      floorShadow.rotation.x = -Math.PI / 2;
+      floorShadow.position.set(0, -1.16, 0.12);
+      archRoot.add(floorShadow);
 
-      // Subtle translucent palatal base
-      const palateRing = new THREE.Mesh(
-        new THREE.RingGeometry(0.4, 2.05, 48, 1, 0, Math.PI),
-        new THREE.MeshPhysicalMaterial({
-          color: '#dfa3ae',
-          roughness: 0.5,
-          transparent: true,
-          opacity: 0.25,
-          side: THREE.DoubleSide,
-        })
-      );
-      palateRing.rotation.x = -Math.PI / 2;
-      palateRing.position.set(0, -0.52, -0.82);
-      archGroup.add(palateRing);
+      // Subtle Swiss architectural measurement grid below cast
+      const polarGrid = new THREE.PolarGridHelper(3.75, 16, 4, 64, 0xd0d8da, 0xe8eae8);
+      polarGrid.position.set(0, -1.18, 0.12);
+      archRoot.add(polarGrid);
 
-      const geoCache: Record<ToothKind, THREE.BufferGeometry> = {
-        molar: createAnatomicalCrownGeometry('molar'),
-        premolar: createAnatomicalCrownGeometry('premolar'),
-        canine: createAnatomicalCrownGeometry('canine'),
-        incisor: createAnatomicalCrownGeometry('incisor'),
-      };
-      Object.values(geoCache).forEach((g) => disposables.push(g));
+      // Sculpted Anatomical Gingiva, Papillae, Palatal Rugae & Trimmed Clinical Lab Base
+      const sculptedArch = createSculptedMaxillaryArchGroup(ARCH_PLACEMENTS);
+      archRoot.add(sculptedArch.group);
+      disposables.push(...sculptedArch.disposables);
 
-      const toothMeshes: Array<{
+      const enamelTex = getEnamelTextures();
+
+      // Build individual anatomically sculpted crowns for all 16 maxillary teeth (18..11 | 21..28)
+      const toothItems: Array<{
         fdi: number;
+        kind: string;
+        geo: THREE.BufferGeometry;
         mesh: THREE.Mesh;
-        halo: THREE.Mesh;
+        marginMesh: THREE.Mesh;
+        marginMat: THREE.MeshBasicMaterial;
         baseY: number;
         mat: THREE.MeshPhysicalMaterial;
+        worldPos: THREE.Vector3;
       }> = [];
 
-      const haloGeo = new THREE.RingGeometry(0.42, 0.49, 28);
-      disposables.push(haloGeo);
-
-      for (const spec of UPPER_ARCH_SPECS) {
-        const x = Math.sin(spec.angle) * 2.45;
-        const z = Math.cos(spec.angle) * 2.25 - 0.85;
+      for (const spec of ARCH_PLACEMENTS) {
+        const isInitSelected = selectedTeethRef.current.includes(spec.fdi);
+        const geo = createAnatomicalCrownGeometry(spec.kind, {
+          mirrorX: spec.mirrorX,
+          highRes: false,
+          vitaShade: isInitSelected ? shadeRef.current : 'A2',
+        });
+        applyCrownVertexShading(
+          geo,
+          isInitSelected ? 'emax' : 'zirconia',
+          isInitSelected ? shadeRef.current : 'A2',
+          { canineWarmth: spec.kind === 'canine' && !isInitSelected }
+        );
 
         const mat = new THREE.MeshPhysicalMaterial({
-          color: VITA_SHADE_COLORS[shadeRef.current]?.hex || '#F4EFE4',
-          roughness: 0.2,
-          metalness: 0.02,
-          clearcoat: 0.85,
-          clearcoatRoughness: 0.14,
+          color: '#ffffff',
+          vertexColors: true,
+          roughness: 0.16,
+          metalness: 0.0,
+          normalMap: enamelTex.normalMap,
+          normalScale: new THREE.Vector2(0.24, 0.24),
+          roughnessMap: enamelTex.roughnessMap,
+          clearcoat: 0.96,
+          clearcoatRoughness: 0.07,
+          ior: 1.58,
+          reflectivity: 0.92,
+          sheen: 0.32,
+          sheenRoughness: 0.34,
+          sheenColor: new THREE.Color('#dfe8ee'),
         });
-        disposables.push(mat);
+        disposables.push(geo, mat);
 
-        const mesh = new THREE.Mesh(geoCache[spec.kind], mat);
-        mesh.position.set(x, 0.08, z);
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(...spec.position);
         mesh.scale.set(...spec.scale);
-        mesh.rotation.y = spec.angle;
+        mesh.rotation.order = 'YXZ';
+        mesh.rotation.y = spec.rotationY;
+        mesh.rotation.x = spec.tiltX;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
         mesh.userData.fdi = spec.fdi;
 
-        const haloMat = new THREE.MeshBasicMaterial({
-          color: '#0D5C63',
-          side: THREE.DoubleSide,
+        // Sleek 3D Exocad CAD cervical finish line tube conforming snugly to the scalloped gingival sulcus
+        const marginPts: THREE.Vector3[] = [];
+        const mSegs = 36;
+        for (let i = 0; i < mSegs; i++) {
+          const a = (i / mSegs) * Math.PI * 2;
+          const rx = spec.halfWidth * 0.86;
+          const rz = spec.halfBL * 0.84;
+          const mx = Math.cos(a) * rx;
+          const mz = Math.sin(a) * rz;
+          const my = -0.265 + 0.055 * Math.cos(a) * Math.cos(a);
+          marginPts.push(new THREE.Vector3(mx, my, mz));
+        }
+        const marginCurve = new THREE.CatmullRomCurve3(marginPts, true);
+        const marginGeo = new THREE.TubeGeometry(marginCurve, 44, 0.011, 8, true);
+        const marginMat = new THREE.MeshBasicMaterial({
+          color: '#0e858c',
           transparent: true,
           opacity: 0,
         });
-        disposables.push(haloMat);
-        const halo = new THREE.Mesh(haloGeo, haloMat);
-        halo.rotation.x = -Math.PI / 2;
-        halo.position.set(x, -0.17, z);
+        disposables.push(marginGeo, marginMat);
+        const marginMesh = new THREE.Mesh(marginGeo, marginMat);
+        marginMesh.position.set(spec.position[0], spec.position[1], spec.position[2]);
+        marginMesh.rotation.order = 'YXZ';
+        marginMesh.rotation.y = spec.rotationY;
+        marginMesh.rotation.x = spec.tiltX;
 
-        archGroup.add(mesh, halo);
-        toothMeshes.push({ fdi: spec.fdi, mesh, halo, baseY: 0.08, mat });
+        archRoot.add(mesh, marginMesh);
+        toothItems.push({
+          fdi: spec.fdi,
+          kind: spec.kind,
+          geo,
+          mesh,
+          marginMesh,
+          marginMat,
+          baseY: spec.position[1],
+          mat,
+          worldPos: new THREE.Vector3(...spec.position),
+        });
       }
+
+      // Interproximal Ceramic Connectors for Bridge (Ponte) & Full-Arch Protocol (Protocolo) modes!
+      const connectorGroup = new THREE.Group();
+      archRoot.add(connectorGroup);
+      const connectorMat = new THREE.MeshPhysicalMaterial({
+        color: VITA_SHADE_COLORS[shadeRef.current]?.bodyHex || '#EFE8D8',
+        roughness: 0.16,
+        metalness: 0.0,
+        clearcoat: 0.92,
+        clearcoatRoughness: 0.09,
+        emissive: new THREE.Color('#0D5C63'),
+        emissiveIntensity: 0.14,
+      });
+      const connectorGeo = new THREE.CapsuleGeometry(0.11, 0.22, 8, 16);
+      disposables.push(connectorMat, connectorGeo);
+
+      const connectorMeshes: Array<{
+        leftFdi: number;
+        rightFdi: number;
+        mesh: THREE.Mesh;
+      }> = [];
+      for (let i = 0; i < toothItems.length - 1; i++) {
+        const a = toothItems[i];
+        const b = toothItems[i + 1];
+        const mid = new THREE.Vector3().addVectors(a.worldPos, b.worldPos).multiplyScalar(0.5);
+        mid.y += 0.02;
+        const dir = new THREE.Vector3().subVectors(b.worldPos, a.worldPos).normalize();
+        const cMesh = new THREE.Mesh(connectorGeo, connectorMat);
+        cMesh.position.copy(mid);
+        cMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+        cMesh.visible = false;
+        connectorGroup.add(cMesh);
+        connectorMeshes.push({ leftFdi: a.fdi, rightFdi: b.fdi, mesh: cMesh });
+      }
+
+      // Sync vertex shading whenever VITA shade, selected teeth, or service type changes
+      const updateArchVisuals = (nextShade: string, nextSelected: number[], srvId: string) => {
+        const activeSet = new Set(nextSelected);
+        const isEmaxLike = srvId === 'lente';
+        const showConnectors = srvId === 'ponte' || srvId === 'protocolo';
+        const shSpec = VITA_SHADE_COLORS[nextShade] || VITA_SHADE_COLORS.A1;
+        connectorMat.color.set(shSpec.bodyHex);
+
+        for (const item of toothItems) {
+          const sel = activeSet.has(item.fdi);
+          applyCrownVertexShading(
+            item.geo,
+            sel && isEmaxLike ? 'emax' : 'zirconia',
+            sel ? nextShade : 'A2',
+            { canineWarmth: item.kind === 'canine' && !sel }
+          );
+        }
+
+        for (const conn of connectorMeshes) {
+          conn.mesh.visible =
+            showConnectors && activeSet.has(conn.leftFdi) && activeSet.has(conn.rightFdi);
+        }
+      };
+
+      syncArchShadeRef.current = updateArchVisuals;
+      updateArchVisuals(shadeRef.current, selectedTeethRef.current, serviceIdRef.current);
 
       const raycaster = new THREE.Raycaster();
       const pointer = new THREE.Vector2();
@@ -262,7 +356,7 @@ export function DentalLab3DExplorer() {
         pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
         raycaster.setFromCamera(pointer, camera);
         const hits = raycaster.intersectObjects(
-          toothMeshes.map((t) => t.mesh),
+          toothItems.map((t) => t.mesh),
           false
         );
         return hits.length > 0 ? Number(hits[0].object.userData.fdi) || null : null;
@@ -291,247 +385,457 @@ export function DentalLab3DExplorer() {
       renderer.domElement.addEventListener('pointerup', onPointerUp);
 
       cleanupEvents = () => {
+        syncArchShadeRef.current = null;
         renderer.domElement.removeEventListener('pointermove', onPointerMove);
         renderer.domElement.removeEventListener('pointerdown', onPointerDown);
         renderer.domElement.removeEventListener('pointerup', onPointerUp);
       };
 
-      cameraPresetRef.current = () => {
-        camera.position.set(0, 5.5, 5.8);
-        controls.target.set(0, -0.05, -0.25);
+      cameraPresetRef.current = (preset) => {
+        if (preset === 'frontal') {
+          camera.position.set(0, 1.55, 7.25);
+          controls.target.set(0, -0.18, 0.15);
+        } else if (preset === 'occlusal') {
+          camera.position.set(0, 8.2, 1.35);
+          controls.target.set(0, -0.25, -0.18);
+        } else {
+          camera.position.set(0, 5.2, 6.95);
+          controls.target.set(0, -0.28, -0.18);
+        }
         controls.update();
       };
 
-      const selectedTint = new THREE.Color('#0D5C63');
-      const selectedEmissive = new THREE.Color('#0A494F');
-      const hoverTint = new THREE.Color('#348C92');
-      const blackColor = new THREE.Color('#000000');
+      // Exocad translucent aqua-ceramic CAD highlight: unmistakable selection while keeping 100% of enamel anatomy crystal clear!
+      const whiteTint = new THREE.Color('#ffffff');
+      const selectedGlazeTint = new THREE.Color('#bce9e6');
+      const hoverGlazeTint = new THREE.Color('#daf3f1');
+      const cadEmissive = new THREE.Color('#0c7b82');
+      const zeroEmissive = new THREE.Color('#000000');
+      const naturalSheen = new THREE.Color('#e6dfd2');
+      const cadSheen = new THREE.Color('#32bfc8');
 
-      frameCallback = (t) => {
-        const baseShade = new THREE.Color(VITA_SHADE_COLORS[shadeRef.current]?.hex || '#F4EFE4');
+      frameCallback = () => {
         const activeSet = new Set(selectedTeethRef.current);
 
-        for (const item of toothMeshes) {
+        for (const item of toothItems) {
           const isSelected = activeSet.has(item.fdi);
           const isHovered = currentHoverFdi === item.fdi;
 
-          const targetY =
-            item.baseY +
-            (isSelected ? 0.22 + Math.sin(t * 2.4 + item.fdi) * 0.02 : 0) +
-            (isHovered ? 0.09 : 0);
-          item.mesh.position.y += (targetY - item.mesh.position.y) * 0.16;
+          // Subtle seated anatomical lift — tooth NEVER detaches from gingiva or pokes through cast base!
+          const targetY = item.baseY + (isSelected ? 0.05 : 0) + (isHovered ? 0.03 : 0);
+          item.mesh.position.y += (targetY - item.mesh.position.y) * 0.18;
+          item.marginMesh.position.y = item.mesh.position.y;
 
           if (isSelected) {
-            item.mat.color.lerp(selectedTint, 0.18);
-            item.mat.emissive.lerp(selectedEmissive, 0.16);
-            item.mat.emissiveIntensity = isHovered ? 0.26 : 0.14;
+            item.mat.color.lerp(selectedGlazeTint, 0.18);
+            item.mat.emissive.lerp(cadEmissive, 0.18);
+            item.mat.emissiveIntensity += ((isHovered ? 0.34 : 0.25) - item.mat.emissiveIntensity) * 0.18;
+            item.mat.sheenColor.lerp(cadSheen, 0.18);
+            item.mat.sheen = 0.72;
+            item.mat.roughness = 0.12;
           } else if (isHovered) {
-            item.mat.color.lerp(hoverTint, 0.16);
-            item.mat.emissive.lerp(blackColor, 0.16);
-            item.mat.emissiveIntensity = 0;
+            item.mat.color.lerp(hoverGlazeTint, 0.18);
+            item.mat.emissive.lerp(cadEmissive, 0.14);
+            item.mat.emissiveIntensity += (0.12 - item.mat.emissiveIntensity) * 0.18;
+            item.mat.sheenColor.lerp(cadSheen, 0.14);
+            item.mat.sheen = 0.5;
+            item.mat.roughness = 0.16;
           } else {
-            item.mat.color.lerp(baseShade, 0.16);
-            item.mat.emissive.lerp(blackColor, 0.16);
-            item.mat.emissiveIntensity = 0;
+            item.mat.color.lerp(whiteTint, 0.16);
+            item.mat.emissive.lerp(zeroEmissive, 0.16);
+            item.mat.emissiveIntensity += (0 - item.mat.emissiveIntensity) * 0.18;
+            item.mat.sheenColor.lerp(naturalSheen, 0.16);
+            item.mat.sheen = 0.22;
+            item.mat.roughness = 0.19;
           }
 
-          const haloMat = item.halo.material as THREE.MeshBasicMaterial;
-          const targetOp = isSelected ? 0.72 : isHovered ? 0.35 : 0;
-          haloMat.opacity += (targetOp - haloMat.opacity) * 0.18;
+          const targetMarginOp = isSelected ? 0.85 : isHovered ? 0.45 : 0;
+          item.marginMat.opacity += (targetMarginOp - item.marginMat.opacity) * 0.2;
         }
       };
     } else if (labMode === 'fresagem') {
-      camera.position.set(4.5, 4.0, 5.0);
-      controls.target.set(0, 0.18, 0);
+      camera.position.set(4.4, 3.85, 4.9);
+      controls.target.set(0, 0.12, 0);
 
       const millingRoot = new THREE.Group();
       scene.add(millingRoot);
 
-      // Precision anodized aluminum C-clamp ring (Roland / VHF)
-      const clampMat = new THREE.MeshPhysicalMaterial({
-        color: '#4c5f68',
-        metalness: 0.88,
-        roughness: 0.28,
-        clearcoat: 0.25,
-      });
-      const clampRing = new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.14, 16, 72), clampMat);
-      clampRing.rotation.x = Math.PI / 2;
-      millingRoot.add(clampRing);
-
-      // Warm bisque 98.5mm Zirconia Milling Puck
-      const discMat = new THREE.MeshPhysicalMaterial({
-        color: '#e8e0d1',
-        roughness: 0.38,
-        metalness: 0.02,
-        clearcoat: 0.18,
+      // Soft pedestal studio shadow
+      const shadowGeo = new THREE.PlaneGeometry(6.2, 6.2);
+      const shadowMat = new THREE.MeshBasicMaterial({
+        map: getSoftShadowTexture(),
         transparent: true,
-        opacity: 0.94,
+        depthWrite: false,
+        opacity: 0.6,
       });
+      disposables.push(shadowGeo, shadowMat);
+      const floorShadow = new THREE.Mesh(shadowGeo, shadowMat);
+      floorShadow.rotation.x = -Math.PI / 2;
+      floorShadow.position.y = -1.12;
+      scene.add(floorShadow);
+
+      const machTex = getMachinedMetalTextures();
+
+      // Precision CNC Anodized Aluminum 98.5mm C-Clamp Holder (Roland DWX / VHF / Imes-Icore)
+      const clampMat = new THREE.MeshPhysicalMaterial({
+        color: '#3c4c54',
+        metalness: 0.9,
+        roughness: 0.26,
+        bumpMap: machTex.bumpMap,
+        bumpScale: 0.002,
+        clearcoat: 0.28,
+      });
+      const steelBoltMat = new THREE.MeshPhysicalMaterial({
+        color: '#c8d2d8',
+        metalness: 0.95,
+        roughness: 0.18,
+      });
+
+      // Open C-clamp ring (290° industrial mill holder with machined bevels)
+      const clampShape = new THREE.Shape();
+      clampShape.absarc(0, 0, 2.34, -Math.PI * 0.82, Math.PI * 0.82, false);
+      clampShape.absarc(0, 0, 2.04, Math.PI * 0.82, -Math.PI * 0.82, true);
+      clampShape.closePath();
+      const clampGeo = new THREE.ExtrudeGeometry(clampShape, {
+        depth: 0.24,
+        bevelEnabled: true,
+        bevelThickness: 0.03,
+        bevelSize: 0.03,
+        bevelSegments: 3,
+        curveSegments: 64,
+      });
+      clampGeo.rotateX(-Math.PI / 2);
+      clampGeo.translate(0, -0.12, 0);
+      const clampMesh = new THREE.Mesh(clampGeo, clampMat);
+      clampMesh.castShadow = true;
+      clampMesh.receiveShadow = true;
+      millingRoot.add(clampMesh);
+
+      // 4 Stainless Socket-Head Clamping Bolts around the C-clamp fixture
+      const boltGeo = new THREE.CylinderGeometry(0.085, 0.085, 0.12, 6);
+      [-2.1, -0.7, 0.7, 2.1].forEach((ang) => {
+        const bolt = new THREE.Mesh(boltGeo, steelBoltMat);
+        bolt.position.set(Math.cos(ang) * 2.19, 0.16, Math.sin(ang) * 2.19);
+        millingRoot.add(bolt);
+      });
+
+      // Multilayer 98.5mm Presintered 3D Pro Zirconia Puck with stepped shoulder & laser-etched top spec!
+      const puckSideTex = getZirconiaPuckSideTexture();
+      const puckTopTex = getZirconiaPuckTopTexture();
+      const discSideMat = new THREE.MeshPhysicalMaterial({
+        map: puckSideTex,
+        roughness: 0.44,
+        metalness: 0.0,
+        clearcoat: 0.08,
+        transparent: true,
+        opacity: 0.96,
+      });
+      const discTopMat = new THREE.MeshPhysicalMaterial({
+        map: puckTopTex,
+        roughness: 0.46,
+        metalness: 0.0,
+        clearcoat: 0.06,
+        transparent: true,
+        opacity: 0.96,
+      });
+      const discRimMat = new THREE.MeshPhysicalMaterial({
+        color: '#efeae0',
+        roughness: 0.48,
+        metalness: 0.0,
+        clearcoat: 0.06,
+        transparent: true,
+        opacity: 0.96,
+      });
+      const discInnerMat = new THREE.MeshPhysicalMaterial({
+        map: puckSideTex,
+        roughness: 0.5,
+        side: THREE.BackSide,
+        transparent: true,
+        opacity: 0.92,
+      });
+
+      // Outer stepped shoulder rim (hollow flange around 1.94..2.04 so inner milling pocket stays 100% open!)
       const outerDisc = new THREE.Mesh(
-        new THREE.CylinderGeometry(2.05, 2.05, 0.56, 64, 1, true),
-        discMat
+        new THREE.CylinderGeometry(1.94, 1.94, 0.58, 72, 1, true),
+        discSideMat
       );
-      const topAnnulus = new THREE.Mesh(new THREE.RingGeometry(1.42, 2.05, 64), discMat);
+      const stepOuterWall = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.04, 2.04, 0.22, 72, 1, true),
+        discRimMat
+      );
+      const stepTopRing = new THREE.Mesh(new THREE.RingGeometry(1.93, 2.04, 72), discRimMat);
+      stepTopRing.rotation.x = -Math.PI / 2;
+      stepTopRing.position.y = 0.11;
+      const stepBottomRing = new THREE.Mesh(new THREE.RingGeometry(1.93, 2.04, 72), discRimMat);
+      stepBottomRing.rotation.x = Math.PI / 2;
+      stepBottomRing.position.y = -0.11;
+      const topAnnulus = new THREE.Mesh(new THREE.RingGeometry(1.36, 1.94, 72), discTopMat);
       topAnnulus.rotation.x = -Math.PI / 2;
-      topAnnulus.position.y = 0.28;
-      const bottomAnnulus = new THREE.Mesh(new THREE.RingGeometry(1.42, 2.05, 64), discMat);
+      topAnnulus.position.y = 0.29;
+      const bottomAnnulus = new THREE.Mesh(new THREE.RingGeometry(1.36, 1.94, 72), discRimMat);
       bottomAnnulus.rotation.x = Math.PI / 2;
-      bottomAnnulus.position.y = -0.28;
+      bottomAnnulus.position.y = -0.29;
       const innerWall = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.42, 1.42, 0.56, 48, 1, true),
-        new THREE.MeshPhysicalMaterial({
-          color: '#d8cebc',
-          roughness: 0.45,
-          side: THREE.BackSide,
-          transparent: true,
-          opacity: 0.85,
-        })
+        new THREE.CylinderGeometry(1.36, 1.36, 0.58, 64, 1, true),
+        discInnerMat
       );
-      millingRoot.add(outerDisc, topAnnulus, bottomAnnulus, innerWall);
+      // Crisp chamfered inner pocket rim ring
+      const pocketBevel = new THREE.Mesh(new THREE.TorusGeometry(1.365, 0.018, 12, 72), discRimMat);
+      pocketBevel.rotation.x = Math.PI / 2;
+      pocketBevel.position.y = 0.285;
+      millingRoot.add(
+        outerDisc,
+        stepOuterWall,
+        stepTopRing,
+        stepBottomRing,
+        topAnnulus,
+        bottomAnnulus,
+        innerWall,
+        pocketBevel
+      );
 
-      const nestedCrownGeo = createAnatomicalCrownGeometry('molar');
-      const nestedCrownMat = buildCrownMaterial('zirconia', 'A1');
-      const sprueMat = new THREE.MeshPhysicalMaterial({ color: '#ddd4c4', roughness: 0.38 });
-      disposables.push(nestedCrownGeo, nestedCrownMat, sprueMat, clampMat, discMat);
+      // Authentic CAM Nesting: 3-Unit Anatomical Posterior Zirconia Bridge (Molar + Pontic Premolar + Premolar)
+      // + Standalone Sculpted Molar #16 & Broad Anterior Central Incisor Crown!
+      const molarGeo = createAnatomicalCrownGeometry('molar_1', { vitaShade: 'A2', highRes: false });
+      const premolarGeo = createAnatomicalCrownGeometry('premolar_1', { vitaShade: 'A2', highRes: false });
+      const premolar2Geo = createAnatomicalCrownGeometry('premolar_2', { vitaShade: 'A2', highRes: false });
+      const incisorGeo = createAnatomicalCrownGeometry('central_incisor', { vitaShade: 'A1', highRes: false });
+      const nestedMat = buildCrownMaterial('zirconia', 'A2');
+      const sprueMat = new THREE.MeshPhysicalMaterial({ color: '#e3dac8', roughness: 0.46 });
 
-      const nestedPositions: Array<[number, number]> = [
-        [-0.62, -0.58],
-        [0.62, -0.58],
-        [-0.62, 0.58],
-        [0.62, 0.58],
+      disposables.push(
+        clampGeo,
+        boltGeo,
+        clampMat,
+        steelBoltMat,
+        discSideMat,
+        discTopMat,
+        discRimMat,
+        discInnerMat,
+        molarGeo,
+        premolarGeo,
+        premolar2Geo,
+        incisorGeo,
+        nestedMat,
+        sprueMat
+      );
+
+      const nestedSpecs: Array<{
+        geo: THREE.BufferGeometry;
+        pos: [number, number, number];
+        scale: [number, number, number];
+        rotY: number;
+      }> = [
+        // 3-Unit Posterior Bridge along back arc
+        { geo: molarGeo, pos: [-0.66, 0.02, -0.44], scale: [0.64, 0.6, 0.64], rotY: 0.22 },
+        { geo: premolar2Geo, pos: [-0.04, 0.02, -0.66], scale: [0.66, 0.6, 0.66], rotY: 0.0 },
+        { geo: premolarGeo, pos: [0.56, 0.02, -0.48], scale: [0.65, 0.6, 0.65], rotY: -0.26 },
+        // Individual Molar #16 + Labial-facing Central Incisor #11 in front half
+        { geo: molarGeo, pos: [-0.52, 0.02, 0.54], scale: [0.68, 0.62, 0.68], rotY: -0.35 },
+        { geo: incisorGeo, pos: [0.54, 0.0, 0.48], scale: [0.74, 0.58, 0.74], rotY: 0.32 },
       ];
 
-      nestedPositions.forEach(([nx, nz]) => {
-        const crown = new THREE.Mesh(nestedCrownGeo, nestedCrownMat);
-        crown.position.set(nx, 0.02, nz);
-        crown.scale.set(0.36, 0.32, 0.36);
+      nestedSpecs.forEach(({ geo, pos, scale, rotY }) => {
+        const crown = new THREE.Mesh(geo, nestedMat);
+        crown.position.set(...pos);
+        crown.scale.set(...scale);
+        crown.rotation.y = rotY;
+        crown.castShadow = true;
+        crown.receiveShadow = true;
         millingRoot.add(crown);
 
-        const sprue = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.06, 0.06, 0.78, 12),
-          sprueMat
-        );
-        const angle = Math.atan2(nz, nx);
-        sprue.position.set(nx + Math.cos(angle) * 0.42, 0, nz + Math.sin(angle) * 0.42);
+        // Tapered CAM sintering connector sprue attaching each crown to the 98.5mm disc frame
+        const ang = Math.atan2(pos[2], pos[0]);
+        const rCenter = Math.hypot(pos[0], pos[2]);
+        const sprueLen = Math.max(0.28, 1.38 - rCenter - 0.14);
+        const sprueMidR = rCenter + 0.16 + sprueLen * 0.5;
+        const sprue = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.066, sprueLen, 14), sprueMat);
+        sprue.position.set(Math.cos(ang) * sprueMidR, 0, Math.sin(ang) * sprueMidR);
         sprue.rotation.z = Math.PI / 2;
-        sprue.rotation.y = -angle;
+        sprue.rotation.y = -ang;
         millingRoot.add(sprue);
       });
 
-      // Clinical Teal CAM Toolpath
+      // Anatomical interproximal connectors uniting the 3-unit posterior zirconia bridge!
+      const bridgeConnectorGeo = new THREE.CapsuleGeometry(0.11, 0.3, 8, 16);
+      const bridgeConnectorMat = new THREE.MeshPhysicalMaterial({
+        color: '#ebe0cc',
+        roughness: 0.18,
+        metalness: 0.0,
+        clearcoat: 0.9,
+        clearcoatRoughness: 0.1,
+      });
+      disposables.push(bridgeConnectorGeo, bridgeConnectorMat);
+      [
+        [nestedSpecs[0].pos, nestedSpecs[1].pos],
+        [nestedSpecs[1].pos, nestedSpecs[2].pos],
+      ].forEach(([pA, pB]) => {
+        const va = new THREE.Vector3(...pA);
+        const vb = new THREE.Vector3(...pB);
+        const mid = new THREE.Vector3().addVectors(va, vb).multiplyScalar(0.5);
+        const dir = new THREE.Vector3().subVectors(vb, va).normalize();
+        const conn = new THREE.Mesh(bridgeConnectorGeo, bridgeConnectorMat);
+        conn.position.copy(mid);
+        conn.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+        millingRoot.add(conn);
+      });
+
+      // Multi-pass Clinical Teal 5-Axis CAM Finishing Toolpath
       const toolpathGroup = new THREE.Group();
       const tpPoints: THREE.Vector3[] = [];
-      for (let i = 0; i <= 140; i++) {
-        const a = (i / 140) * Math.PI * 2;
-        const r = 0.85 + Math.sin(a * 4) * 0.34;
+      for (let i = 0; i <= 200; i++) {
+        const a = (i / 200) * Math.PI * 2;
+        const r = 0.78 + Math.sin(a * 4) * 0.28;
         tpPoints.push(
-          new THREE.Vector3(Math.cos(a) * r, 0.34 + Math.cos(a * 8) * 0.04, Math.sin(a) * r)
+          new THREE.Vector3(Math.cos(a) * r, 0.33 + Math.cos(a * 8) * 0.04, Math.sin(a) * r)
         );
       }
       const tpGeo = new THREE.BufferGeometry().setFromPoints(tpPoints);
-      const tpLine = new THREE.Line(
-        tpGeo,
-        new THREE.LineBasicMaterial({ color: '#0D5C63', transparent: true, opacity: 0.85 })
-      );
-      toolpathGroup.add(tpLine);
+      const tpMat = new THREE.LineBasicMaterial({ color: '#0D5C63', transparent: true, opacity: 0.85 });
+      toolpathGroup.add(new THREE.Line(tpGeo, tpMat));
       millingRoot.add(toolpathGroup);
-      disposables.push(tpGeo);
+      disposables.push(tpGeo, tpMat);
 
-      // Brushed Tungsten 5-Axis Milling Spindle
+      // Precision 5-Axis High-Speed Milling Spindle + Anodized Accent Ring + Collet Nut + Diamond Bur
       const spindle = new THREE.Group();
-      const colletMat = new THREE.MeshPhysicalMaterial({
-        color: '#6e7f89',
-        metalness: 0.92,
-        roughness: 0.2,
+      const spindleBodyMat = new THREE.MeshPhysicalMaterial({
+        color: '#6b7b84',
+        metalness: 0.94,
+        roughness: 0.16,
+        bumpMap: machTex.bumpMap,
+        bumpScale: 0.002,
       });
-      const burMat = new THREE.MeshPhysicalMaterial({
+      const spindleAccentMat = new THREE.MeshPhysicalMaterial({
         color: '#0D5C63',
-        metalness: 0.78,
-        roughness: 0.18,
+        metalness: 0.75,
+        roughness: 0.22,
+        clearcoat: 0.45,
       });
-      const spindleBody = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 1.0, 24), colletMat);
-      spindleBody.position.y = 0.92;
-      const burShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.03, 0.62, 16), burMat);
-      burShaft.position.y = 0.22;
-      const tipPoint = new THREE.Mesh(
-        new THREE.SphereGeometry(0.055, 16, 16),
-        new THREE.MeshPhysicalMaterial({ color: '#B08952', metalness: 0.9, roughness: 0.2 })
-      );
-      tipPoint.position.y = -0.08;
-      spindle.add(spindleBody, burShaft, tipPoint);
+      const colletNutMat = new THREE.MeshPhysicalMaterial({
+        color: '#253138',
+        metalness: 0.88,
+        roughness: 0.26,
+      });
+      const burShaftMat = new THREE.MeshPhysicalMaterial({
+        color: '#aab9c2',
+        metalness: 0.96,
+        roughness: 0.12,
+      });
+      const diamondTipMat = new THREE.MeshPhysicalMaterial({
+        color: '#0e858c',
+        metalness: 0.76,
+        roughness: 0.2,
+        clearcoat: 0.55,
+      });
+
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 0.88, 36), spindleBodyMat);
+      body.position.y = 1.06;
+      const accentRing = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.205, 0.09, 36), spindleAccentMat);
+      accentRing.position.y = 0.66;
+      const collet = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.125, 0.24, 8), colletNutMat);
+      collet.position.y = 0.49;
+      const burShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.026, 0.56, 20), burShaftMat);
+      burShaft.position.y = 0.16;
+      const burTip = new THREE.Mesh(new THREE.SphereGeometry(0.046, 20, 20), diamondTipMat);
+      burTip.position.y = -0.11;
+      spindle.add(body, accentRing, collet, burShaft, burTip);
       millingRoot.add(spindle);
-      disposables.push(colletMat, burMat);
+      disposables.push(spindleBodyMat, spindleAccentMat, colletNutMat, burShaftMat, diamondTipMat);
 
       cameraPresetRef.current = () => {
-        camera.position.set(4.5, 4.0, 5.0);
-        controls.target.set(0, 0.18, 0);
+        camera.position.set(4.4, 3.85, 4.9);
+        controls.target.set(0, 0.12, 0);
         controls.update();
       };
 
       let phase = 0;
       frameCallback = () => {
         const { millingSpeed: spd, showToolpath: showTp, xrayDisc: xray } = millingRef.current;
-        phase += 0.016 * spd;
-        const r = 0.85 + Math.sin(phase * 4) * 0.34;
+        phase += 0.015 * spd;
+        const r = 0.78 + Math.sin(phase * 4) * 0.28;
         const sx = Math.cos(phase) * r;
         const sz = Math.sin(phase) * r;
-        const sy = 0.38 + Math.cos(phase * 8) * 0.05;
+        const sy = 0.41 + Math.cos(phase * 8) * 0.04;
 
         spindle.position.set(sx, sy, sz);
-        spindle.rotation.z = -sx * 0.18;
-        spindle.rotation.x = sz * 0.18;
-        burShaft.rotation.y += 0.32 * Math.max(0.2, spd);
+        spindle.rotation.z = -sx * 0.16;
+        spindle.rotation.x = sz * 0.16;
+        collet.rotation.y += 0.28 * Math.max(0.2, spd);
 
         toolpathGroup.visible = showTp;
-        discMat.opacity = xray ? 0.28 : 0.94;
-        millingRoot.rotation.y += 0.0018;
+        const op = xray ? 0.26 : 0.96;
+        discSideMat.opacity = op;
+        discTopMat.opacity = op;
+        discRimMat.opacity = op;
+        discInnerMat.opacity = xray ? 0.2 : 0.92;
+        millingRoot.rotation.y += 0.0016;
       };
     } else {
-      camera.position.set(3.6, 2.0, 4.5);
-      controls.target.set(0, 0.05, 0);
+      // Mode 3: Exploded Implant Layers with High-Res #16 Crown, Seamless Ti-Base & SLA Helical Implant
+      camera.position.set(3.65, 2.95, 4.4);
+      controls.target.set(0, -0.16, 0);
 
       const assembly = new THREE.Group();
       scene.add(assembly);
 
-      const crownGeo = createAnatomicalCrownGeometry('molar');
+      const shadowGeo = new THREE.PlaneGeometry(3.0, 3.0);
+      const shadowMat = new THREE.MeshBasicMaterial({
+        map: getSoftShadowTexture(),
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.68,
+      });
+      disposables.push(shadowGeo, shadowMat);
+      const floorShadow = new THREE.Mesh(shadowGeo, shadowMat);
+      floorShadow.rotation.x = -Math.PI / 2;
+      floorShadow.position.y = -1.9;
+      scene.add(floorShadow);
+
+      const polarGrid = new THREE.PolarGridHelper(1.65, 12, 3, 64, 0xcad3d6, 0xe4e7e5);
+      polarGrid.position.y = -1.91;
+      scene.add(polarGrid);
+
+      const crownGeo = createAnatomicalCrownGeometry('molar_1', {
+        mirrorX: true,
+        implantEmergence: true,
+        highRes: true,
+        vitaShade: 'A2',
+      });
+      applyCrownVertexShading(crownGeo, 'emax', 'A2');
+
       const crownMat = buildCrownMaterial('emax', 'A2');
       const wireMat = buildCrownMaterial('wireframe', 'A2');
-      const tiMat = new THREE.MeshPhysicalMaterial({
-        color: '#c9a66b',
-        metalness: 0.9,
-        roughness: 0.22,
-      });
-      const impMat = new THREE.MeshPhysicalMaterial({
-        color: '#8f9ea8',
-        metalness: 0.9,
-        roughness: 0.26,
-      });
-      disposables.push(crownGeo, crownMat, wireMat, tiMat, impMat);
+      wireMat.transparent = true;
+      wireMat.opacity = 0.24;
+      disposables.push(crownGeo, crownMat, wireMat);
 
       const crownMesh = new THREE.Mesh(crownGeo, crownMat);
-      crownMesh.scale.set(0.95, 0.9, 0.95);
+      crownMesh.scale.set(1.36, 1.2, 1.36);
+      crownMesh.castShadow = true;
+      crownMesh.receiveShadow = true;
+
       const wireMesh = new THREE.Mesh(crownGeo, wireMat);
-      wireMesh.scale.set(0.985, 0.935, 0.985);
+      wireMesh.scale.set(1.385, 1.225, 1.385);
 
       const crownGroup = new THREE.Group();
       crownGroup.add(crownMesh, wireMesh);
 
       const screwGroup = createProstheticScrewGroup();
-      const tiBaseMesh = new THREE.Mesh(createTiBaseGeometry(), tiMat);
-      const implantGroup = createImplantFixtureGroup(impMat);
+      const tiBaseGroup = createTiBaseGroup();
+      const implantGroup = createImplantFixtureGroup();
 
-      assembly.add(crownGroup, screwGroup, tiBaseMesh, implantGroup);
+      assembly.add(crownGroup, screwGroup, tiBaseGroup, implantGroup);
 
       cameraPresetRef.current = (preset) => {
         if (preset === 'occlusal') {
-          camera.position.set(0.01, 5.4, 0.5);
-          controls.target.set(0, 0.6, 0);
+          camera.position.set(0.01, 5.2, 0.55);
+          controls.target.set(0, 0.45, 0);
         } else if (preset === 'cervical') {
-          camera.position.set(3.4, -0.2, 2.8);
-          controls.target.set(0, -0.1, 0);
+          camera.position.set(3.2, -0.15, 2.85);
+          controls.target.set(0, -0.12, 0);
         } else {
-          camera.position.set(3.6, 2.0, 4.5);
-          controls.target.set(0, 0.05, 0);
+          camera.position.set(3.65, 2.95, 4.4);
+          controls.target.set(0, -0.16, 0);
         }
         controls.update();
       };
@@ -544,15 +848,15 @@ export function DentalLab3DExplorer() {
         crownMesh.visible = lyr.crown;
         wireMesh.visible = lyr.wireframe;
         screwGroup.visible = lyr.screw;
-        tiBaseMesh.visible = lyr.tibase;
+        tiBaseGroup.visible = lyr.tibase;
         implantGroup.visible = lyr.implant;
 
-        crownGroup.position.y = 0.78 + curExp * 1.05;
-        screwGroup.position.y = 0.16 + curExp * 0.45;
-        tiBaseMesh.position.y = -0.2 + curExp * 0.04;
-        implantGroup.position.y = -0.28 - curExp * 0.4;
+        crownGroup.position.y = 0.46 + curExp * 0.96;
+        screwGroup.position.y = 0.12 + curExp * 0.46;
+        tiBaseGroup.position.y = -0.12 + curExp * 0.02;
+        implantGroup.position.y = -0.25 - curExp * 0.3;
 
-        assembly.rotation.y += 0.0038;
+        assembly.rotation.y += 0.0034;
       };
     }
 
@@ -567,12 +871,14 @@ export function DentalLab3DExplorer() {
     animate();
 
     const resizeObserver = new ResizeObserver(() => {
-      if (!container) return;
-      const w = container.clientWidth || 720;
-      const h = container.clientHeight || 500;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
+      requestAnimationFrame(() => {
+        if (!container) return;
+        const w = container.clientWidth || 720;
+        const h = container.clientHeight || 500;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      });
     });
     resizeObserver.observe(container);
 
@@ -581,8 +887,7 @@ export function DentalLab3DExplorer() {
       resizeObserver.disconnect();
       cleanupEvents?.();
       controls.dispose();
-      envTex.dispose();
-      pmrem.dispose();
+      studioEnv.dispose();
       disposables.forEach((d) => d.dispose());
       renderer.dispose();
     };
@@ -644,10 +949,10 @@ export function DentalLab3DExplorer() {
             <div className="flex items-center justify-between gap-2 px-5 py-3.5 border-b border-[#ECEAE3] bg-[#FAF9F6]">
               <span className="font-mono-tech text-[11px] uppercase tracking-wider text-[#3F535C] font-medium">
                 {labMode === 'odontograma'
-                  ? 'Demo 3D Ilustrativa · Clique nos dentes para simular orçamento'
+                  ? 'Arcada Superior Anatômica · Clique nos dentes para simular orçamento'
                   : labMode === 'fresagem'
-                    ? 'Ilustração 3D · Etapa Fresagem / 3D no Fluxo Kanban'
-                    : 'Ilustração 3D · Ficha de Notas Técnicas por Cliente'}
+                    ? 'Bloco 98.5mm Multilayer · Etapa Fresagem / 3D no Fluxo Kanban'
+                    : 'Molar #16 + Ti-Base + Implante SLA · Ficha de Notas Técnicas'}
               </span>
               <button
                 type="button"
@@ -663,13 +968,33 @@ export function DentalLab3DExplorer() {
               <div ref={mountRef} className="w-full h-full" />
 
               {labMode === 'odontograma' && (
-                <div className="pointer-events-none absolute top-4 left-4">
-                  <div className="px-3.5 py-1.5 rounded-xl bg-white/92 backdrop-blur-sm border border-[#E2E0D8] text-xs font-mono-tech text-[#102027] shadow-xs">
-                    {hoveredTooth
-                      ? `Elemento FDI #${hoveredTooth} · Clique para ${selectedTeeth.includes(hoveredTooth) ? 'remover' : 'selecionar'}`
-                      : `${selectedTeeth.length} elemento(s) marcado(s) na arcada`}
+                <>
+                  <div className="pointer-events-none absolute top-4 left-4">
+                    <div className="px-3.5 py-1.5 rounded-xl bg-white/92 backdrop-blur-sm border border-[#E2E0D8] text-xs font-mono-tech text-[#102027] shadow-xs">
+                      {hoveredTooth
+                        ? `Elemento FDI #${hoveredTooth} · Clique para ${selectedTeeth.includes(hoveredTooth) ? 'remover' : 'selecionar'}`
+                        : `${selectedTeeth.length} elemento(s) marcado(s) na arcada`}
+                    </div>
                   </div>
-                </div>
+                  <div className="absolute bottom-4 left-4 flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        { id: 'iso', label: '3/4 Estúdio' },
+                        { id: 'frontal', label: 'Frontal / Sorriso' },
+                        { id: 'occlusal', label: 'Vista Oclusal' },
+                      ] as const
+                    ).map((cam) => (
+                      <button
+                        key={cam.id}
+                        type="button"
+                        onClick={() => cameraPresetRef.current?.(cam.id)}
+                        className="px-2.5 py-1.5 rounded-lg bg-white/92 hover:bg-white border border-[#DCDAD1] text-[11px] font-medium text-[#102027] shadow-xs transition cursor-pointer"
+                      >
+                        {cam.label}
+                      </button>
+                    ))}
+                  </div>
+                </>
               )}
 
               {labMode === 'implante' && (
@@ -767,7 +1092,7 @@ export function DentalLab3DExplorer() {
                       </span>
                     </div>
                     <div className="grid grid-cols-8 gap-1">
-                      {UPPER_ARCH_SPECS.map((t) => {
+                      {ARCH_PLACEMENTS.map((t) => {
                         const active = selectedTeeth.includes(t.fdi);
                         return (
                           <button
@@ -1004,11 +1329,11 @@ export function DentalLab3DExplorer() {
                     <div className="space-y-1.5 pt-2">
                       {(
                         [
-                          { key: 'crown', label: 'Coroa anatômica (E-max)' },
+                          { key: 'crown', label: 'Coroa anatômica #16 (E-max)' },
                           { key: 'wireframe', label: 'Malha STL Exocad' },
-                          { key: 'screw', label: 'Parafuso protético' },
+                          { key: 'screw', label: 'Parafuso protético CNC' },
                           { key: 'tibase', label: 'Pilar Ti-Base anodizado' },
-                          { key: 'implant', label: 'Implante helicoidal titânio' },
+                          { key: 'implant', label: 'Implante helicoidal SLA' },
                         ] as const
                       ).map((item) => (
                         <label

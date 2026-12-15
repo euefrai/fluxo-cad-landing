@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Layers, Pause, Play, RotateCcw } from 'lucide-react';
 import {
+  applyCrownVertexShading,
   buildCrownMaterial,
   createAnatomicalCrownGeometry,
   createImplantFixtureGroup,
   createProstheticScrewGroup,
-  createTiBaseGeometry,
+  createTiBaseGroup,
   VITA_SHADE_COLORS,
   type CadMaterialMode,
 } from './dentalGeometry';
+import { createDentalStudioEnvironment, getSoftShadowTexture } from './dentalStudioEnv';
 
 const MATERIAL_OPTIONS: Array<{ id: CadMaterialMode; label: string }> = [
   { id: 'zirconia', label: 'Zircônia' },
@@ -24,7 +25,7 @@ export function HeroDentalScene() {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [materialMode, setMaterialMode] = useState<CadMaterialMode>('zirconia');
   const [vitaShade, setVitaShade] = useState<string>('A2');
-  const [explode, setExplode] = useState<number>(26);
+  const [explode, setExplode] = useState<number>(34);
   const [autoRotate, setAutoRotate] = useState<boolean>(true);
 
   const stateRef = useRef({ materialMode, vitaShade, explode, autoRotate });
@@ -44,8 +45,10 @@ export function HeroDentalScene() {
 
     const scene = new THREE.Scene();
 
-    const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
-    camera.position.set(3.5, 2.2, 4.5);
+    // Elevated 3/4 macro dental photography angle showcasing BOTH the sculpted 4-cusp + oblique-ridge
+    // occlusal table AND the CNC screw, seamless Ti-Base, and helical SLA titanium implant with full headroom!
+    const camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 100);
+    camera.position.set(3.65, 3.05, 4.35);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -55,123 +58,134 @@ export function HeroDentalScene() {
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.02;
+    renderer.toneMappingExposure = 1.05;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
-    // Bright dental studio reflection environment
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environment = envTex;
+    // Custom Dental Macro Photography Studio Softbox Environment
+    const studioEnv = createDentalStudioEnvironment(renderer);
+    scene.environment = studioEnv.envMap;
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
     controls.enablePan = false;
-    controls.minDistance = 3.2;
-    controls.maxDistance = 8.4;
-    controls.target.set(0, 0.1, 0);
+    controls.minDistance = 3.0;
+    controls.maxDistance = 9.0;
+    controls.target.set(0, -0.18, 0);
 
-    // Sculptural dental photography studio lighting
-    const hemi = new THREE.HemisphereLight('#ffffff', '#c5d1d4', 0.85);
+    // Dental studio 3-point macro lighting with soft contact shadows
+    const hemi = new THREE.HemisphereLight('#ffffff', '#cfc9be', 0.65);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight('#fffbf2', 1.65);
-    keyLight.position.set(5.2, 7.0, 5.2);
+    const keyLight = new THREE.DirectionalLight('#fffbf3', 1.65);
+    keyLight.position.set(4.5, 7.2, 5.0);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 20;
+    keyLight.shadow.camera.left = -3;
+    keyLight.shadow.camera.right = 3;
+    keyLight.shadow.camera.top = 3;
+    keyLight.shadow.camera.bottom = -3;
+    keyLight.shadow.bias = -0.0004;
+    keyLight.shadow.radius = 4;
     scene.add(keyLight);
 
-    const coolRim = new THREE.DirectionalLight('#8ec5c9', 1.15);
-    coolRim.position.set(-5.4, 3.2, -4.0);
+    const coolRim = new THREE.DirectionalLight('#9dd0d4', 0.95);
+    coolRim.position.set(-5.2, 3.6, -4.2);
     scene.add(coolRim);
 
-    const warmBounce = new THREE.DirectionalLight('#e3cfa8', 0.65);
-    warmBounce.position.set(2.8, -3.2, 3.0);
+    const warmBounce = new THREE.DirectionalLight('#e8d4b0', 0.55);
+    warmBounce.position.set(2.6, -3.4, 2.8);
     scene.add(warmBounce);
 
     const assembly = new THREE.Group();
     scene.add(assembly);
 
-    // 1. Sculpted Anatomical Molar Crown + delicate cervical finish line ring
-    const crownGeo = createAnatomicalCrownGeometry('molar');
+    // 1. High-Res Anatomical Upper Right 1st Molar (#16) with Cusp of Carabelli,
+    // Oblique Ridge, Developmental Grooves & Concave Implant Emergence Profile
+    const crownGeo = createAnatomicalCrownGeometry('molar_1', {
+      mirrorX: true,
+      implantEmergence: true,
+      highRes: true,
+      vitaShade: stateRef.current.vitaShade,
+    });
+    applyCrownVertexShading(crownGeo, stateRef.current.materialMode, stateRef.current.vitaShade);
     let crownMat = buildCrownMaterial(stateRef.current.materialMode, stateRef.current.vitaShade);
     const crownMesh = new THREE.Mesh(crownGeo, crownMat);
-    crownMesh.scale.set(0.96, 0.92, 0.96);
+    crownMesh.scale.set(1.36, 1.2, 1.36);
+    crownMesh.castShadow = true;
+    crownMesh.receiveShadow = true;
 
-    const marginRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.76, 0.012, 12, 64),
-      new THREE.MeshBasicMaterial({ color: '#0D5C63', transparent: true, opacity: 0.48 })
-    );
+    // Precision Exocad cervical finish line collar flush with emergence chamfer
+    const marginRingGeo = new THREE.TorusGeometry(0.455, 0.0085, 14, 84);
+    const marginRingMat = new THREE.MeshBasicMaterial({
+      color: '#0D5C63',
+      transparent: true,
+      opacity: 0.62,
+    });
+    const marginRing = new THREE.Mesh(marginRingGeo, marginRingMat);
     marginRing.rotation.x = Math.PI / 2;
-    marginRing.position.y = -0.68;
+    marginRing.position.y = -0.43;
 
     const crownGroup = new THREE.Group();
     crownGroup.add(crownMesh, marginRing);
     assembly.add(crownGroup);
 
-    // 2. Prosthetic Retention Screw
+    // 2. Precision CNC Anodized Prosthetic Retention Screw
     const screwGroup = createProstheticScrewGroup();
     assembly.add(screwGroup);
 
-    // 3. Anodized Champagne-Gold Titanium Ti-Base Abutment
-    const tiBaseMat = new THREE.MeshPhysicalMaterial({
-      color: '#c9a66b',
-      metalness: 0.9,
-      roughness: 0.22,
-      clearcoat: 0.35,
-    });
-    const tiBaseMesh = new THREE.Mesh(createTiBaseGeometry(), tiBaseMat);
-    assembly.add(tiBaseMesh);
+    // 3. Seamless CNC Champagne-Gold Anodized Ti-Base Abutment + 6-flat Anti-Rotational Hex
+    const tiBaseGroup = createTiBaseGroup();
+    assembly.add(tiBaseGroup);
 
-    // 4. Precision Brushed Titanium Dental Implant Fixture
-    const implantMat = new THREE.MeshPhysicalMaterial({
-      color: '#8f9ea8',
-      metalness: 0.9,
-      roughness: 0.28,
-      clearcoat: 0.2,
-    });
-    const implantGroup = createImplantFixtureGroup(implantMat);
+    // 4. SLA Acid-Etched Helical Titanium Dental Implant Fixture + Apical Cutting Flutes
+    const implantGroup = createImplantFixtureGroup();
     assembly.add(implantGroup);
 
-    // 5. Studio Pedestal Measurement Reticle (Swiss precision aesthetic, soft shadow)
+    // 5. Studio Pedestal with Soft Gaussian Shadow & Swiss Precision Reticle
     const basePlatform = new THREE.Group();
-    basePlatform.position.y = -1.82;
+    basePlatform.position.y = -1.86;
 
-    const softShadowDisc = new THREE.Mesh(
-      new THREE.CircleGeometry(1.12, 48),
-      new THREE.MeshBasicMaterial({
-        color: '#102027',
-        transparent: true,
-        opacity: 0.08,
-      })
-    );
+    const shadowPlaneGeo = new THREE.PlaneGeometry(2.8, 2.8);
+    const shadowPlaneMat = new THREE.MeshBasicMaterial({
+      map: getSoftShadowTexture(),
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.72,
+    });
+    const softShadowDisc = new THREE.Mesh(shadowPlaneGeo, shadowPlaneMat);
     softShadowDisc.rotation.x = -Math.PI / 2;
+    softShadowDisc.position.y = 0.004;
     basePlatform.add(softShadowDisc);
 
-    const outerRing = new THREE.Mesh(
-      new THREE.RingGeometry(1.42, 1.445, 72),
-      new THREE.MeshBasicMaterial({
-        color: '#0D5C63',
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.22,
-      })
-    );
+    const outerRingGeo = new THREE.RingGeometry(1.36, 1.382, 84);
+    const outerRingMat = new THREE.MeshBasicMaterial({
+      color: '#0D5C63',
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.18,
+    });
+    const outerRing = new THREE.Mesh(outerRingGeo, outerRingMat);
     outerRing.rotation.x = -Math.PI / 2;
     basePlatform.add(outerRing);
 
-    const innerRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.92, 0.935, 64),
-      new THREE.MeshBasicMaterial({
-        color: '#B08952',
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.28,
-      })
-    );
+    const innerRingGeo = new THREE.RingGeometry(0.84, 0.854, 72);
+    const innerRingMat = new THREE.MeshBasicMaterial({
+      color: '#B08952',
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.24,
+    });
+    const innerRing = new THREE.Mesh(innerRingGeo, innerRingMat);
     innerRing.rotation.x = -Math.PI / 2;
     basePlatform.add(innerRing);
 
-    const gridHelper = new THREE.PolarGridHelper(1.55, 12, 3, 64, 0xcad3d6, 0xe1e4e2);
+    const gridHelper = new THREE.PolarGridHelper(1.48, 12, 3, 64, 0xcad3d6, 0xe3e6e4);
     gridHelper.position.y = -0.005;
     basePlatform.add(gridHelper);
 
@@ -179,6 +193,7 @@ export function HeroDentalScene() {
 
     sceneApiRef.current = {
       updateMaterial: (mode, shade) => {
+        applyCrownVertexShading(crownGeo, mode, shade);
         const nextMat = buildCrownMaterial(mode, shade);
         crownMesh.material = nextMat;
         crownMat.dispose();
@@ -186,8 +201,8 @@ export function HeroDentalScene() {
         marginRing.visible = mode !== 'wireframe';
       },
       resetCamera: () => {
-        camera.position.set(3.5, 2.2, 4.5);
-        controls.target.set(0, 0.1, 0);
+        camera.position.set(3.65, 3.05, 4.35);
+        controls.target.set(0, -0.18, 0);
         controls.update();
       },
     };
@@ -203,14 +218,15 @@ export function HeroDentalScene() {
       const targetExplode = stateRef.current.explode / 100;
       currentExplode += (targetExplode - currentExplode) * 0.1;
 
-      const bob = Math.sin(t * 1.2) * 0.03;
-      crownGroup.position.y = 0.78 + currentExplode * 0.92 + bob;
-      screwGroup.position.y = 0.18 + currentExplode * 0.42 + bob * 0.7;
-      tiBaseMesh.position.y = -0.18 + currentExplode * 0.05 + bob * 0.4;
-      implantGroup.position.y = -0.24 - currentExplode * 0.35;
+      const bob = Math.sin(t * 1.15) * 0.02;
+      // Calibrated seated-to-exploded prosthetic axis alignment (zero top clipping at 0..100%)
+      crownGroup.position.y = 0.45 + currentExplode * 0.92 + bob;
+      screwGroup.position.y = 0.12 + currentExplode * 0.46 + bob * 0.65;
+      tiBaseGroup.position.y = -0.12 + currentExplode * 0.02 + bob * 0.35;
+      implantGroup.position.y = -0.24 - currentExplode * 0.28;
 
       if (stateRef.current.autoRotate) {
-        assembly.rotation.y += 0.004;
+        assembly.rotation.y += 0.0036;
       }
 
       controls.update();
@@ -219,12 +235,14 @@ export function HeroDentalScene() {
     animate();
 
     const resizeObserver = new ResizeObserver(() => {
-      if (!container) return;
-      const w = container.clientWidth || 560;
-      const h = container.clientHeight || 460;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
+      requestAnimationFrame(() => {
+        if (!container) return;
+        const w = container.clientWidth || 560;
+        const h = container.clientHeight || 460;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      });
     });
     resizeObserver.observe(container);
 
@@ -232,12 +250,17 @@ export function HeroDentalScene() {
       cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
       controls.dispose();
-      envTex.dispose();
-      pmrem.dispose();
+      studioEnv.dispose();
       crownGeo.dispose();
       crownMat.dispose();
-      tiBaseMat.dispose();
-      implantMat.dispose();
+      marginRingGeo.dispose();
+      marginRingMat.dispose();
+      shadowPlaneGeo.dispose();
+      shadowPlaneMat.dispose();
+      outerRingGeo.dispose();
+      outerRingMat.dispose();
+      innerRingGeo.dispose();
+      innerRingMat.dispose();
       renderer.dispose();
     };
   }, []);
@@ -253,7 +276,7 @@ export function HeroDentalScene() {
         <div className="flex items-center gap-2.5">
           <span className="w-2 h-2 rounded-full bg-[#0D5C63]" />
           <span className="font-mono-tech text-[11px] uppercase tracking-wider text-[#3F535C] font-medium">
-            Demo 3D Ilustrativa · Caso Prótese (#16)
+            Demo 3D Anatômica · Molar Superior (#16)
           </span>
         </div>
         <div className="flex items-center gap-1.5">
@@ -286,7 +309,7 @@ export function HeroDentalScene() {
         <div
           ref={mountRef}
           className="w-full h-full cursor-grab active:cursor-grabbing"
-          aria-label="Modelo 3D interativo de coroa molar em zircônia sobre pilar Ti-Base e implante"
+          aria-label="Modelo 3D interativo de coroa molar superior #16 em zircônia sobre pilar Ti-Base anodizado e implante helicoidal SLA"
         />
 
         {/* Refined Clinical Spec Callouts (top-left) */}
@@ -301,12 +324,12 @@ export function HeroDentalScene() {
             <div className="font-mono-tech text-[10px] uppercase text-[#6D7E87]">Material ativo</div>
             <div className="font-mono-tech text-xs font-semibold text-[#0D5C63]">
               {materialMode === 'zirconia'
-                ? `Zircônia · VITA ${vitaShade}`
+                ? `Zircônia 3D Pro · VITA ${vitaShade}`
                 : materialMode === 'emax'
-                  ? `E-max · VITA ${vitaShade}`
+                  ? `IPS e.max · VITA ${vitaShade}`
                   : materialMode === 'wireframe'
-                    ? 'Malha STL · 6.144 tri'
-                    : 'Mapa de Espessura'}
+                    ? 'Malha STL · 15.232 tri'
+                    : 'Mapa de Contatos Oclusais'}
             </div>
           </div>
         </div>

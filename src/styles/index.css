@@ -38,9 +38,9 @@
   }
 }
 
-/* Subtle architectural porcelain studio surface */
+/* High-contrast dental macro studio lightbox surface (makes white porcelain pop cleanly!) */
 .studio-lightbox {
-  background: radial-gradient(circle at 50% 38%, #ffffff 0%, #f4f3ee 58%, #e9ebe7 100%);
+  background: radial-gradient(circle at 50% 38%, #fbfaf7 0%, #edeee9 56%, #dde2e0 100%);
 }
 
 /* Soft, realistic architectural shadow (no neon glow) */
