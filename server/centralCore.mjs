@@ -188,29 +188,49 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v1.1.2 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v1.1.3 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has112OrNewer = existingReleases.some((r) => {
+  const has113OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '1.1.2' || v.localeCompare('1.1.2', undefined, { numeric: true }) > 0;
+    return v === '1.1.3' || v.localeCompare('1.1.3', undefined, { numeric: true }) > 0;
   });
-  if (!has112OrNewer) {
-    await putItem('ota_releases', 'rel-1.1.2-github', {
-      releaseId: 'rel-1.1.2-github',
-      version: '1.1.2',
+  if (!has113OrNewer) {
+    await putItem('ota_releases', 'rel-1.1.3-github', {
+      releaseId: 'rel-1.1.3-github',
+      version: '1.1.3',
       notes:
-        'v1.1.2: Menu de clique direito nativo inteligente, Sincronização em tempo real em F5/Ctrl+R sem recarregar o app e Área Atualizações & Sobre completa com datas exatas, histórico de atualizações automáticas/manuais, modo Atualizar sozinho em segundo plano e Raio-X completo do sistema e banco .fxc.',
-      publishedAt: '2026-12-15T04:37:21.817Z',
+        'v1.1.3: Menu contextual em cards (clique direito em trabalhos e clientes), Ordem de Serviço / Ficha Técnica de Bancada em PDF A4, Visualizador 3D Pro+ (Foto Rápida p/ WhatsApp, Exportar STL Corrigido e Rodapé Técnico no Cartão 4 Vistas), badges de Horário/QC/Pins 3D, exclusão em lote com Desfazer e correções gerais.',
+      publishedAt: '2026-12-15T11:54:50.825Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
-      fileCount: 59,
-      sizeBytes: 1189098,
-      sha256: 'ed14fbfffd0470f1178b177e3a88ea4d34cd611cede85e37f092c43434a7c8f9',
+      fileCount: 61,
+      sizeBytes: 1200299,
+      sha256: '6b25c8fdb875158a5b78fa3e6f049dc9fddeaac63f815507fe753b5451bd636f',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.1.2/fluxo-cad-ota-v1.1.2.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.1.3/fluxo-cad-ota-v1.1.3.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v1.1.2.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v1.1.3.bundle.gz',
     });
+  }
+
+  // Atualiza automaticamente o link do instalador oficial na landing page caso ainda aponte para versão antiga (< 1.1.3)
+  const savedDist = getMetaValue('distribution_settings', null);
+  if (savedDist && typeof savedDist === 'object') {
+    const curVer = String(savedDist.installerVersion || '').replace(/^v/, '');
+    const curUrl = String(savedDist.installerUrl || '');
+    const isOfficialGithubUrl =
+      !curUrl || curUrl.includes('github.com/euefrai/fluxo-cad-landing/releases/download/');
+    if (
+      isOfficialGithubUrl &&
+      (!curVer || curVer.localeCompare('1.1.3', undefined, { numeric: true }) < 0)
+    ) {
+      await setMetaValue('distribution_settings', {
+        ...savedDist,
+        installerUrl:
+          'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.1.3/FluxoCAD-Setup-1.1.3.exe',
+        installerVersion: '1.1.3',
+      });
+    }
   }
 }
 
@@ -422,9 +442,9 @@ export function getDistributionSettings() {
     supportWhatsapp: String(saved.supportWhatsapp || '5521980202308'),
     installerUrl: String(
       saved.installerUrl ||
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.6/FluxoCAD-Setup-1.0.6.exe'
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.1.3/FluxoCAD-Setup-1.1.3.exe'
     ),
-    installerVersion: String(saved.installerVersion || '1.0.6'),
+    installerVersion: String(saved.installerVersion || '1.1.3'),
   };
 }
 

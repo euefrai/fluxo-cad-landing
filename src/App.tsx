@@ -35,8 +35,8 @@ const DEFAULT_CHECKOUT: CheckoutPublicSettings = {
   pixBeneficiary: 'VEXX Web — Fluxo CAD',
   supportWhatsapp: '5521980202308',
   installerUrl:
-    'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.6/FluxoCAD-Setup-1.0.6.exe',
-  installerVersion: '1.0.6',
+    'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.1.3/FluxoCAD-Setup-1.1.3.exe',
+  installerVersion: '1.1.3',
 };
 
 export function App() {

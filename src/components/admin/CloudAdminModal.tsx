@@ -222,7 +222,7 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
     pixBeneficiary: 'VEXX Web — Fluxo CAD',
     supportWhatsapp: '5521980202308',
     installerUrl: '',
-    installerVersion: '1.0.0',
+    installerVersion: '1.1.3',
   });
   const [monthlyPriceInput, setMonthlyPriceInput] = useState('97');
   const [annualPriceInput, setAnnualPriceInput] = useState('897');
