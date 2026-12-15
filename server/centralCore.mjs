@@ -188,28 +188,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v1.0.14 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v1.1.0 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has114OrNewer = existingReleases.some((r) => {
+  const has110OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '1.0.14' || v.localeCompare('1.0.14', undefined, { numeric: true }) > 0;
+    return v === '1.1.0' || v.localeCompare('1.1.0', undefined, { numeric: true }) > 0;
   });
-  if (!has114OrNewer) {
-    await putItem('ota_releases', 'rel-1.0.14-github', {
-      releaseId: 'rel-1.0.14-github',
-      version: '1.0.14',
+  if (!has110OrNewer) {
+    await putItem('ota_releases', 'rel-1.1.0-github', {
+      releaseId: 'rel-1.1.0-github',
+      version: '1.1.0',
       notes:
-        'v1.0.14: Visualizador 3D de Casos CAD (STL/OBJ/PLY/GLB/GLTF com armazenamento seguro SHA-256 e inclusão em backups .fxc), segurança reforçada (troca obrigatória de senha inicial admin, PIN obrigatório para clientes remotos na LAN com limite por IP, cookies HttpOnly para SSE e política estrita de CORS) e suíte automatizada de testes.',
-      publishedAt: '2026-12-13T22:16:15.550Z',
+        'v1.1.0: Visualizador 3D Pro multi-camadas (opacidade, 6 materiais odontológicos, régua 3D em mm, corte X/Y/Z, vistas anatômicas 1-6, ortográfica, volume/área, Drag & Drop, Exocad 1-clique e Cartão 4 Vistas), Fluxo AI & Habilidades 2.0 (3D/cronômetro/Exocad/cobrança PIX/leitor PC/rotinas/variáveis), Checklist QC 5/5, Retrabalho & Rentabilidade por hora, Conta-Corrente/Parcial + PIX no PDF, Dispositivos LAN & Log de Auditoria.',
+      publishedAt: '2026-12-15T03:32:31.012Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
-      fileCount: 54,
-      sizeBytes: 1100887,
-      sha256: '3f87413cf84cd5654e8aba7283e73cf346190c242af80ec1ec5549fc912e4a30',
+      fileCount: 59,
+      sizeBytes: 1158695,
+      sha256: '6df4e951199f2bccf6c5a1735aad57f0c465196abe05a6dbc1ad457a3f87717b',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.0.14/fluxo-cad-ota-v1.0.14.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.1.0/fluxo-cad-ota-v1.1.0.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v1.0.14.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v1.1.0.bundle.gz',
     });
   }
 }
