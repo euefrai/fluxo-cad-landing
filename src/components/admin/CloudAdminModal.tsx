@@ -9,6 +9,7 @@ import {
   CloudUpload,
   Copy,
   Database,
+  Download,
   Edit3,
   KeyRound,
   Link2Off,
@@ -16,6 +17,7 @@ import {
   Lock,
   LogOut,
   Megaphone,
+  MessageCircle,
   Monitor,
   Pin,
   Plus,
@@ -25,6 +27,7 @@ import {
   Shield,
   ShieldAlert,
   Trash2,
+  TrendingUp,
   UserCheck,
   UserPlus,
   Users,
@@ -180,6 +183,52 @@ function getPlanLabel(opt?: string): string {
   return 'Vitalício';
 }
 
+type CloudPlanPreset = 'lifetime' | 'monthly' | 'annual' | 'temporary';
+type CloudPlanCategory = 'vitalicio' | 'anual' | 'mensal' | 'momentaneo';
+
+function getUserCategory(u: LicenseUser): CloudPlanCategory {
+  if (u.accessType !== 'temporary') return 'vitalicio';
+  const pt = String(u.planType || '').toLowerCase();
+  if (pt === 'anual') return 'anual';
+  if (pt === 'mensal') return 'mensal';
+  return 'momentaneo';
+}
+
+function getDaysLeft(u: LicenseUser): number | null {
+  if (u.accessType !== 'temporary' || !u.expiresAt) return null;
+  const ms = Date.parse(u.expiresAt);
+  if (!Number.isFinite(ms)) return null;
+  return Math.ceil((ms - Date.now()) / (24 * 60 * 60 * 1000));
+}
+
+function isUserExpiringSoon(u: LicenseUser): boolean {
+  if (u.status !== 'active' || u.isExpired) return false;
+  const d = getDaysLeft(u);
+  return d !== null && d >= 0 && d <= 7;
+}
+
+function buildCloudWaUrl(phone: string, text: string): string {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (!digits) return '';
+  const full = digits.startsWith('55') ? digits : `55${digits}`;
+  return `https://wa.me/${full}?text=${encodeURIComponent(text)}`;
+}
+
+function downloadCloudCsv(filename: string, headers: string[], rows: unknown[][]): void {
+  const esc = (v: unknown) => {
+    const s = String(v ?? '');
+    return /[;"\r\n,]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const lines = [headers.map(esc).join(';'), ...rows.map((r) => r.map(esc).join(';'))];
+  const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1200);
+}
+
 export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminModalProps) {
   const [token, setToken] = useState<string>(() => sessionStorage.getItem(SESSION_KEY) || '');
   const [loginUser, setLoginUser] = useState('admin');
@@ -222,14 +271,20 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
     pixBeneficiary: 'VEXX Web — Fluxo CAD',
     supportWhatsapp: '5521980202308',
     installerUrl: '',
-    installerVersion: '1.1.3',
+    installerVersion: '1.1.4',
   });
   const [monthlyPriceInput, setMonthlyPriceInput] = useState('97');
   const [annualPriceInput, setAnnualPriceInput] = useState('897');
   const [lifetimePriceInput, setLifetimePriceInput] = useState('497');
 
-  // Search & User Create/Edit Modal
+  // Search, Filters & User Create/Edit Modal
   const [search, setSearch] = useState('');
+  const [userStatusFilter, setUserStatusFilter] = useState<
+    'all' | 'active' | 'waiting' | 'expiring' | 'expired' | 'banned'
+  >('all');
+  const [userPlanFilter, setUserPlanFilter] = useState<'all' | CloudPlanCategory>('all');
+  const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
+  const [orderSearch, setOrderSearch] = useState('');
   const [showUserForm, setShowUserForm] = useState(false);
   const [editingUser, setEditingUser] = useState<LicenseUser | null>(null);
   const [uForm, setUForm] = useState({
@@ -239,6 +294,7 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
     age: '',
     studioName: '',
     notes: '',
+    planPreset: 'lifetime' as CloudPlanPreset,
     accessType: 'lifetime' as 'lifetime' | 'temporary',
     durationValue: '24',
     durationUnit: 'hours' as 'minutes' | 'hours' | 'days' | 'months',
@@ -417,6 +473,7 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
       age: '',
       studioName: '',
       notes: '',
+      planPreset: 'lifetime',
       accessType: 'lifetime',
       durationValue: '24',
       durationUnit: 'hours',
@@ -428,6 +485,15 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
 
   const openEditUser = (u: LicenseUser) => {
     setEditingUser(u);
+    const cat = getUserCategory(u);
+    const preset: CloudPlanPreset =
+      cat === 'vitalicio'
+        ? 'lifetime'
+        : cat === 'anual'
+          ? 'annual'
+          : cat === 'mensal'
+            ? 'monthly'
+            : 'temporary';
     setUForm({
       name: u.name || '',
       email: u.email || '',
@@ -435,9 +501,10 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
       age: u.age ? String(u.age) : '',
       studioName: u.studioName || '',
       notes: u.notes || '',
+      planPreset: preset,
       accessType: u.accessType === 'temporary' ? 'temporary' : 'lifetime',
-      durationValue: '24',
-      durationUnit: 'hours',
+      durationValue: preset === 'annual' ? '365' : preset === 'monthly' ? '30' : '24',
+      durationUnit: preset === 'annual' || preset === 'monthly' ? 'days' : 'hours',
       paymentStatus: u.paymentStatus || 'paid',
       features: { ...u.features },
     });
@@ -447,6 +514,16 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
   const handleSaveUser = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const effectiveAccessType: 'lifetime' | 'temporary' =
+        uForm.planPreset === 'lifetime' ? 'lifetime' : 'temporary';
+      const effectivePlanType =
+        uForm.planPreset === 'lifetime'
+          ? 'vitalicio'
+          : uForm.planPreset === 'monthly'
+            ? 'mensal'
+            : uForm.planPreset === 'annual'
+              ? 'anual'
+              : 'momentaneo';
       const payload = {
         name: uForm.name.trim(),
         email: uForm.email.trim(),
@@ -454,9 +531,11 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
         age: uForm.age.trim() ? Number(uForm.age) : null,
         studioName: uForm.studioName.trim(),
         notes: uForm.notes.trim(),
-        accessType: uForm.accessType,
-        durationValue: uForm.accessType === 'temporary' ? Number(uForm.durationValue) || 24 : undefined,
-        durationUnit: uForm.accessType === 'temporary' ? uForm.durationUnit : undefined,
+        planType: effectivePlanType,
+        accessType: effectiveAccessType,
+        durationValue:
+          effectiveAccessType === 'temporary' ? Number(uForm.durationValue) || 24 : undefined,
+        durationUnit: effectiveAccessType === 'temporary' ? uForm.durationUnit : undefined,
         paymentStatus: uForm.paymentStatus,
         features: uForm.features,
       };
@@ -785,19 +864,69 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
     }
   };
 
+  const cloudStats = useMemo(() => {
+    const activeBound = users.filter((u) => u.status === 'active' && !u.isExpired && Boolean(u.boundMachineId)).length;
+    const expiringSoon = users.filter((u) => isUserExpiringSoon(u)).length;
+    const expired = users.filter((u) => u.status === 'active' && Boolean(u.isExpired)).length;
+    const approvedOrders = orders.filter((o) => o.status === 'approved');
+    const approvedRevenue = approvedOrders.reduce((s, o) => s + (Number(o.amount) || 0), 0);
+    const pendingRevenue = orders
+      .filter((o) => o.status === 'pending')
+      .reduce((s, o) => s + (Number(o.amount) || 0), 0);
+    let activeMensal = 0;
+    let activeAnual = 0;
+    for (const u of users) {
+      if (u.status !== 'active' || u.isExpired) continue;
+      const cat = getUserCategory(u);
+      if (cat === 'mensal') activeMensal += 1;
+      else if (cat === 'anual') activeAnual += 1;
+    }
+    const mrr =
+      activeMensal * (Number(settings.monthlyPrice) || 97) +
+      activeAnual * ((Number(settings.annualPrice) || 897) / 12);
+    return { activeBound, expiringSoon, expired, approvedRevenue, pendingRevenue, mrr };
+  }, [users, orders, settings.monthlyPrice, settings.annualPrice]);
+
   const filteredUsers = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return users;
-    return users.filter(
-      (u) =>
+    return users.filter((u) => {
+      if (userStatusFilter === 'active' && !(u.status === 'active' && !u.isExpired && Boolean(u.boundMachineId))) {
+        return false;
+      }
+      if (userStatusFilter === 'waiting' && !(u.status === 'active' && !u.isExpired && !u.boundMachineId)) {
+        return false;
+      }
+      if (userStatusFilter === 'expiring' && !isUserExpiringSoon(u)) return false;
+      if (userStatusFilter === 'expired' && !(u.status === 'active' && Boolean(u.isExpired))) return false;
+      if (userStatusFilter === 'banned' && u.status === 'active') return false;
+      if (userPlanFilter !== 'all' && getUserCategory(u) !== userPlanFilter) return false;
+      if (!q) return true;
+      return (
         u.name.toLowerCase().includes(q) ||
         u.licenseCode.toLowerCase().includes(q) ||
         u.email.toLowerCase().includes(q) ||
         u.phone.toLowerCase().includes(q) ||
         u.studioName.toLowerCase().includes(q) ||
         u.boundHostname.toLowerCase().includes(q)
-    );
-  }, [users, search]);
+      );
+    });
+  }, [users, search, userStatusFilter, userPlanFilter]);
+
+  const filteredOrders = useMemo(() => {
+    const q = orderSearch.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (orderStatusFilter !== 'all' && o.status !== orderStatusFilter) return false;
+      if (!q) return true;
+      return (
+        o.name.toLowerCase().includes(q) ||
+        o.email.toLowerCase().includes(q) ||
+        o.phone.toLowerCase().includes(q) ||
+        o.studioName.toLowerCase().includes(q) ||
+        o.receiptNote.toLowerCase().includes(q) ||
+        o.issuedLicenseCode.toLowerCase().includes(q)
+      );
+    });
+  }, [orders, orderStatusFilter, orderSearch]);
 
   const pendingOrdersCount = orders.filter((o) => o.status === 'pending').length;
 
@@ -1022,28 +1151,169 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
 
             {/* Main Scrollable Content */}
             <div className="p-5 overflow-y-auto flex-1 space-y-5">
+              {/* KPI Strip Executivo Nuvem */}
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab('users');
+                    setUserStatusFilter('active');
+                  }}
+                  className="text-left rounded-xl bg-white border border-[#E4E2DA] hover:border-[#0D5C63] p-3 transition cursor-pointer"
+                >
+                  <div className="text-[10px] font-bold uppercase text-[#637680]">Ativos em PCs</div>
+                  <div className="text-lg font-extrabold text-[#102027] tabular-nums">
+                    {cloudStats.activeBound}{' '}
+                    <span className="text-xs font-medium text-[#637680]">/ {users.length}</span>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab('users');
+                    setUserStatusFilter(cloudStats.expiringSoon > 0 ? 'expiring' : 'expired');
+                  }}
+                  className="text-left rounded-xl bg-white border border-[#E4E2DA] hover:border-amber-400 p-3 transition cursor-pointer"
+                >
+                  <div className="text-[10px] font-bold uppercase text-amber-700">Expirando / Expir.</div>
+                  <div className="text-lg font-extrabold text-amber-700 tabular-nums">
+                    {cloudStats.expiringSoon}
+                    <span className="text-xs font-medium text-[#637680]"> / {cloudStats.expired}</span>
+                  </div>
+                </button>
+                <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3">
+                  <div className="text-[10px] font-bold uppercase text-emerald-700 flex items-center gap-1">
+                    <TrendingUp className="w-3 h-3" /> Receita PIX
+                  </div>
+                  <div className="text-lg font-extrabold text-emerald-800 tabular-nums">
+                    {formatBrl(cloudStats.approvedRevenue)}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab('orders');
+                    setOrderStatusFilter('pending');
+                  }}
+                  className="text-left rounded-xl bg-amber-50/70 border border-amber-200 hover:border-amber-400 p-3 transition cursor-pointer"
+                >
+                  <div className="text-[10px] font-bold uppercase text-amber-800">PIX a Aprovar</div>
+                  <div className="text-lg font-extrabold text-amber-800 tabular-nums">
+                    {formatBrl(cloudStats.pendingRevenue)}
+                  </div>
+                </button>
+                <div className="rounded-xl bg-white border border-[#E4E2DA] p-3">
+                  <div className="text-[10px] font-bold uppercase text-[#0D5C63]">MRR Estimado</div>
+                  <div className="text-lg font-extrabold text-[#0D2B30] tabular-nums">
+                    {formatBrl(cloudStats.mrr)}
+                  </div>
+                </div>
+              </div>
+
               {/* TAB 1: USERS */}
               {tab === 'users' && (
                 <div className="space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="relative flex-1 max-w-md">
-                      <Search className="w-4 h-4 text-[#637680] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="text"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Buscar por nome, código FCAD-..., email, WhatsApp ou PC..."
-                        className="w-full rounded-xl bg-white border border-[#DCDAD1] pl-10 pr-3.5 py-2.5 text-xs text-[#102027] focus:outline-none focus:border-[#0D5C63]"
-                      />
+                  <div className="rounded-2xl bg-white border border-[#E4E2DA] p-3.5 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="relative flex-1 max-w-md">
+                        <Search className="w-4 h-4 text-[#637680] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          value={search}
+                          onChange={(e) => setSearch(e.target.value)}
+                          placeholder="Buscar por nome, código FCAD-..., email, WhatsApp ou PC..."
+                          className="w-full rounded-xl bg-[#FAF9F6] border border-[#DCDAD1] pl-10 pr-3.5 py-2 text-xs text-[#102027] focus:outline-none focus:border-[#0D5C63]"
+                        />
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            downloadCloudCsv(
+                              `fluxo-cad-nuvem-usuarios-${new Date().toISOString().slice(0, 10)}.csv`,
+                              ['Nome', 'Codigo', 'Plano', 'Status', 'Validade', 'Email', 'WhatsApp', 'Estudio', 'PC'],
+                              filteredUsers.map((u) => [
+                                u.name,
+                                u.licenseCode,
+                                getUserCategory(u),
+                                u.isExpired ? 'expirado' : u.status,
+                                u.expiresAt ? new Date(u.expiresAt).toLocaleString('pt-BR') : 'Vitalicio',
+                                u.email,
+                                u.phone,
+                                u.studioName,
+                                u.boundHostname || 'Aguardando',
+                              ])
+                            );
+                            notify('ok', `${filteredUsers.length} usuário(s) exportado(s) para CSV.`);
+                          }}
+                          disabled={filteredUsers.length === 0}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FAF9F6] hover:bg-[#EFECE4] border border-[#DCDAD1] text-[#102027] font-semibold text-xs cursor-pointer disabled:opacity-50"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          CSV ({filteredUsers.length})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={openCreateUser}
+                          className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#0D5C63] hover:bg-[#094146] text-white font-semibold text-xs transition cursor-pointer"
+                        >
+                          <Plus className="w-4 h-4" />
+                          Criar Usuário / Conceder Código
+                        </button>
+                      </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={openCreateUser}
-                      className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0D5C63] hover:bg-[#094146] text-white font-semibold text-xs transition cursor-pointer"
-                    >
-                      <Plus className="w-4 h-4" />
-                      Criar Usuário / Conceder Código
-                    </button>
+
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-[#ECEAE3]">
+                      <div className="flex flex-wrap items-center gap-1">
+                        {(
+                          [
+                            ['all', 'Todos'],
+                            ['active', 'Ativos'],
+                            ['waiting', 'Não ativados'],
+                            ['expiring', `Expirando ≤7d (${cloudStats.expiringSoon})`],
+                            ['expired', `Expirados (${cloudStats.expired})`],
+                            ['banned', 'Banidos'],
+                          ] as const
+                        ).map(([k, label]) => (
+                          <button
+                            key={k}
+                            type="button"
+                            onClick={() => setUserStatusFilter(k)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                              userStatusFilter === k
+                                ? 'bg-[#0D5C63] text-white'
+                                : 'bg-[#FAF9F6] border border-[#E4E2DA] text-[#52626B] hover:bg-[#EFECE4]'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1">
+                        {(
+                          [
+                            ['all', 'Todos Planos'],
+                            ['vitalicio', 'Vitalício'],
+                            ['anual', 'Anual'],
+                            ['mensal', 'Mensal'],
+                            ['momentaneo', 'Momentâneo'],
+                          ] as const
+                        ).map(([k, label]) => (
+                          <button
+                            key={k}
+                            type="button"
+                            onClick={() => setUserPlanFilter(k)}
+                            className={`px-2 py-1 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                              userPlanFilter === k
+                                ? 'bg-[#0D2B30] text-white'
+                                : 'bg-white border border-[#E4E2DA] text-[#52626B] hover:bg-[#FAF9F6]'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   </div>
 
                   {filteredUsers.length === 0 ? (
@@ -1155,6 +1425,21 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
                                 </button>
                               </>
                             )}
+                            {u.phone && (
+                              <a
+                                href={buildCloudWaUrl(
+                                  u.phone,
+                                  `Olá ${u.name}! Seu acesso ao Fluxo CAD (${u.accessType === 'temporary' ? (u.planType === 'anual' ? 'Plano Anual' : u.planType === 'mensal' ? 'Plano Mensal' : 'Acesso Temporário') : 'Plano Vitalício'}) foi liberado.\n\nCódigo único:\n*${u.licenseCode}*${u.accessType === 'temporary' && u.expiresAt ? `\nValidade: até ${new Date(u.expiresAt).toLocaleString('pt-BR')}.` : ''}`
+                                )}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold"
+                                title="Enviar código via WhatsApp"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5" />
+                                WhatsApp
+                              </a>
+                            )}
                             <button
                               type="button"
                               onClick={() => openEditUser(u)}
@@ -1214,17 +1499,73 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
               {/* TAB 2: ORDERS PIX */}
               {tab === 'orders' && (
                 <div className="space-y-3">
-                  <div className="text-xs text-[#52626B]">
-                    Quando um cliente envia uma solicitação PIX na Landing Page ou no app, ela
-                    aparece aqui em tempo real. Ao clicar em <strong>Aprovar PIX</strong>, o código
-                    único é emitido e aparece instantaneamente na tela do comprador.
+                  <div className="rounded-2xl bg-white border border-[#E4E2DA] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="relative flex-1 max-w-md">
+                      <Search className="w-4 h-4 text-[#637680] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={orderSearch}
+                        onChange={(e) => setOrderSearch(e.target.value)}
+                        placeholder="Buscar pedido por nome, WhatsApp, e-mail ou observação..."
+                        className="w-full rounded-xl bg-[#FAF9F6] border border-[#DCDAD1] pl-10 pr-3.5 py-2 text-xs text-[#102027] focus:outline-none focus:border-[#0D5C63]"
+                      />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(
+                        [
+                          ['all', `Todos (${orders.length})`],
+                          ['pending', `Pendentes (${pendingOrdersCount})`],
+                          ['approved', 'Aprovados'],
+                          ['rejected', 'Recusados'],
+                        ] as const
+                      ).map(([k, label]) => (
+                        <button
+                          key={k}
+                          type="button"
+                          onClick={() => setOrderStatusFilter(k)}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                            orderStatusFilter === k
+                              ? 'bg-[#0D2B30] text-white'
+                              : 'bg-[#FAF9F6] border border-[#E4E2DA] text-[#52626B]'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          downloadCloudCsv(
+                            `fluxo-cad-nuvem-pedidos-${new Date().toISOString().slice(0, 10)}.csv`,
+                            ['ID', 'Data', 'Nome', 'Plano', 'Valor', 'Status', 'Codigo', 'WhatsApp', 'Email', 'Obs'],
+                            filteredOrders.map((o) => [
+                              o.id,
+                              new Date(o.createdAt).toLocaleString('pt-BR'),
+                              o.name,
+                              getPlanLabel(o.planOption),
+                              Number(o.amount || 0).toFixed(2).replace('.', ','),
+                              o.status,
+                              o.issuedLicenseCode,
+                              o.phone,
+                              o.email,
+                              o.receiptNote,
+                            ])
+                          );
+                          notify('ok', `${filteredOrders.length} pedido(s) exportado(s) para CSV.`);
+                        }}
+                        disabled={filteredOrders.length === 0}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FAF9F6] border border-[#DCDAD1] text-[#102027] text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                      >
+                        <Download className="w-3 h-3" /> CSV
+                      </button>
+                    </div>
                   </div>
-                  {orders.length === 0 ? (
+                  {filteredOrders.length === 0 ? (
                     <div className="rounded-2xl bg-white border border-[#E4E2DA] p-8 text-center text-sm text-[#637680]">
-                      Nenhuma solicitação de pagamento registrada ainda.
+                      Nenhuma solicitação de pagamento encontrada.
                     </div>
                   ) : (
-                    orders.map((o) => (
+                    filteredOrders.map((o) => (
                       <div
                         key={o.id}
                         className="rounded-2xl bg-white border border-[#E4E2DA] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
@@ -2166,67 +2507,81 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-[#31424B] mb-1">
-                  Tipo de Acesso
+                  Modalidade do Plano
                 </label>
                 <select
-                  value={uForm.accessType}
-                  onChange={(e) =>
-                    setUForm({ ...uForm, accessType: e.target.value as 'lifetime' | 'temporary' })
-                  }
+                  value={uForm.planPreset}
+                  onChange={(e) => {
+                    const preset = e.target.value as CloudPlanPreset;
+                    setUForm({
+                      ...uForm,
+                      planPreset: preset,
+                      accessType: preset === 'lifetime' ? 'lifetime' : 'temporary',
+                      durationValue:
+                        preset === 'monthly' ? '30' : preset === 'annual' ? '365' : uForm.durationValue || '24',
+                      durationUnit:
+                        preset === 'monthly' || preset === 'annual' ? 'days' : uForm.durationUnit,
+                      paymentStatus:
+                        preset === 'monthly' || preset === 'annual' ? 'paid' : uForm.paymentStatus,
+                    });
+                  }}
                   className="w-full rounded-xl border border-[#DCDAD1] px-3 py-2 text-xs bg-white"
                 >
                   <option value="lifetime">Plano Vitalício (Permanente)</option>
-                  <option value="temporary">Acesso Momentâneo (Temporário)</option>
+                  <option value="monthly">Plano Mensal (30 dias)</option>
+                  <option value="annual">Plano Anual (365 dias)</option>
+                  <option value="temporary">Acesso Momentâneo (Personalizado)</option>
                 </select>
               </div>
 
-              {uForm.accessType === 'temporary' ? (
-                <div className="flex gap-2">
-                  <div className="w-20">
-                    <label className="block text-xs font-semibold text-[#31424B] mb-1">Tempo</label>
-                    <input
-                      type="number"
-                      min={1}
-                      value={uForm.durationValue}
-                      onChange={(e) => setUForm({ ...uForm, durationValue: e.target.value })}
-                      className="w-full rounded-xl border border-[#DCDAD1] px-2.5 py-2 text-xs"
-                    />
-                  </div>
-                  <div className="flex-1">
-                    <label className="block text-xs font-semibold text-[#31424B] mb-1">Unidade</label>
-                    <select
-                      value={uForm.durationUnit}
-                      onChange={(e) =>
-                        setUForm({
-                          ...uForm,
-                          durationUnit: e.target.value as 'minutes' | 'hours' | 'days' | 'months',
-                        })
-                      }
-                      className="w-full rounded-xl border border-[#DCDAD1] px-2.5 py-2 text-xs bg-white"
-                    >
-                      <option value="minutes">Minutos</option>
-                      <option value="hours">Horas</option>
-                      <option value="days">Dias</option>
-                      <option value="months">Meses</option>
-                    </select>
-                  </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#31424B] mb-1">
+                  Origem da Liberação
+                </label>
+                <select
+                  value={uForm.paymentStatus}
+                  onChange={(e) => setUForm({ ...uForm, paymentStatus: e.target.value })}
+                  className="w-full rounded-xl border border-[#DCDAD1] px-3 py-2 text-xs bg-white"
+                >
+                  <option value="paid">Pago (Cliente Pagante)</option>
+                  <option value="granted_by_admin">Concedido pelo Admin</option>
+                  <option value="pending">Pendente (Bloqueado)</option>
+                </select>
+              </div>
+            </div>
+
+            {uForm.planPreset !== 'lifetime' && (
+              <div className="flex gap-2">
+                <div className="w-24">
+                  <label className="block text-xs font-semibold text-[#31424B] mb-1">Tempo</label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={uForm.durationValue}
+                    onChange={(e) => setUForm({ ...uForm, durationValue: e.target.value })}
+                    className="w-full rounded-xl border border-[#DCDAD1] px-2.5 py-2 text-xs"
+                  />
                 </div>
-              ) : (
-                <div>
-                  <label className="block text-xs font-semibold text-[#31424B] mb-1">
-                    Origem da Liberação
-                  </label>
+                <div className="flex-1">
+                  <label className="block text-xs font-semibold text-[#31424B] mb-1">Unidade</label>
                   <select
-                    value={uForm.paymentStatus}
-                    onChange={(e) => setUForm({ ...uForm, paymentStatus: e.target.value })}
-                    className="w-full rounded-xl border border-[#DCDAD1] px-3 py-2 text-xs bg-white"
+                    value={uForm.durationUnit}
+                    onChange={(e) =>
+                      setUForm({
+                        ...uForm,
+                        durationUnit: e.target.value as 'minutes' | 'hours' | 'days' | 'months',
+                      })
+                    }
+                    className="w-full rounded-xl border border-[#DCDAD1] px-2.5 py-2 text-xs bg-white"
                   >
-                    <option value="paid">Pago (Vitalício)</option>
-                    <option value="granted_by_admin">Concedido pelo Admin</option>
+                    <option value="minutes">Minutos</option>
+                    <option value="hours">Horas</option>
+                    <option value="days">Dias</option>
+                    <option value="months">Meses</option>
                   </select>
                 </div>
-              )}
-            </div>
+              </div>
+            )}
 
             <div>
               <label className="block text-xs font-semibold text-[#31424B] mb-1.5">

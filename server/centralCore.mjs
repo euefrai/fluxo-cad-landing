@@ -188,32 +188,32 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v1.1.3 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v1.1.4 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has113OrNewer = existingReleases.some((r) => {
+  const has114OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '1.1.3' || v.localeCompare('1.1.3', undefined, { numeric: true }) > 0;
+    return v === '1.1.4' || v.localeCompare('1.1.4', undefined, { numeric: true }) > 0;
   });
-  if (!has113OrNewer) {
-    await putItem('ota_releases', 'rel-1.1.3-github', {
-      releaseId: 'rel-1.1.3-github',
-      version: '1.1.3',
+  if (!has114OrNewer) {
+    await putItem('ota_releases', 'rel-1.1.4-github', {
+      releaseId: 'rel-1.1.4-github',
+      version: '1.1.4',
       notes:
-        'v1.1.3: Menu contextual em cards (clique direito em trabalhos e clientes), Ordem de Serviço / Ficha Técnica de Bancada em PDF A4, Visualizador 3D Pro+ (Foto Rápida p/ WhatsApp, Exportar STL Corrigido e Rodapé Técnico no Cartão 4 Vistas), badges de Horário/QC/Pins 3D, exclusão em lote com Desfazer e correções gerais.',
-      publishedAt: '2026-12-15T11:54:50.825Z',
+        'v1.1.4: Planos & Escala 2.0 (cartão da licença ativa, Raio-X real de escala, upgrade/renovação com QR Code PIX e simulador de payback ROI) + Painel Admin Executivo (Receita PIX, MRR estimado, distribuição por plano, filtros expirando/expirados, desvincular PC 1-clique, gerador de lote de códigos, teste QR PIX e exportação CSV).',
+      publishedAt: '2026-12-15T12:36:33.776Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
       fileCount: 61,
-      sizeBytes: 1200299,
-      sha256: '6b25c8fdb875158a5b78fa3e6f049dc9fddeaac63f815507fe753b5451bd636f',
+      sizeBytes: 1223144,
+      sha256: '3d3f338afc51eef739c5476c3570083b33e2fcb41ece233fd0306074aa65a4b3',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.1.3/fluxo-cad-ota-v1.1.3.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.1.4/fluxo-cad-ota-v1.1.4.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v1.1.3.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v1.1.4.bundle.gz',
     });
   }
 
-  // Atualiza automaticamente o link do instalador oficial na landing page caso ainda aponte para versão antiga (< 1.1.3)
+  // Atualiza automaticamente o link do instalador oficial na landing page caso ainda aponte para versão antiga (< 1.1.4)
   const savedDist = getMetaValue('distribution_settings', null);
   if (savedDist && typeof savedDist === 'object') {
     const curVer = String(savedDist.installerVersion || '').replace(/^v/, '');
@@ -222,13 +222,13 @@ export async function initCentralCloud() {
       !curUrl || curUrl.includes('github.com/euefrai/fluxo-cad-landing/releases/download/');
     if (
       isOfficialGithubUrl &&
-      (!curVer || curVer.localeCompare('1.1.3', undefined, { numeric: true }) < 0)
+      (!curVer || curVer.localeCompare('1.1.4', undefined, { numeric: true }) < 0)
     ) {
       await setMetaValue('distribution_settings', {
         ...savedDist,
         installerUrl:
-          'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.1.3/FluxoCAD-Setup-1.1.3.exe',
-        installerVersion: '1.1.3',
+          'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.1.4/FluxoCAD-Setup-1.1.4.exe',
+        installerVersion: '1.1.4',
       });
     }
   }
@@ -442,9 +442,9 @@ export function getDistributionSettings() {
     supportWhatsapp: String(saved.supportWhatsapp || '5521980202308'),
     installerUrl: String(
       saved.installerUrl ||
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.1.3/FluxoCAD-Setup-1.1.3.exe'
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.1.4/FluxoCAD-Setup-1.1.4.exe'
     ),
-    installerVersion: String(saved.installerVersion || '1.1.3'),
+    installerVersion: String(saved.installerVersion || '1.1.4'),
   };
 }
 

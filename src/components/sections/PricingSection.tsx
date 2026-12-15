@@ -11,16 +11,16 @@ interface PricingSectionProps {
 }
 
 const CORE_FEATURES = [
-  'Código exclusivo vinculado ao computador (padrão FCAD-XXXX)',
-  'Aplicativo desktop Windows nativo (Electron) + servidor local na rede Wi-Fi (LAN)',
-  'Banco SQLite local com até 25 backups automáticos, exportação JSON e importação CSV',
-  'Monitor de pasta Exocad (.dentalProject XML) + Kanban 5 etapas com cronômetro R$/h',
-  'Odontograma FDI 2D (32 dentes), escala VITA e tabelas personalizadas por cliente',
-  'Folha de fechamento com QR Code PIX (BR Code), impressão/PDF e abertura no WhatsApp/Gmail',
-  'Gestão de equipe, comissões por cadista, despesas (7 categorias) e lucro líquido (DRE)',
-  'White-Label multi-tenant (logotipo, 10 paletas + HEX, 5 superfícies e Modo Privacidade)',
-  'Fluxo AI (perfis Fluxo, Luna e Marcos) com voz local (0 MB VRAM), prints e planilhas .xls/CSV',
-  'Recebimento de atualizações da Beta via Central OTA mantendo o banco preservado',
+  'Código exclusivo vinculado ao computador (padrão FCAD-XXXX) sem limites de cadastros',
+  'Visualizador 3D Pro+ multi-camadas (STL/OBJ/PLY/GLB) com régua mm, cortes X/Y/Z, Pins 3D, Foto Rápida e STL Corrigido',
+  'Monitor automático de pasta Exocad (.dentalProject XML) + Kanban 5 etapas com cronômetro R$/h e Checklist QC 5/5',
+  'Ordem de Serviço (OS) / Ficha Técnica de Bancada em PDF A4 + Cartão 4 Vistas para aprovação no WhatsApp',
+  'Odontograma FDI 2D (32 dentes), escala VITA e tabelas de preço personalizadas por cliente',
+  'Folha de fechamento com QR Code PIX (BR Code), recebimentos parciais e cobrança rápida WhatsApp/E-mail',
+  'Gestão de equipe, comissões por cadista, despesas (7 categorias), retrabalho e lucro líquido (DRE)',
+  'White-Label multi-filiais (logotipo, 10 paletas + HEX, 5 superfícies, Modo Privacidade e Menu Clique Direito)',
+  'Fluxo AI (Fluxo, Luna, Marcos + APIs externas) com voz contínua, visão de tela e planilhas CSV/Excel',
+  'Aplicativo Windows nativo + rede Wi-Fi (LAN) com PIN + atualizações OTA automáticas preservando o banco .fxc',
 ];
 
 function formatBRL(value: number): string {
@@ -53,12 +53,28 @@ export function PricingSection({ checkout, onOpenCheckout }: PricingSectionProps
     : 897;
   const annualTitle = checkout?.annualTitle || 'Plano Anual';
 
+  const annualSavingsPct =
+    monthlyEnabled && monthlyPrice > 0 && annualPrice > 0 && annualPrice < monthlyPrice * 12
+      ? Math.round((1 - annualPrice / (monthlyPrice * 12)) * 100)
+      : 0;
+  const annualEquivMonth = annualPrice > 0 ? annualPrice / 12 : 0;
+  const lifetimePaybackMonths =
+    monthlyEnabled && monthlyPrice > 0 && lifetimePrice > 0
+      ? Math.max(1, Math.round((lifetimePrice / monthlyPrice) * 10) / 10)
+      : 0;
+  const lifetimeSavingsYear1 =
+    monthlyEnabled && monthlyPrice > 0 && monthlyPrice * 12 > lifetimePrice
+      ? monthlyPrice * 12 - lifetimePrice
+      : 0;
+
   const subscriptionCards: Array<{
     id: PlanBillingOption;
     title: string;
     tag: string;
+    highlightTag?: string;
     price: number;
     period: string;
+    subline?: string;
     desc: string;
   }> = [];
 
@@ -69,6 +85,7 @@ export function PricingSection({ checkout, onOpenCheckout }: PricingSectionProps
       tag: 'Recorrente · 30 dias',
       price: monthlyPrice,
       period: '/mês via PIX',
+      subline: 'Sem fidelidade · upgrade para Anual ou Vitalício quando quiser',
       desc: 'Acesso completo a todos os módulos implementados no Fluxo CAD com renovação mensal.',
     });
   }
@@ -78,8 +95,10 @@ export function PricingSection({ checkout, onOpenCheckout }: PricingSectionProps
       id: 'annual',
       title: annualTitle,
       tag: 'Acesso · 12 meses',
+      highlightTag: annualSavingsPct > 0 ? `Economize ${annualSavingsPct}%` : undefined,
       price: annualPrice,
       period: '/ano via PIX',
+      subline: `Equivale a R$ ${formatBRL(annualEquivMonth)}/mês · 365 dias contínuos`,
       desc: 'Licença anual com todos os módulos atuais, suporte direto e atualizações OTA no período.',
     });
   }
@@ -130,7 +149,15 @@ export function PricingSection({ checkout, onOpenCheckout }: PricingSectionProps
                   </div>
                   <div className="font-mono-tech text-[11px] text-[#D4B07A]">
                     valor único · sem mensalidades
+                    {lifetimePaybackMonths > 0
+                      ? ` · se paga em ${lifetimePaybackMonths} meses`
+                      : ''}
                   </div>
+                  {lifetimeSavingsYear1 > 0 && (
+                    <div className="text-[11px] text-emerald-300 font-semibold mt-0.5">
+                      Economize R$ {formatBRL(lifetimeSavingsYear1)} no 1º ano vs Mensal
+                    </div>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5">
                   {onOpenCheckout ? (
@@ -216,18 +243,30 @@ export function PricingSection({ checkout, onOpenCheckout }: PricingSectionProps
               className="rounded-3xl bg-white border border-[#E4E2DA] p-7 flex flex-col justify-between gap-6 shadow-xs"
             >
               <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
                   <h3 className="text-xl font-bold text-[#102027]">{card.title}</h3>
-                  <span className="font-mono-tech text-[10px] uppercase px-2.5 py-1 rounded-md bg-[#F4F3EE] text-[#52626B] border border-[#E4E2DA] font-semibold">
-                    {card.tag}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {card.highlightTag && (
+                      <span className="font-mono-tech text-[10px] uppercase px-2 py-1 rounded-md bg-emerald-100 text-emerald-800 font-bold">
+                        {card.highlightTag}
+                      </span>
+                    )}
+                    <span className="font-mono-tech text-[10px] uppercase px-2.5 py-1 rounded-md bg-[#F4F3EE] text-[#52626B] border border-[#E4E2DA] font-semibold">
+                      {card.tag}
+                    </span>
+                  </div>
                 </div>
                 <p className="text-xs text-[#52626B] leading-relaxed">{card.desc}</p>
-                <div className="pt-3 flex items-baseline gap-1.5">
-                  <span className="text-3xl font-bold font-display text-[#102027] tabular-nums">
-                    R$ {formatBRL(card.price)}
-                  </span>
-                  <span className="text-xs text-[#637680]">{card.period}</span>
+                <div className="pt-3">
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-3xl font-bold font-display text-[#102027] tabular-nums">
+                      R$ {formatBRL(card.price)}
+                    </span>
+                    <span className="text-xs text-[#637680]">{card.period}</span>
+                  </div>
+                  {card.subline && (
+                    <div className="text-[11px] text-[#0D5C63] font-medium mt-1">{card.subline}</div>
+                  )}
                 </div>
               </div>
 
