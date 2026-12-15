@@ -188,32 +188,32 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v1.2.2 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v1.2.3 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has122OrNewer = existingReleases.some((r) => {
+  const has123OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '1.2.2' || v.localeCompare('1.2.2', undefined, { numeric: true }) > 0;
+    return v === '1.2.3' || v.localeCompare('1.2.3', undefined, { numeric: true }) > 0;
   });
-  if (!has122OrNewer) {
-    await putItem('ota_releases', 'rel-1.2.2-github', {
-      releaseId: 'rel-1.2.2-github',
-      version: '1.2.2',
+  if (!has123OrNewer) {
+    await putItem('ota_releases', 'rel-1.2.3-github', {
+      releaseId: 'rel-1.2.3-github',
+      version: '1.2.3',
       notes:
-        'v1.2.2: Recebimento, envio e exibição inline de Figurinhas (.webp estáticas/animadas), GIFs em loop, Vídeos, Notas de Vídeo (ptvMessage), Imagens (inclusive viewOnce), Localização e Contatos no WhatsApp e Telegram, Streaming HTTP 206 Range e Lightbox universal com download.',
-      publishedAt: '2026-12-15T21:26:01.492Z',
+        'v1.2.3: Banco Local Permanente de Figurinhas com botão no chat, Personalização do Chat (7 papéis de parede, cor livre, foto própria, cores de balões, fonte e densidade), Sistema de Toques Sonoros (6 toques Web Audio) + Notificações Visuais ao vivo, Gravação de Áudio real no microfone, Ctrl+V/Drag&Drop, busca na conversa, separadores de data e contador de não lidas.',
+      publishedAt: '2026-12-15T21:52:06.841Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
       fileCount: 63,
-      sizeBytes: 1437080,
-      sha256: 'f03cfb6941acc38983b7c8ba8165ed49566b454021c27d0e0081dd14fc9effc3',
+      sizeBytes: 1462242,
+      sha256: '8750076e5507b8f51c81773736e844201d8585ae6a26dcd9092214c181905a5d',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.2/fluxo-cad-ota-v1.2.2.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.3/fluxo-cad-ota-v1.2.3.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v1.2.2.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v1.2.3.bundle.gz',
     });
   }
 
-  // Atualiza automaticamente o link do instalador oficial na landing page caso ainda aponte para versão antiga (< 1.2.2)
+  // Atualiza automaticamente o link do instalador oficial na landing page caso ainda aponte para versão antiga (< 1.2.3)
   const savedDist = getMetaValue('distribution_settings', null);
   if (savedDist && typeof savedDist === 'object') {
     const curVer = String(savedDist.installerVersion || '').replace(/^v/, '');
@@ -222,13 +222,13 @@ export async function initCentralCloud() {
       !curUrl || curUrl.includes('github.com/euefrai/fluxo-cad-landing/releases/download/');
     if (
       isOfficialGithubUrl &&
-      (!curVer || curVer.localeCompare('1.2.2', undefined, { numeric: true }) < 0)
+      (!curVer || curVer.localeCompare('1.2.3', undefined, { numeric: true }) < 0)
     ) {
       await setMetaValue('distribution_settings', {
         ...savedDist,
         installerUrl:
-          'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.2/FluxoCAD-Setup-1.2.2.exe',
-        installerVersion: '1.2.2',
+          'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.3/FluxoCAD-Setup-1.2.3.exe',
+        installerVersion: '1.2.3',
       });
     }
   }
@@ -442,9 +442,9 @@ export function getDistributionSettings() {
     supportWhatsapp: String(saved.supportWhatsapp || '5521980202308'),
     installerUrl: String(
       saved.installerUrl ||
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.2/FluxoCAD-Setup-1.2.2.exe'
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.3/FluxoCAD-Setup-1.2.3.exe'
     ),
-    installerVersion: String(saved.installerVersion || '1.2.2'),
+    installerVersion: String(saved.installerVersion || '1.2.3'),
   };
 }
 
