@@ -188,28 +188,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v1.1.1 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v1.1.2 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has111OrNewer = existingReleases.some((r) => {
+  const has112OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '1.1.1' || v.localeCompare('1.1.1', undefined, { numeric: true }) > 0;
+    return v === '1.1.2' || v.localeCompare('1.1.2', undefined, { numeric: true }) > 0;
   });
-  if (!has111OrNewer) {
-    await putItem('ota_releases', 'rel-1.1.1-github', {
-      releaseId: 'rel-1.1.1-github',
-      version: '1.1.1',
+  if (!has112OrNewer) {
+    await putItem('ota_releases', 'rel-1.1.2-github', {
+      releaseId: 'rel-1.1.2-github',
+      version: '1.1.2',
       notes:
-        'v1.1.1: Visualizador 3D Pro (Z-up/90°, Pinos de Anotação 3D salvos no .fxc, Mapa de Relevo Oclusal, WebGL zero-leak em 60 FPS, guarda anti-arrasto na régua e zoom ortográfico corrigido no Cartão 4 Vistas), botões 3D/Ler no Chat IA, execução imediata de habilidades e placeholders {{...}}, bloqueio LAN instantâneo (session_revoked), Agenda com hora/QC/3D, Relatório Executivo Mensal em PDF e Modo Escuro refinado.',
-      publishedAt: '2026-12-15T04:22:13.088Z',
+        'v1.1.2: Menu de clique direito nativo inteligente, Sincronização em tempo real em F5/Ctrl+R sem recarregar o app e Área Atualizações & Sobre completa com datas exatas, histórico de atualizações automáticas/manuais, modo Atualizar sozinho em segundo plano e Raio-X completo do sistema e banco .fxc.',
+      publishedAt: '2026-12-15T04:37:21.817Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
       fileCount: 59,
-      sizeBytes: 1171044,
-      sha256: 'b61ad9e5faa656ebfefa3758f4bcd31a9a2f968161132638a596414736e3c29c',
+      sizeBytes: 1189098,
+      sha256: 'ed14fbfffd0470f1178b177e3a88ea4d34cd611cede85e37f092c43434a7c8f9',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.1.1/fluxo-cad-ota-v1.1.1.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.1.2/fluxo-cad-ota-v1.1.2.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v1.1.1.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v1.1.2.bundle.gz',
     });
   }
 }
