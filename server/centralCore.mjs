@@ -188,28 +188,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v2.2.1 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v2.3.0 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has221OrNewer = existingReleases.some((r) => {
+  const has230OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '2.2.1' || v.localeCompare('2.2.1', undefined, { numeric: true }) > 0;
+    return v === '2.3.0' || v.localeCompare('2.3.0', undefined, { numeric: true }) > 0;
   });
-  if (!has221OrNewer) {
-    await putItem('ota_releases', 'rel-2.2.1-github', {
-      releaseId: 'rel-2.2.1-github',
-      version: '2.2.1',
+  if (!has230OrNewer) {
+    await putItem('ota_releases', 'rel-2.3.0-github', {
+      releaseId: 'rel-2.3.0-github',
+      version: '2.3.0',
       notes:
-        'v2.2.1 (Hotfix): corrige erro de inicialização TDZ em openInteractiveTour na tela principal + todos os recursos da v2.2.0 (WhatsApp Pro, Estoque ANVISA no Trabalho, Radar Enterprise no Dashboard, Fechamento CSV/Aging, Portal PIX QR offline, Fluxo AI Pro e SQLite lazy-load/PATCH LAN).',
-      publishedAt: '2026-12-16T14:57:32.112Z',
+        'v2.3.0: Fluxo Store (aba Extensões estilo VS Code), Terminal Windows Pro (/cmd & /powershell com segurança em 3 níveis e card de autorização editável), Gerenciador de Serviços em 2º Plano (Hermes Proxy/Agent sem janela preta + logs ao vivo), Hub de IAs Locais, Vozes Kokoro, Biblioteca 3D STL, Pacotes de Macros, Temas e Catálogo Cloud.',
+      publishedAt: '2026-12-16T15:45:43.915Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
-      fileCount: 73,
-      sizeBytes: 1640499,
-      sha256: '9de641f44660eb0c8c7f9e1d2e86be4128c7633cb2cb2f2070ac18922547b5ea',
+      fileCount: 80,
+      sizeBytes: 1720376,
+      sha256: '20f103000a0afb787050a87fb962451f36f084bd79141b0d79638dc23cf899ec',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.2.1/fluxo-cad-ota-v2.2.1.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.3.0/fluxo-cad-ota-v2.3.0.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v2.2.1.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v2.3.0.bundle.gz',
     });
   }
 
@@ -1526,5 +1526,79 @@ export async function deleteCloudAnnouncement(id) {
   if (!cleanId) throw new Error('ID do aviso inválido.');
   await deleteItem('global_announcements', cleanId);
   broadcastOtaEvent('announcement_deleted', { id: cleanId });
+  return { ok: true, id: cleanId };
+}
+
+// =========================================================================
+// CATÁLOGO CLOUD DE EXTENSÕES (FLUXO STORE SINCRONIZADA NA NUVEM)
+// =========================================================================
+export function listCloudExtensions() {
+  return listItems('cloud_extensions').sort((a, b) =>
+    String(a.name || a.id || '').localeCompare(String(b.name || b.id || ''))
+  );
+}
+
+export async function upsertCloudExtension(payload = {}, actorName = 'Admin Fluxo') {
+  const id = String(payload.id || '')
+    .trim()
+    .replace(/[^a-zA-Z0-9._-]+/g, '');
+  const name = String(payload.name || '').trim().slice(0, 120);
+  const version = String(payload.version || '1.0.0').trim().slice(0, 30);
+  if (!id || id.length < 3) throw new Error('Informe um ID válido para a extensão (ex.: fluxo.terminal-pro).');
+  if (!name) throw new Error('Informe o nome da extensão.');
+
+  const prev = getItem('cloud_extensions', id) || {};
+  const now = new Date().toISOString();
+  const validCats = ['terminal', 'services', 'local-ai', 'voices', 'models3d', 'skills', 'themes'];
+  const category = validCats.includes(String(payload.category || ''))
+    ? String(payload.category)
+    : prev.category || 'skills';
+
+  const item = {
+    ...prev,
+    id,
+    name,
+    version,
+    category,
+    shortDescription: String(payload.shortDescription ?? prev.shortDescription ?? '').trim().slice(0, 280),
+    longDescription: String(
+      payload.longDescription ?? payload.shortDescription ?? prev.longDescription ?? ''
+    )
+      .trim()
+      .slice(0, 2500),
+    author: String(payload.author ?? prev.author ?? 'Fluxo CAD Oficial').trim().slice(0, 80),
+    official: payload.official !== undefined ? Boolean(payload.official) : prev.official ?? true,
+    verified: payload.verified !== undefined ? Boolean(payload.verified) : prev.verified ?? true,
+    sizeLabel: String(payload.sizeLabel ?? prev.sizeLabel ?? 'Pacote Cloud').trim().slice(0, 40),
+    minRamGb: Number(payload.minRamGb ?? prev.minRamGb ?? 2) || 2,
+    downloadUrl: String(payload.downloadUrl ?? prev.downloadUrl ?? '').trim().slice(0, 500),
+    sha256: String(payload.sha256 ?? prev.sha256 ?? '').trim().slice(0, 128),
+    tags: Array.isArray(payload.tags)
+      ? payload.tags.map(String).slice(0, 15)
+      : Array.isArray(prev.tags)
+        ? prev.tags
+        : [],
+    changelog: Array.isArray(payload.changelog)
+      ? payload.changelog.map(String).slice(0, 15)
+      : typeof payload.changelogNote === 'string' && payload.changelogNote.trim()
+        ? [`v${version}: ${payload.changelogNote.trim()}`, ...(Array.isArray(prev.changelog) ? prev.changelog : [])].slice(0, 15)
+        : Array.isArray(prev.changelog)
+          ? prev.changelog
+          : [],
+    publishedBy: String(actorName || 'Admin Fluxo').slice(0, 80),
+    updatedAt: now,
+    createdAt: prev.createdAt || now,
+  };
+
+  await putItem('cloud_extensions', id, item);
+  broadcastOtaEvent('extensions_catalog_updated', { id, version, updatedAt: now });
+  return item;
+}
+
+export async function deleteCloudExtension(id) {
+  const cleanId = String(id || '').trim();
+  if (!cleanId) throw new Error('ID da extensão inválido.');
+  await deleteItem('cloud_extensions', cleanId);
+  broadcastOtaEvent('extensions_catalog_updated', { id: cleanId, deleted: true });
   return { ok: true, id: cleanId };
 }

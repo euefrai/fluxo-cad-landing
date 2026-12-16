@@ -14,6 +14,7 @@ import {
   createPaymentOrder,
   deleteAdminAccount,
   deleteCloudAnnouncement,
+  deleteCloudExtension,
   deleteLicenseUser,
   deletePaymentOrder,
   findLicenseOrderById,
@@ -27,6 +28,7 @@ import {
   listAdminAccounts,
   listAuditLogs,
   listCloudAnnouncements,
+  listCloudExtensions,
   listConnectedOtaClients,
   listLicenseOrders,
   listLicenseUsers,
@@ -41,6 +43,7 @@ import {
   saveDistributionSettings,
   unbanLicenseUser,
   updateLicenseUser,
+  upsertCloudExtension,
   validateAdminSession,
   verifyHeartbeatOnCloud,
 } from './centralCore.mjs';
@@ -266,6 +269,16 @@ async function startCloudServer() {
       sendJson(res, 200, {
         ok: true,
         announcements: listCloudAnnouncements(50),
+      });
+      return;
+    }
+
+    // 2.6. Catálogo Público Cloud da Fluxo Store (Extensões & Atualizações)
+    if (pathname === '/api/cloud/extensions/catalog' && req.method === 'GET') {
+      sendJson(res, 200, {
+        ok: true,
+        extensions: listCloudExtensions(),
+        updatedAt: new Date().toISOString(),
       });
       return;
     }
@@ -614,6 +627,40 @@ async function startCloudServer() {
           sendJson(res, 400, {
             ok: false,
             error: err instanceof Error ? err.message : 'Erro ao publicar atualização OTA na nuvem.',
+          });
+        }
+        return;
+      }
+
+      // Gestão Cloud do Catálogo de Extensões (Fluxo Store)
+      if (pathname === '/api/admin/extensions' && req.method === 'GET') {
+        sendJson(res, 200, { ok: true, extensions: listCloudExtensions() });
+        return;
+      }
+
+      if (pathname === '/api/admin/extensions' && req.method === 'POST') {
+        try {
+          const body = await parseJsonBody(req);
+          const item = await upsertCloudExtension(body, actorLabel);
+          sendJson(res, 200, { ok: true, extension: item });
+        } catch (err) {
+          sendJson(res, 400, {
+            ok: false,
+            error: err instanceof Error ? err.message : 'Erro ao publicar extensão na nuvem.',
+          });
+        }
+        return;
+      }
+
+      const cloudExtMatch = pathname.match(/^\/api\/admin\/extensions\/([^/]+)$/);
+      if (cloudExtMatch && req.method === 'DELETE') {
+        try {
+          const out = await deleteCloudExtension(decodeURIComponent(cloudExtMatch[1]));
+          sendJson(res, 200, out);
+        } catch (err) {
+          sendJson(res, 400, {
+            ok: false,
+            error: err instanceof Error ? err.message : 'Erro ao remover extensão da nuvem.',
           });
         }
         return;
