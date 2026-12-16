@@ -188,28 +188,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v2.3.0 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v2.4.0 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has230OrNewer = existingReleases.some((r) => {
+  const has240OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '2.3.0' || v.localeCompare('2.3.0', undefined, { numeric: true }) > 0;
+    return v === '2.4.0' || v.localeCompare('2.4.0', undefined, { numeric: true }) > 0;
   });
-  if (!has230OrNewer) {
-    await putItem('ota_releases', 'rel-2.3.0-github', {
-      releaseId: 'rel-2.3.0-github',
-      version: '2.3.0',
+  if (!has240OrNewer) {
+    await putItem('ota_releases', 'rel-2.4.0-github', {
+      releaseId: 'rel-2.4.0-github',
+      version: '2.4.0',
       notes:
-        'v2.3.0: Fluxo Store (aba Extensões estilo VS Code), Terminal Windows Pro (/cmd & /powershell com segurança em 3 níveis e card de autorização editável), Gerenciador de Serviços em 2º Plano (Hermes Proxy/Agent sem janela preta + logs ao vivo), Hub de IAs Locais, Vozes Kokoro, Biblioteca 3D STL, Pacotes de Macros, Temas e Catálogo Cloud.',
-      publishedAt: '2026-12-16T15:52:08.011Z',
+        'v2.4.0: Studio Temas Totais & Efeitos de Tela FX (8 skins animadas em 60 FPS: Corações & Paixão, Super Dark Obsidian, Cerejeiras Sakura, Super Hacker Matrix, Super Futurista Holo, Aurora Boreal, Ouro Imperial VIP e Oceano Zen) + 10 novas extensões úteis (total 20 oficiais: Pomodoro CAD, Sons Ambiente Offline, Bloco de Notas & Snippets, Guia VITA/FDI/Materiais, Simulador de Margem, Guardião Ergonômico, Monitor PC, Templates WhatsApp Lab, Barra Rápida 1-Clique e Guardião de Backup .FXC).',
+      publishedAt: '2026-12-16T17:43:44.889Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
-      fileCount: 80,
-      sizeBytes: 1720474,
-      sha256: 'bd02387cf97aea61547a4d9d47cf8b85a3a872d4e47d302e1e860e28cf683525',
+      fileCount: 81,
+      sizeBytes: 1758979,
+      sha256: '8dc0b3b357f6b5669cdbc18a7c8257066e4e3ae46d9268e90f831adf69da39a3',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.3.0/fluxo-cad-ota-v2.3.0.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.4.0/fluxo-cad-ota-v2.4.0.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v2.3.0.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v2.4.0.bundle.gz',
     });
   }
 
@@ -1549,7 +1549,19 @@ export async function upsertCloudExtension(payload = {}, actorName = 'Admin Flux
 
   const prev = getItem('cloud_extensions', id) || {};
   const now = new Date().toISOString();
-  const validCats = ['terminal', 'services', 'local-ai', 'voices', 'models3d', 'skills', 'themes'];
+  const validCats = [
+    'terminal',
+    'themes',
+    'productivity',
+    'clinical',
+    'services',
+    'ai_models',
+    'local-ai',
+    'voices',
+    'models_3d',
+    'models3d',
+    'skills',
+  ];
   const category = validCats.includes(String(payload.category || ''))
     ? String(payload.category)
     : prev.category || 'skills';
