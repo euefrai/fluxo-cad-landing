@@ -188,28 +188,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v2.1.0 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v2.2.0 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has210OrNewer = existingReleases.some((r) => {
+  const has220OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '2.1.0' || v.localeCompare('2.1.0', undefined, { numeric: true }) > 0;
+    return v === '2.2.0' || v.localeCompare('2.2.0', undefined, { numeric: true }) > 0;
   });
-  if (!has210OrNewer) {
-    await putItem('ota_releases', 'rel-2.1.0-github', {
-      releaseId: 'rel-2.1.0-github',
-      version: '2.1.0',
+  if (!has220OrNewer) {
+    await putItem('ota_releases', 'rel-2.2.0-github', {
+      releaseId: 'rel-2.2.0-github',
+      version: '2.2.0',
       notes:
-        'v2.1.0: WhatsApp Completo na Central de Bots — Excluir Mensagem (Apagar para Todos no WhatsApp via Baileys + Apagar só local + sincronização de revogação remota), Responder com setinha pra esquerda e citação nativa (texto, mídia, voz e figurinhas), Reações com emoji ao vivo + Spotlight atualizado (Estoque, Tour 16 caps., Enterprise, Portal), guia de Atalhos e indicador de Operador RBAC na Barra Lateral.',
-      publishedAt: '2026-12-16T11:56:28.944Z',
+        'v2.2.0: WhatsApp Pro (editar no WhatsApp + sincronização de edições remotas, encaminhar, digitando/gravando ao vivo, fixar chat, filtro Não lidas e botão +Caso), JobModal com Estoque/Lote ANVISA e baixa automática, Kanban Pro + Radar Operacional Enterprise no Dashboard, Fechamento Pro (CSV/aging/Lote ANVISA), Portal /portal com QR PIX offline + WhatsApp Lab, Fluxo AI Pro (delete/reply/edit/react/forward + export MD + telemetria Anti-413) e lazy-load do sql.js + PATCH incremental na LAN.',
+      publishedAt: '2026-12-16T13:38:49.351Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
       fileCount: 73,
-      sizeBytes: 1623533,
-      sha256: '8c1ebd8c5a3d616084fc09075d3b3a902827c32c40bde5396c86b42078b6769b',
+      sizeBytes: 1640455,
+      sha256: '25baa13bdfa5dd92beb5609bddff97c2dd1335d14255f47cf2d7ae8394907b7e',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.1.0/fluxo-cad-ota-v2.1.0.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.2.0/fluxo-cad-ota-v2.2.0.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v2.1.0.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v2.2.0.bundle.gz',
     });
   }
 
