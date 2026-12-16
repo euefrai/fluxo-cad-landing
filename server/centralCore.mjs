@@ -406,28 +406,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v2.5.0 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v2.5.1 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has250OrNewer = existingReleases.some((r) => {
+  const has251OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '2.5.0' || v.localeCompare('2.5.0', undefined, { numeric: true }) > 0;
+    return v === '2.5.1' || v.localeCompare('2.5.1', undefined, { numeric: true }) > 0;
   });
-  if (!has250OrNewer) {
-    await putItem('ota_releases', 'rel-2.5.0-github', {
-      releaseId: 'rel-2.5.0-github',
-      version: '2.5.0',
+  if (!has251OrNewer) {
+    await putItem('ota_releases', 'rel-2.5.1-github', {
+      releaseId: 'rel-2.5.1-github',
+      version: '2.5.1',
       notes:
-        'v2.5.0: Rastreador de Dispositivos & Sessões em Tempo Real (Conta do Usuário + Painel Admin Local e Nuvem). Veja todos os aparelhos conectados com status Online Agora, localidade (Cidade/Estado/País/ISP + link no mapa), horário de login e última atividade, renomear/confiar dispositivo, desconectar individual ou todos os outros (+ rotação de PIN LAN), bloqueio/desbloqueio de IP, histórico de sessões com privilégio Admin (com revogação instantânea de token), controle de PCs vinculados de clientes, alertas em tempo real, CSV e comandos no Fluxo AI.',
-      publishedAt: '2026-12-16T23:16:54.878Z',
+        'v2.5.1: Correção definitiva do travamento ao salvar fotos, vídeos, áudios, figurinhas e documentos/arquivos no WhatsApp do Fluxo CAD. Agora o salvamento ocorre instantaneamente em segundo plano direto na pasta Downloads\\Fluxo CAD sem abrir diálogos modais travados no Electron, com botão "Salvar foto" direto nas imagens, "Salvar no PC" e "Abrir arquivo" em documentos, opção "Salvar em Downloads" no clique direito e proteção will-download no Electron.',
+      publishedAt: '2026-12-16T23:29:20.385Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
       fileCount: 83,
-      sizeBytes: 1804773,
-      sha256: 'f9008e45a9b0ee1034df42bb9a07bf799e6ec3dcb0f8fba20b7dbd30255ebdef',
+      sizeBytes: 1810729,
+      sha256: '4d0b238ed2e0b0ab9acb5f21a4176639eaa6641a5cda47012ed7c2043ee0c328',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.5.0/fluxo-cad-ota-v2.5.0.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.5.1/fluxo-cad-ota-v2.5.1.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v2.5.0.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v2.5.1.bundle.gz',
     });
   }
 
