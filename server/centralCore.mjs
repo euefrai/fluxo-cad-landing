@@ -24,8 +24,204 @@ const DEFAULT_FEATURES = Object.freeze({
 });
 
 // Clientes conectados via SSE (PCs Fluxo CAD e painéis Admin abertos)
-const otaClients = new Map(); // id -> { res, hostname, version, ip, connectedAt, machineId }
-const adminClients = new Map(); // id -> { res, adminName, connectedAt }
+const otaClients = new Map(); // id -> { res, hostname, version, ip, connectedAt, machineId, location }
+const adminClients = new Map(); // id -> { res, adminName, sessionId, connectedAt }
+
+// Cache em memória de geolocalização por IP público (24h)
+const cloudGeoCache = new Map();
+const CLOUD_GEO_TTL_MS = 24 * 60 * 60 * 1000;
+
+function normalizeCloudIp(raw) {
+  let ip = String(raw || '').trim();
+  if (ip.includes(',')) ip = ip.split(',')[0].trim();
+  if (ip.startsWith('::ffff:')) ip = ip.slice(7);
+  if (ip === '::1') ip = '127.0.0.1';
+  return ip || '0.0.0.0';
+}
+
+function isPrivateCloudIp(ipRaw) {
+  const ip = normalizeCloudIp(ipRaw);
+  if (!ip || ip === '127.0.0.1' || ip === '0.0.0.0' || ip === 'localhost') return true;
+  if (ip.startsWith('10.') || ip.startsWith('192.168.') || ip.startsWith('169.254.')) return true;
+  if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(ip)) return true;
+  if (ip.startsWith('fc') || ip.startsWith('fd') || ip.startsWith('fe80:')) return true;
+  return false;
+}
+
+function parseCloudUserAgent(uaRaw, hostnameRaw = '') {
+  const ua = String(uaRaw || '');
+  const hostname = String(hostnameRaw || '').trim();
+  let os = 'Sistema';
+  if (/windows nt 10\.0|win64|windows/i.test(ua)) os = 'Windows';
+  else if (/android/i.test(ua)) os = 'Android';
+  else if (/iphone/i.test(ua)) os = 'iOS (iPhone)';
+  else if (/ipad/i.test(ua)) os = 'iPadOS';
+  else if (/mac os x|macintosh/i.test(ua)) os = 'macOS';
+  else if (/linux/i.test(ua)) os = 'Linux';
+
+  let browser = 'Navegador';
+  if (/fluxo\s*cad\s*desktop|electron/i.test(ua)) browser = 'Fluxo CAD Desktop';
+  else if (/edg\//i.test(ua)) browser = 'Microsoft Edge';
+  else if (/opr\/|opera/i.test(ua)) browser = 'Opera';
+  else if (/chrome\//i.test(ua)) browser = 'Google Chrome';
+  else if (/firefox\//i.test(ua)) browser = 'Firefox';
+  else if (/safari\//i.test(ua)) browser = 'Safari';
+  else if (/node|undici/i.test(ua)) browser = 'Cliente API';
+
+  let deviceType = 'desktop';
+  if (/iphone|android.*mobile|mobile/i.test(ua)) deviceType = 'mobile';
+  else if (/ipad|tablet/i.test(ua)) deviceType = 'tablet';
+
+  const label = hostname ? `${hostname} (${browser})` : `${os} • ${browser}`;
+  return { os, browser, deviceType, label };
+}
+
+function defaultCloudLocation(ip) {
+  if (isPrivateCloudIp(ip)) {
+    return {
+      label: 'Rede Privada / Local',
+      city: '',
+      region: '',
+      country: '',
+      countryCode: '',
+      isp: '',
+      timezone: '',
+      lat: null,
+      lon: null,
+    };
+  }
+  return {
+    label: `IP ${ip}`,
+    city: '',
+    region: '',
+    country: '',
+    countryCode: '',
+    isp: '',
+    timezone: '',
+    lat: null,
+    lon: null,
+  };
+}
+
+async function resolveCloudIpGeo(ipRaw, timeoutMs = 1400) {
+  const ip = normalizeCloudIp(ipRaw);
+  if (isPrivateCloudIp(ip) || process.env.FLUXO_DISABLE_GEO_LOOKUP === '1') {
+    return defaultCloudLocation(ip);
+  }
+  const cached = cloudGeoCache.get(ip);
+  if (cached && cached.expiresAt > Date.now()) return cached.data;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const resp = await fetch(`https://ipwho.is/${encodeURIComponent(ip)}`, {
+      signal: controller.signal,
+      headers: { Accept: 'application/json', 'User-Agent': 'FluxoCAD-CloudTracker/2.5' },
+    });
+    if (!resp.ok) return defaultCloudLocation(ip);
+    const j = await resp.json();
+    if (!j || j.success === false) return defaultCloudLocation(ip);
+    const city = String(j.city || '').trim();
+    const region = String(j.region_code || j.region || '').trim();
+    const country = String(j.country || '').trim();
+    const countryCode = String(j.country_code || '').trim();
+    const isp = String(j.connection?.isp || j.connection?.org || '').trim();
+    const parts = [city, region, country].filter(Boolean);
+    const data = {
+      label: parts.length ? parts.join(', ') : `IP ${ip}`,
+      city,
+      region,
+      country,
+      countryCode,
+      isp,
+      timezone: String(j.timezone?.id || '').trim(),
+      lat: typeof j.latitude === 'number' ? j.latitude : null,
+      lon: typeof j.longitude === 'number' ? j.longitude : null,
+    };
+    cloudGeoCache.set(ip, { data, expiresAt: Date.now() + CLOUD_GEO_TTL_MS });
+    return data;
+  } catch {
+    return defaultCloudLocation(ip);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function makeSessionPublicId(token) {
+  return `cadm-${crypto.createHash('sha256').update(String(token || '')).digest('hex').slice(0, 14)}`;
+}
+
+export function isCloudIpBlocked(ipRaw) {
+  const ip = normalizeCloudIp(ipRaw);
+  if (isPrivateCloudIp(ip)) return false;
+  return Boolean(getItem('blocked_ips', ip));
+}
+
+export async function blockCloudIp({ ip, reason = 'Bloqueado pelo administrador', actorName = 'Admin' } = {}) {
+  const cleanIp = normalizeCloudIp(ip);
+  if (!cleanIp || cleanIp === '0.0.0.0' || isPrivateCloudIp(cleanIp)) {
+    throw new Error('Informe um endereço IP público válido para bloquear.');
+  }
+  const location = await resolveCloudIpGeo(cleanIp, 1200);
+  const now = new Date().toISOString();
+  const entry = {
+    ip: cleanIp,
+    reason: String(reason || 'Bloqueado pelo administrador').slice(0, 200),
+    blockedBy: String(actorName || 'Admin'),
+    location,
+    blockedAt: now,
+  };
+  await putItem('blocked_ips', cleanIp, entry);
+
+  // Encerra sessões admin ativas vindas desse IP
+  let revokedSessions = 0;
+  for (const sess of listItems('admin_sessions')) {
+    if (normalizeCloudIp(sess.ip) === cleanIp) {
+      await deleteItem('admin_sessions', sess.token);
+      if (sess.sessionId) {
+        const hist = getItem('admin_login_history', sess.sessionId);
+        if (hist) {
+          await putItem('admin_login_history', sess.sessionId, {
+            ...hist,
+            status: 'revoked',
+            revokedAt: now,
+            revokedBy: actorName,
+          });
+        }
+      }
+      revokedSessions += 1;
+    }
+  }
+  for (const [id, c] of adminClients.entries()) {
+    if (normalizeCloudIp(c.ip) === cleanIp) {
+      try {
+        c.res.write(`event: session_revoked\ndata: ${JSON.stringify({ reason: entry.reason })}\n\n`);
+        c.res.end();
+      } catch {
+        // ignore
+      }
+      adminClients.delete(id);
+    }
+  }
+  await logAuditEvent({
+    eventType: 'ip_blocked',
+    ip: cleanIp,
+    detail: `[${actorName}] IP ${cleanIp} (${location.label}) bloqueado. Motivo: ${entry.reason}`,
+  });
+  return { ok: true, blocked: entry, revokedSessions };
+}
+
+export async function unblockCloudIp({ ip, actorName = 'Admin' } = {}) {
+  const cleanIp = normalizeCloudIp(ip);
+  if (!cleanIp) throw new Error('IP inválido.');
+  await deleteItem('blocked_ips', cleanIp);
+  await logAuditEvent({
+    eventType: 'ip_unblocked',
+    ip: cleanIp,
+    detail: `[${actorName}] IP ${cleanIp} desbloqueado.`,
+  });
+  return { ok: true, ip: cleanIp };
+}
 
 function hashPassword(password, salt) {
   return crypto.scryptSync(String(password), String(salt), 32).toString('hex');
@@ -88,7 +284,20 @@ export function registerOtaSseClient(req, res, urlObj) {
     })}\n\n`
   );
 
-  otaClients.set(id, { id, res, hostname, version, machineId, ip, connectedAt: new Date().toISOString() });
+  otaClients.set(id, {
+    id,
+    res,
+    hostname,
+    version,
+    machineId,
+    ip: normalizeCloudIp(ip),
+    location: defaultCloudLocation(normalizeCloudIp(ip)),
+    connectedAt: new Date().toISOString(),
+  });
+  void resolveCloudIpGeo(ip, 1800).then((loc) => {
+    const entry = otaClients.get(id);
+    if (entry) entry.location = loc;
+  });
   broadcastOtaEvent('ota_clients_changed', { count: otaClients.size });
 
   const ping = setInterval(() => {
@@ -107,8 +316,11 @@ export function registerOtaSseClient(req, res, urlObj) {
   });
 }
 
-export function registerAdminSseClient(req, res, adminAccount) {
+export function registerAdminSseClient(req, res, adminAccount, sessionId = '') {
   const id = crypto.randomUUID();
+  const ip = normalizeCloudIp(
+    String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket?.remoteAddress || ''
+  );
   res.writeHead(200, {
     'Content-Type': 'text/event-stream; charset=utf-8',
     'Cache-Control': 'no-cache, no-transform',
@@ -120,6 +332,7 @@ export function registerAdminSseClient(req, res, adminAccount) {
     `event: connected\ndata: ${JSON.stringify({
       ok: true,
       admin: adminAccount?.username || 'admin',
+      sessionId,
       connectedClients: otaClients.size,
     })}\n\n`
   );
@@ -127,6 +340,8 @@ export function registerAdminSseClient(req, res, adminAccount) {
     id,
     res,
     adminName: adminAccount?.name || 'Admin',
+    sessionId: String(sessionId || ''),
+    ip,
     connectedAt: new Date().toISOString(),
   });
   const ping = setInterval(() => {
@@ -144,14 +359,17 @@ export function registerAdminSseClient(req, res, adminAccount) {
 }
 
 export function listConnectedOtaClients() {
-  return Array.from(otaClients.values()).map(({ id, hostname, version, machineId, ip, connectedAt }) => ({
-    id,
-    hostname,
-    version,
-    machineId,
-    ip,
-    connectedAt,
-  }));
+  return Array.from(otaClients.values()).map(
+    ({ id, hostname, version, machineId, ip, location, connectedAt }) => ({
+      id,
+      hostname,
+      version,
+      machineId,
+      ip,
+      location: location || defaultCloudLocation(ip),
+      connectedAt,
+    })
+  );
 }
 
 // =========================================================================
@@ -188,28 +406,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v2.4.0 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v2.5.0 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has240OrNewer = existingReleases.some((r) => {
+  const has250OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '2.4.0' || v.localeCompare('2.4.0', undefined, { numeric: true }) > 0;
+    return v === '2.5.0' || v.localeCompare('2.5.0', undefined, { numeric: true }) > 0;
   });
-  if (!has240OrNewer) {
-    await putItem('ota_releases', 'rel-2.4.0-github', {
-      releaseId: 'rel-2.4.0-github',
-      version: '2.4.0',
+  if (!has250OrNewer) {
+    await putItem('ota_releases', 'rel-2.5.0-github', {
+      releaseId: 'rel-2.5.0-github',
+      version: '2.5.0',
       notes:
-        'v2.4.0: Studio Temas Totais & Efeitos de Tela FX (8 skins animadas em 60 FPS: Corações & Paixão, Super Dark Obsidian, Cerejeiras Sakura, Super Hacker Matrix, Super Futurista Holo, Aurora Boreal, Ouro Imperial VIP e Oceano Zen) + 10 novas extensões úteis (total 20 oficiais: Pomodoro CAD, Sons Ambiente Offline, Bloco de Notas & Snippets, Guia VITA/FDI/Materiais, Simulador de Margem, Guardião Ergonômico, Monitor PC, Templates WhatsApp Lab, Barra Rápida 1-Clique e Guardião de Backup .FXC).',
-      publishedAt: '2026-12-16T17:43:44.889Z',
+        'v2.5.0: Rastreador de Dispositivos & Sessões em Tempo Real (Conta do Usuário + Painel Admin Local e Nuvem). Veja todos os aparelhos conectados com status Online Agora, localidade (Cidade/Estado/País/ISP + link no mapa), horário de login e última atividade, renomear/confiar dispositivo, desconectar individual ou todos os outros (+ rotação de PIN LAN), bloqueio/desbloqueio de IP, histórico de sessões com privilégio Admin (com revogação instantânea de token), controle de PCs vinculados de clientes, alertas em tempo real, CSV e comandos no Fluxo AI.',
+      publishedAt: '2026-12-16T23:16:54.878Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
-      fileCount: 81,
-      sizeBytes: 1758979,
-      sha256: '8dc0b3b357f6b5669cdbc18a7c8257066e4e3ae46d9268e90f831adf69da39a3',
+      fileCount: 83,
+      sizeBytes: 1804773,
+      sha256: 'f9008e45a9b0ee1034df42bb9a07bf799e6ec3dcb0f8fba20b7dbd30255ebdef',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.4.0/fluxo-cad-ota-v2.4.0.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.5.0/fluxo-cad-ota-v2.5.0.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v2.4.0.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v2.5.0.bundle.gz',
     });
   }
 
@@ -280,9 +498,21 @@ export function listAdminAccounts() {
     .map(sanitizeAdmin);
 }
 
-export async function loginAdminCloud({ username = '', password = '' } = {}) {
+export async function loginAdminCloud({
+  username = '',
+  password = '',
+  ip = '',
+  userAgent = '',
+  hostname = '',
+} = {}) {
   const cleanPw = String(password || '');
   const cleanUser = String(username || '').trim().toLowerCase();
+  const cleanIp = normalizeCloudIp(ip);
+  const parsedUa = parseCloudUserAgent(userAgent, hostname);
+
+  if (isCloudIpBlocked(cleanIp)) {
+    return { ok: false, error: 'Este IP está bloqueado pela segurança da Central.' };
+  }
   if (!cleanPw) return { ok: false, error: 'Informe a senha de administrador.' };
 
   const accounts = listItems('admin_accounts').filter((a) => a.active !== false);
@@ -303,26 +533,80 @@ export async function loginAdminCloud({ username = '', password = '' } = {}) {
     }
   }
 
+  const location = await resolveCloudIpGeo(cleanIp, 1200);
+  const nowIso = new Date().toISOString();
+
   if (!matched) {
+    const failId = `afail-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`;
+    await putItem('admin_failed_logins', failId, {
+      id: failId,
+      kind: 'admin_login_failed',
+      severity: 'danger',
+      username: cleanUser || '(não informado)',
+      ip: cleanIp,
+      location,
+      os: parsedUa.os,
+      browser: parsedUa.browser,
+      deviceType: parsedUa.deviceType,
+      deviceName: parsedUa.label,
+      hostname: String(hostname || '').slice(0, 80),
+      reason: 'Credenciais de administrador incorretas.',
+      createdAt: nowIso,
+    });
+    const allFails = listItems('admin_failed_logins').sort((a, b) =>
+      String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
+    );
+    if (allFails.length > 80) {
+      for (const old of allFails.slice(80)) void deleteItem('admin_failed_logins', old.id);
+    }
     return { ok: false, error: 'Credenciais de administrador incorretas.' };
   }
 
   const token = crypto.randomBytes(32).toString('hex');
+  const sessionId = makeSessionPublicId(token);
   const now = Date.now();
   const expiresAt = new Date(now + ADMIN_SESSION_TTL_MS).toISOString();
-  await putItem('admin_sessions', token, {
+  const sessRecord = {
     token,
+    sessionId,
     adminId: matched.id,
     username: matched.username,
     name: matched.name,
-    role: matched.role,
-    createdAt: new Date(now).toISOString(),
+    role: matched.role || 'admin',
+    ip: cleanIp,
+    location,
+    os: parsedUa.os,
+    browser: parsedUa.browser,
+    deviceType: parsedUa.deviceType,
+    deviceName: parsedUa.label,
+    hostname: String(hostname || '').slice(0, 80),
+    userAgent: String(userAgent || '').slice(0, 220),
+    source: 'cloud',
+    status: 'active',
+    createdAt: nowIso,
+    loginAt: nowIso,
+    lastSeenAt: nowIso,
     expiresAt,
-  });
+  };
+  await putItem('admin_sessions', token, sessRecord);
+
+  // Salva no histórico persistente sem o token bruto
+  const historyRecord = { ...sessRecord };
+  delete historyRecord.token;
+  await putItem('admin_login_history', sessionId, historyRecord);
+  const allHist = listItems('admin_login_history').sort((a, b) =>
+    String(b.loginAt || b.createdAt || '').localeCompare(String(a.loginAt || a.createdAt || ''))
+  );
+  if (allHist.length > 120) {
+    for (const old of allHist.slice(120)) void deleteItem('admin_login_history', old.sessionId || old.id);
+  }
+
+  broadcastOtaEvent('admin_tracker_changed', { action: 'admin_login', sessionId, username: matched.username });
 
   return {
     ok: true,
     token,
+    sessionId,
     expiresAt,
     isDefaultPassword: Boolean(matched.isDefaultPassword),
     admin: sanitizeAdmin(matched),
@@ -340,12 +624,38 @@ export function validateAdminSession(tokenRaw) {
   }
   const acc = getItem('admin_accounts', sess.adminId);
   if (!acc || acc.active === false) return null;
+
+  // Atualiza lastSeenAt no máximo a cada 30s para manter precisão online
+  const lastMs = Date.parse(sess.lastSeenAt || sess.createdAt || 0) || 0;
+  if (Date.now() - lastMs > 30_000) {
+    const nowIso = new Date().toISOString();
+    const nextSess = { ...sess, lastSeenAt: nowIso };
+    void putItem('admin_sessions', token, nextSess);
+    if (sess.sessionId) {
+      const hist = getItem('admin_login_history', sess.sessionId);
+      if (hist) void putItem('admin_login_history', sess.sessionId, { ...hist, lastSeenAt: nowIso });
+    }
+  }
+
   return { session: sess, admin: sanitizeAdmin(acc), rawAdmin: acc };
 }
 
 export async function logoutAdminCloud(tokenRaw) {
   const token = String(tokenRaw || '').trim();
-  if (token) await deleteItem('admin_sessions', token);
+  if (token) {
+    const sess = getItem('admin_sessions', token);
+    await deleteItem('admin_sessions', token);
+    if (sess?.sessionId) {
+      const hist = getItem('admin_login_history', sess.sessionId);
+      if (hist) {
+        await putItem('admin_login_history', sess.sessionId, {
+          ...hist,
+          status: 'logged_out',
+          revokedAt: new Date().toISOString(),
+        });
+      }
+    }
+  }
   return { ok: true };
 }
 
@@ -910,6 +1220,7 @@ export async function activateLicenseOnCloud({
   machineFingerprint,
   hostname,
   ip = '',
+  userAgent = '',
 }) {
   const code = normalizeCode(licenseCode);
   if (!code) throw new Error('Informe o código único de ativação (ex.: FCAD-XXXX-XXXX-XXXX).');
@@ -995,6 +1306,28 @@ export async function activateLicenseOnCloud({
     if (Number.isFinite(n) && n >= 1 && n <= 120) nextAge = n;
   }
   const now = new Date().toISOString();
+  const cleanIp = normalizeCloudIp(ip);
+  const parsedUa = parseCloudUserAgent(userAgent, hostname);
+  const location = await resolveCloudIpGeo(cleanIp, 1200);
+  const prevHistory = Array.isArray(user.deviceHistory) ? user.deviceHistory : [];
+  const nextHistory = [
+    {
+      id: `udev-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+      hostname: String(hostname || 'PC'),
+      machineId: String(machineFingerprint).slice(0, 18),
+      ip: cleanIp,
+      location,
+      os: parsedUa.os,
+      browser: parsedUa.browser,
+      deviceType: parsedUa.deviceType,
+      event: 'activation',
+      seenAt: now,
+    },
+    ...prevHistory.filter(
+      (h) => !(h.hostname === String(hostname || 'PC') && h.ip === cleanIp && h.event === 'activation')
+    ),
+  ].slice(0, 20);
+
   const updated = {
     ...user,
     name: String(name || '').trim() || user.name,
@@ -1004,6 +1337,11 @@ export async function activateLicenseOnCloud({
     studioName: String(studioName || '').trim() || user.studioName,
     boundMachineId: machineFingerprint,
     boundHostname: String(hostname || 'PC'),
+    lastIp: cleanIp,
+    lastLocation: location,
+    lastOs: parsedUa.os,
+    lastBrowser: parsedUa.browser,
+    deviceHistory: nextHistory,
     activatedAt: user.activatedAt || now,
     lastSeenAt: now,
     updatedAt: now,
@@ -1025,7 +1363,13 @@ export async function activateLicenseOnCloud({
   return { ...hydrated, centralSig, centralPubKey: getCentralPublicKeyPem() };
 }
 
-export async function verifyHeartbeatOnCloud({ licenseCode, machineFingerprint, hostname }) {
+export async function verifyHeartbeatOnCloud({
+  licenseCode,
+  machineFingerprint,
+  hostname,
+  ip = '',
+  userAgent = '',
+}) {
   const user = findLicenseUserByCode(licenseCode);
   if (!user) {
     return { ok: false, exists: false, deleted: true, error: 'Conta excluída pelo administrador.' };
@@ -1038,10 +1382,52 @@ export async function verifyHeartbeatOnCloud({ licenseCode, machineFingerprint, 
       error: 'Licença desvinculada deste computador pelo administrador.',
     };
   }
+  const now = new Date().toISOString();
+  const cleanIp = normalizeCloudIp(ip);
+  const parsedUa = parseCloudUserAgent(userAgent, hostname || user.boundHostname);
+  const location =
+    cleanIp && cleanIp !== '0.0.0.0'
+      ? cleanIp === user.lastIp && user.lastLocation?.label
+        ? user.lastLocation
+        : await resolveCloudIpGeo(cleanIp, 1000)
+      : user.lastLocation || defaultCloudLocation(cleanIp);
+
+  const prevHistory = Array.isArray(user.deviceHistory) ? user.deviceHistory : [];
+  let nextHistory = prevHistory;
+  const lastEntry = prevHistory[0];
+  if (
+    cleanIp &&
+    cleanIp !== '0.0.0.0' &&
+    (!lastEntry || lastEntry.ip !== cleanIp || lastEntry.hostname !== String(hostname || user.boundHostname || 'PC'))
+  ) {
+    nextHistory = [
+      {
+        id: `udev-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+        hostname: String(hostname || user.boundHostname || 'PC'),
+        machineId: String(machineFingerprint || user.boundMachineId || '').slice(0, 18),
+        ip: cleanIp,
+        location,
+        os: parsedUa.os,
+        browser: parsedUa.browser,
+        deviceType: parsedUa.deviceType,
+        event: 'heartbeat',
+        seenAt: now,
+      },
+      ...prevHistory,
+    ].slice(0, 20);
+  } else if (lastEntry) {
+    nextHistory = [{ ...lastEntry, seenAt: now, location }, ...prevHistory.slice(1)];
+  }
+
   const updated = {
     ...user,
     boundHostname: String(hostname || '') || user.boundHostname,
-    lastSeenAt: new Date().toISOString(),
+    lastIp: cleanIp && cleanIp !== '0.0.0.0' ? cleanIp : user.lastIp || '',
+    lastLocation: location,
+    lastOs: parsedUa.os || user.lastOs || '',
+    lastBrowser: parsedUa.browser || user.lastBrowser || '',
+    deviceHistory: nextHistory,
+    lastSeenAt: now,
   };
   delete updated.isExpired;
   await putItem('license_users', user.id, updated);
@@ -1613,4 +1999,334 @@ export async function deleteCloudExtension(id) {
   await deleteItem('cloud_extensions', cleanId);
   broadcastOtaEvent('extensions_catalog_updated', { id: cleanId, deleted: true });
   return { ok: true, id: cleanId };
+}
+
+// =========================================================================
+// RASTREADOR CLOUD DE DISPOSITIVOS & SESSÕES (USUÁRIO + ADMIN)
+// =========================================================================
+export function getMyAccountDevicesOnCloud({ licenseCode, machineFingerprint }) {
+  const user = findLicenseUserByCode(licenseCode);
+  if (!user) {
+    throw new Error('Licença não encontrada na Central.');
+  }
+  if (user.boundMachineId && machineFingerprint && user.boundMachineId !== machineFingerprint) {
+    throw new Error('Dispositivo não corresponde à licença vinculada.');
+  }
+  const liveClients = listConnectedOtaClients();
+  const matchingClient = liveClients.find(
+    (c) =>
+      (user.boundMachineId && c.machineId && c.machineId === user.boundMachineId) ||
+      (user.boundHostname && c.hostname && c.hostname.toLowerCase() === user.boundHostname.toLowerCase())
+  );
+  return {
+    ok: true,
+    account: {
+      userId: user.id,
+      name: user.name,
+      studioName: user.studioName,
+      licenseCode: user.licenseCode,
+      planType: user.planType || 'vitalicio',
+      boundHostname: user.boundHostname || '',
+      boundMachineId: user.boundMachineId ? user.boundMachineId.slice(0, 12) : '',
+      lastIp: matchingClient?.ip || user.lastIp || '',
+      lastLocation: matchingClient?.location || user.lastLocation || defaultCloudLocation(user.lastIp || ''),
+      activatedAt: user.activatedAt || '',
+      lastSeenAt: matchingClient ? new Date().toISOString() : user.lastSeenAt || '',
+      onlineNow: Boolean(matchingClient),
+      appVersion: matchingClient?.version || '',
+    },
+    devices: Array.isArray(user.deviceHistory) ? user.deviceHistory : [],
+  };
+}
+
+export function getCloudAdminTrackerOverview(currentTokenRaw = '') {
+  const currentToken = String(currentTokenRaw || '').trim();
+  const currentSessionId = currentToken ? makeSessionPublicId(currentToken) : '';
+  const nowMs = Date.now();
+  const ONLINE_WINDOW_MS = 4 * 60 * 1000;
+
+  const activeById = new Map();
+  for (const s of listItems('admin_sessions')) {
+    if (Date.parse(s.expiresAt || 0) <= nowMs) {
+      void deleteItem('admin_sessions', s.token);
+      continue;
+    }
+    const sid = s.sessionId || makeSessionPublicId(s.token);
+    activeById.set(sid, s);
+  }
+
+  const sseBySessionId = new Set(
+    Array.from(adminClients.values())
+      .map((c) => c.sessionId)
+      .filter(Boolean)
+  );
+
+  // Mescla sessões ativas + histórico recente sem expor tokens
+  const mergedMap = new Map();
+  for (const h of listItems('admin_login_history')) {
+    const sid = h.sessionId || h.id;
+    if (!sid) continue;
+    mergedMap.set(sid, { ...h, sessionId: sid });
+  }
+  for (const [sid, s] of activeById.entries()) {
+    const copy = { ...s, sessionId: sid };
+    delete copy.token;
+    mergedMap.set(sid, copy);
+  }
+
+  const adminSessions = Array.from(mergedMap.values())
+    .map((item) => {
+      const isActive = activeById.has(item.sessionId);
+      const isCurrent = Boolean(currentSessionId && item.sessionId === currentSessionId);
+      const lastMs = Date.parse(item.lastSeenAt || item.loginAt || item.createdAt || 0) || 0;
+      const onlineNow =
+        isActive &&
+        (isCurrent || sseBySessionId.has(item.sessionId) || (lastMs > 0 && nowMs - lastMs <= ONLINE_WINDOW_MS));
+      const status = isActive
+        ? 'active'
+        : item.status === 'revoked' || item.status === 'logged_out'
+          ? item.status
+          : 'expired';
+      return {
+        id: item.sessionId,
+        adminUsername: item.username || 'admin',
+        adminName: item.name || 'Administrador',
+        adminRole: item.role || 'admin',
+        source: 'cloud',
+        ip: item.ip || '',
+        isLocal: isPrivateCloudIp(item.ip),
+        location: item.location || defaultCloudLocation(item.ip || ''),
+        os: item.os || 'Sistema',
+        browser: item.browser || 'Navegador',
+        deviceType: item.deviceType || 'desktop',
+        deviceName: item.deviceName || `${item.os || 'Sistema'} • ${item.browser || 'Navegador'}`,
+        hostname: item.hostname || '',
+        loggedInAt: item.loginAt || item.createdAt || '',
+        lastActivityAt: item.lastSeenAt || item.loginAt || item.createdAt || '',
+        expiresAt: item.expiresAt || '',
+        revokedAt: item.revokedAt || '',
+        revokedBy: item.revokedBy || '',
+        status,
+        isCurrentSession: isCurrent,
+        onlineNow,
+      };
+    })
+    .sort((a, b) => {
+      if (a.isCurrentSession !== b.isCurrentSession) return a.isCurrentSession ? -1 : 1;
+      if (a.onlineNow !== b.onlineNow) return a.onlineNow ? -1 : 1;
+      if ((a.status === 'active') !== (b.status === 'active')) return a.status === 'active' ? -1 : 1;
+      return String(b.lastActivityAt || b.loggedInAt || '').localeCompare(
+        String(a.lastActivityAt || a.loggedInAt || '')
+      );
+    });
+
+  const liveOta = listConnectedOtaClients();
+  const userDevices = listLicenseUsers()
+    .filter((u) => Boolean(u.boundMachineId || u.boundHostname || u.lastSeenAt))
+    .map((u) => {
+      const live = liveOta.find(
+        (c) =>
+          (u.boundMachineId && c.machineId && c.machineId === u.boundMachineId) ||
+          (u.boundHostname && c.hostname && c.hostname.toLowerCase() === u.boundHostname.toLowerCase())
+      );
+      const lastMs = Date.parse(u.lastSeenAt || 0) || 0;
+      const onlineNow = Boolean(live) || (lastMs > 0 && nowMs - lastMs <= 3 * 60 * 1000);
+      return {
+        userId: u.id,
+        userName: u.name,
+        studioName: u.studioName || '',
+        licenseCode: u.licenseCode,
+        planType: u.planType || (u.accessType === 'temporary' ? 'momentaneo' : 'vitalicio'),
+        status: u.status,
+        hostname: live?.hostname || u.boundHostname || 'PC Vinculado',
+        machineId: u.boundMachineId || live?.machineId || '',
+        ip: live?.ip || u.lastIp || '',
+        location: live?.location || u.lastLocation || defaultCloudLocation(live?.ip || u.lastIp || ''),
+        os: u.lastOs || 'Windows',
+        browser: u.lastBrowser || 'Fluxo CAD Desktop',
+        appVersion: live?.version || '',
+        activatedAt: u.activatedAt || '',
+        lastSeenAt: live ? new Date().toISOString() : u.lastSeenAt || '',
+        onlineNow,
+        deviceHistoryCount: Array.isArray(u.deviceHistory) ? u.deviceHistory.length : 0,
+      };
+    })
+    .sort((a, b) => {
+      if (a.onlineNow !== b.onlineNow) return a.onlineNow ? -1 : 1;
+      return String(b.lastSeenAt || '').localeCompare(String(a.lastSeenAt || ''));
+    });
+
+  const failedLogins = listItems('admin_failed_logins').map((f) => ({
+    id: f.id,
+    kind: f.kind || 'admin_login_failed',
+    severity: f.severity || 'danger',
+    title: `Tentativa falha de login Admin (${f.username || 'desconhecido'})`,
+    detail: `${f.deviceName || f.os || 'Dispositivo'} • IP ${f.ip} • ${f.location?.label || 'Localidade desconhecida'} — ${f.reason || ''}`,
+    ip: f.ip || '',
+    location: f.location || defaultCloudLocation(f.ip || ''),
+    createdAt: f.createdAt || '',
+  }));
+
+  const antiPiracyFails = listAuditLogs(80)
+    .filter((l) => ['machine_mismatch', 'wrong_code', 'banned_attempt', 'expired_attempt'].includes(l.eventType))
+    .map((l) => ({
+      id: l.id,
+      kind: l.eventType,
+      severity: l.eventType === 'machine_mismatch' ? 'danger' : 'warning',
+      title:
+        l.eventType === 'machine_mismatch'
+          ? `Tentativa de clonar licença (${l.licenseCode})`
+          : `Tentativa bloqueada (${l.eventType})`,
+      detail: `${l.userName || l.hostname || 'PC'} • IP ${l.ip || '-'} — ${l.detail || ''}`,
+      ip: l.ip || '',
+      location: defaultCloudLocation(l.ip || ''),
+      createdAt: l.createdAt || '',
+    }));
+
+  const failedAttempts = [...failedLogins, ...antiPiracyFails]
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+    .slice(0, 80);
+
+  const blockedIps = listItems('blocked_ips').sort((a, b) =>
+    String(b.blockedAt || '').localeCompare(String(a.blockedAt || ''))
+  );
+
+  return {
+    ok: true,
+    mode: 'cloud',
+    currentSessionId,
+    adminSessions,
+    userDevices,
+    connectedOtaClients: liveOta,
+    failedAttempts,
+    blockedIps,
+    stats: {
+      onlineAdminSessions: adminSessions.filter((s) => s.onlineNow).length,
+      activeAdminSessions: adminSessions.filter((s) => s.status === 'active').length,
+      totalAdminLogins: adminSessions.length,
+      onlineUserDevices: userDevices.filter((u) => u.onlineNow).length,
+      trackedUserDevices: userDevices.length,
+      failedAttemptsCount: failedAttempts.length,
+      blockedIpsCount: blockedIps.length,
+    },
+    generatedAt: new Date().toISOString(),
+  };
+}
+
+export async function revokeCloudAdminSession(sessionId, actorName = 'Admin') {
+  const cleanId = String(sessionId || '').trim();
+  if (!cleanId) throw new Error('ID de sessão inválido.');
+  const now = new Date().toISOString();
+  let foundToken = null;
+  for (const s of listItems('admin_sessions')) {
+    const sid = s.sessionId || makeSessionPublicId(s.token);
+    if (sid === cleanId) {
+      foundToken = s.token;
+      break;
+    }
+  }
+  if (foundToken) {
+    await deleteItem('admin_sessions', foundToken);
+  }
+  const hist = getItem('admin_login_history', cleanId);
+  if (hist) {
+    await putItem('admin_login_history', cleanId, {
+      ...hist,
+      status: 'revoked',
+      revokedAt: now,
+      revokedBy: actorName,
+    });
+  } else if (!foundToken) {
+    throw new Error('Sessão administrativa não encontrada.');
+  }
+
+  for (const [id, c] of adminClients.entries()) {
+    if (c.sessionId === cleanId) {
+      try {
+        c.res.write(
+          `event: session_revoked\ndata: ${JSON.stringify({ reason: `Sessão desconectada por ${actorName}` })}\n\n`
+        );
+        c.res.end();
+      } catch {
+        // ignore
+      }
+      adminClients.delete(id);
+    }
+  }
+
+  await logAuditEvent({
+    eventType: 'admin_session_revoked',
+    detail: `[${actorName}] Sessão Admin ${cleanId} desconectada remotamente.`,
+  });
+  broadcastOtaEvent('admin_tracker_changed', { action: 'session_revoked', sessionId: cleanId });
+  return { ok: true, sessionId: cleanId, revokedActive: Boolean(foundToken) };
+}
+
+export async function revokeAllOtherCloudAdminSessions(currentTokenRaw, actorName = 'Admin') {
+  const currentToken = String(currentTokenRaw || '').trim();
+  const currentSessionId = currentToken ? makeSessionPublicId(currentToken) : '';
+  const now = new Date().toISOString();
+  let count = 0;
+
+  for (const s of listItems('admin_sessions')) {
+    const sid = s.sessionId || makeSessionPublicId(s.token);
+    if (s.token === currentToken || sid === currentSessionId) continue;
+    await deleteItem('admin_sessions', s.token);
+    const hist = getItem('admin_login_history', sid);
+    if (hist) {
+      await putItem('admin_login_history', sid, {
+        ...hist,
+        status: 'revoked',
+        revokedAt: now,
+        revokedBy: actorName,
+      });
+    }
+    count += 1;
+  }
+
+  for (const [id, c] of adminClients.entries()) {
+    if (c.sessionId && c.sessionId === currentSessionId) continue;
+    try {
+      c.res.write(
+        `event: session_revoked\ndata: ${JSON.stringify({ reason: `Todas as outras sessões Admin foram encerradas por ${actorName}` })}\n\n`
+      );
+      c.res.end();
+    } catch {
+      // ignore
+    }
+    adminClients.delete(id);
+  }
+
+  await logAuditEvent({
+    eventType: 'admin_sessions_revoked_all',
+    detail: `[${actorName}] ${count} outra(s) sessão(ões) administrativa(s) encerrada(s).`,
+  });
+  broadcastOtaEvent('admin_tracker_changed', { action: 'sessions_revoked_others', count });
+  return { ok: true, revokedCount: count };
+}
+
+export async function disconnectCloudUserDevice(userId, actorName = 'Admin') {
+  const existing = findLicenseUserById(userId);
+  if (!existing) throw new Error('Usuário não encontrado.');
+  const prevMachineId = existing.boundMachineId;
+  const updated = await updateLicenseUser(userId, { unbindMachine: true }, actorName);
+  let disconnectedSockets = 0;
+  for (const [id, c] of otaClients.entries()) {
+    if (
+      (prevMachineId && c.machineId === prevMachineId) ||
+      (existing.boundHostname && c.hostname && c.hostname.toLowerCase() === existing.boundHostname.toLowerCase())
+    ) {
+      try {
+        c.res.write(
+          `event: license_changed\ndata: ${JSON.stringify({ action: 'unbound', userId })}\n\n`
+        );
+        c.res.end();
+      } catch {
+        // ignore
+      }
+      otaClients.delete(id);
+      disconnectedSockets += 1;
+    }
+  }
+  return { ok: true, user: updated, disconnectedSockets };
 }

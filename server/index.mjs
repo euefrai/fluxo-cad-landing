@@ -6,6 +6,7 @@ import {
   activateLicenseOnCloud,
   approvePaymentOrder,
   banLicenseUser,
+  blockCloudIp,
   changeAdminPasswordCloud,
   clearAuditLogs,
   createAdminAccount,
@@ -17,14 +18,18 @@ import {
   deleteCloudExtension,
   deleteLicenseUser,
   deletePaymentOrder,
+  disconnectCloudUserDevice,
   findLicenseOrderById,
   generateUniqueLicenseCode,
   getCentralPublicKeyPem,
+  getCloudAdminTrackerOverview,
   getCloudHealthSummary,
   getDistributionSettings,
   getLatestOtaManifest,
+  getMyAccountDevicesOnCloud,
   getOtaBundleLocalPath,
   initCentralCloud,
+  isCloudIpBlocked,
   listAdminAccounts,
   listAuditLogs,
   listCloudAnnouncements,
@@ -40,8 +45,11 @@ import {
   registerAdminSseClient,
   registerOtaSseClient,
   rejectPaymentOrder,
+  revokeAllOtherCloudAdminSessions,
+  revokeCloudAdminSession,
   saveDistributionSettings,
   unbanLicenseUser,
+  unblockCloudIp,
   updateLicenseUser,
   upsertCloudExtension,
   validateAdminSession,
@@ -286,6 +294,10 @@ async function startCloudServer() {
     // 3. Licenciamento Remoto (Ativação, Heartbeat, Pedidos PIX)
     if (pathname === '/api/license/central-activate' && req.method === 'POST') {
       const ip = getClientIp(req);
+      if (isCloudIpBlocked(ip)) {
+        sendJson(res, 403, { ok: false, blocked: true, error: 'Este IP está bloqueado pela Central de Segurança.' });
+        return;
+      }
       const rl = checkRateLimit('activate', ip, 20, 5 * 60 * 1000);
       if (!rl.allowed) {
         res.setHeader('Retry-After', String(rl.retryAfterSec));
@@ -297,7 +309,11 @@ async function startCloudServer() {
       }
       try {
         const body = await parseJsonBody(req);
-        const user = await activateLicenseOnCloud({ ...body, ip });
+        const user = await activateLicenseOnCloud({
+          ...body,
+          ip,
+          userAgent: String(req.headers['user-agent'] || ''),
+        });
         sendJson(res, 200, { ok: true, user });
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Erro na ativação.';
@@ -310,10 +326,28 @@ async function startCloudServer() {
     if (pathname === '/api/license/central-heartbeat' && req.method === 'POST') {
       try {
         const body = await parseJsonBody(req);
-        const result = await verifyHeartbeatOnCloud(body);
+        const result = await verifyHeartbeatOnCloud({
+          ...body,
+          ip: getClientIp(req),
+          userAgent: String(req.headers['user-agent'] || ''),
+        });
         sendJson(res, 200, result);
       } catch (err) {
         sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Erro no heartbeat.' });
+      }
+      return;
+    }
+
+    if (pathname === '/api/license/my-devices' && req.method === 'POST') {
+      try {
+        const body = await parseJsonBody(req);
+        const result = getMyAccountDevicesOnCloud(body);
+        sendJson(res, 200, result);
+      } catch (err) {
+        sendJson(res, 403, {
+          ok: false,
+          error: err instanceof Error ? err.message : 'Não foi possível consultar os dispositivos da conta.',
+        });
       }
       return;
     }
@@ -425,7 +459,12 @@ async function startCloudServer() {
 
     // 6. Autenticação & API Completa Multi-Admin (/api/admin/*)
     if (pathname === '/api/admin/auth/login' && req.method === 'POST') {
-      const rl = checkRateLimit('admin_login', getClientIp(req), 10, 5 * 60 * 1000);
+      const ip = getClientIp(req);
+      if (isCloudIpBlocked(ip)) {
+        sendJson(res, 403, { ok: false, blocked: true, error: 'Este IP está bloqueado pela segurança da Central.' });
+        return;
+      }
+      const rl = checkRateLimit('admin_login', ip, 10, 5 * 60 * 1000);
       if (!rl.allowed) {
         res.setHeader('Retry-After', String(rl.retryAfterSec));
         sendJson(res, 429, {
@@ -436,7 +475,11 @@ async function startCloudServer() {
       }
       try {
         const body = await parseJsonBody(req);
-        const result = await loginAdminCloud(body);
+        const result = await loginAdminCloud({
+          ...body,
+          ip,
+          userAgent: String(body.userAgent || req.headers['user-agent'] || ''),
+        });
         sendJson(res, result.ok ? 200 : 401, result);
       } catch {
         sendJson(res, 400, { ok: false, error: 'Requisição inválida.' });
@@ -474,7 +517,70 @@ async function startCloudServer() {
       const actorLabel = auth.admin.username || auth.admin.name || 'Admin';
 
       if (pathname === '/api/admin/events' && req.method === 'GET') {
-        registerAdminSseClient(req, res, auth.admin);
+        registerAdminSseClient(req, res, auth.admin, auth.session?.sessionId || '');
+        return;
+      }
+
+      // Rastreador Cloud de Dispositivos & Sessões Admin (/api/admin/tracker/*)
+      if (pathname === '/api/admin/tracker/overview' && req.method === 'GET') {
+        sendJson(res, 200, getCloudAdminTrackerOverview(token));
+        return;
+      }
+
+      if (pathname === '/api/admin/tracker/sessions/revoke-others' && req.method === 'POST') {
+        try {
+          sendJson(res, 200, await revokeAllOtherCloudAdminSessions(token, actorLabel));
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Erro ao revogar sessões.' });
+        }
+        return;
+      }
+
+      const cloudAdmRevoke = pathname.match(/^\/api\/admin\/tracker\/sessions\/([^/]+)\/revoke$/);
+      if (cloudAdmRevoke && req.method === 'POST') {
+        try {
+          sendJson(
+            res,
+            200,
+            await revokeCloudAdminSession(decodeURIComponent(cloudAdmRevoke[1]), actorLabel)
+          );
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Erro ao desconectar sessão.' });
+        }
+        return;
+      }
+
+      const cloudUserDisc = pathname.match(/^\/api\/admin\/tracker\/user-devices\/([^/]+)\/disconnect$/);
+      if (cloudUserDisc && req.method === 'POST') {
+        try {
+          sendJson(
+            res,
+            200,
+            await disconnectCloudUserDevice(decodeURIComponent(cloudUserDisc[1]), actorLabel)
+          );
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Erro ao desconectar dispositivo.' });
+        }
+        return;
+      }
+
+      if (pathname === '/api/admin/tracker/block-ip' && req.method === 'POST') {
+        try {
+          const body = await parseJsonBody(req);
+          sendJson(res, 200, await blockCloudIp({ ip: body.ip, reason: body.reason, actorName: actorLabel }));
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Erro ao bloquear IP.' });
+        }
+        return;
+      }
+
+      if (pathname === '/api/admin/tracker/unblock-ip' && req.method === 'POST') {
+        try {
+          const body = await parseJsonBody(req);
+          sendJson(res, 200, await unblockCloudIp({ ip: body.ip, actorName: actorLabel }));
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Erro ao desbloquear IP.' });
+        }
         return;
       }
 
