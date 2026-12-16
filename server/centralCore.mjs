@@ -188,32 +188,32 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v1.2.4 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v1.2.5 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has124OrNewer = existingReleases.some((r) => {
+  const has125OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '1.2.4' || v.localeCompare('1.2.4', undefined, { numeric: true }) > 0;
+    return v === '1.2.5' || v.localeCompare('1.2.5', undefined, { numeric: true }) > 0;
   });
-  if (!has124OrNewer) {
-    await putItem('ota_releases', 'rel-1.2.4-github', {
-      releaseId: 'rel-1.2.4-github',
-      version: '1.2.4',
+  if (!has125OrNewer) {
+    await putItem('ota_releases', 'rel-1.2.5-github', {
+      releaseId: 'rel-1.2.5-github',
+      version: '1.2.5',
       notes:
-        'v1.2.4: Painel de Saúde & Otimização SQLite .FXC (PRAGMA integrity_check + VACUUM), Fechamento com envio direto via Bot + QR PIX e Fila Futura, Agenda com Drag & Drop e alertas de carga diária (el.), Trabalhos com filtros rápidos, mover etapa em lote e totais dinâmicos, Kanban com totais por coluna e botão Avisar WA 1-clique, além de estabilidade global no servidor e automações unificadas.',
-      publishedAt: '2026-12-15T22:14:36.693Z',
+        'v1.2.5: Envio do Cartão 3D (4 vistas) pelo Bot WhatsApp + mover para Aprovação, Ordem de Serviço com QR Code de bancada + Bot, Lembrete de Pagamento via Bot/Fila/SMTP, CRM de Clientes com ordenação estratégica/pendências/inatividade/Chat Bot, Reajuste Percentual em Lote (%) na tabela de preços, DRE corrigida e exportável em CSV, Resumo do Dia via Bot, janela Electron multi-monitor e fix na API de Bots.',
+      publishedAt: '2026-12-16T01:29:32.559Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
       fileCount: 63,
-      sizeBytes: 1472912,
-      sha256: '168c6fd03bab313e4af68248ebae6c2371a65fc0a2d0f8a769c5241facd87b51',
+      sizeBytes: 1483998,
+      sha256: '4b7cf80ef2fd9a99ab08026d77a407a4cf98e665b3c645c218e44c385f406a61',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.4/fluxo-cad-ota-v1.2.4.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.5/fluxo-cad-ota-v1.2.5.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v1.2.4.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v1.2.5.bundle.gz',
     });
   }
 
-  // Atualiza automaticamente o link do instalador oficial na landing page caso ainda aponte para versão antiga (< 1.2.4)
+  // Atualiza automaticamente o link do instalador oficial na landing page caso ainda aponte para versão antiga (< 1.2.5)
   const savedDist = getMetaValue('distribution_settings', null);
   if (savedDist && typeof savedDist === 'object') {
     const curVer = String(savedDist.installerVersion || '').replace(/^v/, '');
@@ -222,13 +222,13 @@ export async function initCentralCloud() {
       !curUrl || curUrl.includes('github.com/euefrai/fluxo-cad-landing/releases/download/');
     if (
       isOfficialGithubUrl &&
-      (!curVer || curVer.localeCompare('1.2.4', undefined, { numeric: true }) < 0)
+      (!curVer || curVer.localeCompare('1.2.5', undefined, { numeric: true }) < 0)
     ) {
       await setMetaValue('distribution_settings', {
         ...savedDist,
         installerUrl:
-          'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.4/FluxoCAD-Setup-1.2.4.exe',
-        installerVersion: '1.2.4',
+          'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.5/FluxoCAD-Setup-1.2.5.exe',
+        installerVersion: '1.2.5',
       });
     }
   }
@@ -442,9 +442,9 @@ export function getDistributionSettings() {
     supportWhatsapp: String(saved.supportWhatsapp || '5521980202308'),
     installerUrl: String(
       saved.installerUrl ||
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.4/FluxoCAD-Setup-1.2.4.exe'
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.5/FluxoCAD-Setup-1.2.5.exe'
     ),
-    installerVersion: String(saved.installerVersion || '1.2.4'),
+    installerVersion: String(saved.installerVersion || '1.2.5'),
   };
 }
 
