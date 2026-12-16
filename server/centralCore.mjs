@@ -188,28 +188,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v2.0.1 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v2.1.0 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has201OrNewer = existingReleases.some((r) => {
+  const has210OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '2.0.1' || v.localeCompare('2.0.1', undefined, { numeric: true }) > 0;
+    return v === '2.1.0' || v.localeCompare('2.1.0', undefined, { numeric: true }) > 0;
   });
-  if (!has201OrNewer) {
-    await putItem('ota_releases', 'rel-2.0.1-github', {
-      releaseId: 'rel-2.0.1-github',
-      version: '2.0.1',
+  if (!has210OrNewer) {
+    await putItem('ota_releases', 'rel-2.1.0-github', {
+      releaseId: 'rel-2.1.0-github',
+      version: '2.1.0',
       notes:
-        'v2.0.1: Tour Guiado Interativo Profundo em 16 Capítulos (com Spotlight real na tela, anatomia de cada botão/card, passo a passo, dicas pro, ações ao vivo e narração por voz) + correção definitiva de contraste no modo claro (isolando dark:* do tema do Windows no Tailwind v4).',
-      publishedAt: '2026-12-16T05:16:03.241Z',
+        'v2.1.0: WhatsApp Completo na Central de Bots — Excluir Mensagem (Apagar para Todos no WhatsApp via Baileys + Apagar só local + sincronização de revogação remota), Responder com setinha pra esquerda e citação nativa (texto, mídia, voz e figurinhas), Reações com emoji ao vivo + Spotlight atualizado (Estoque, Tour 16 caps., Enterprise, Portal), guia de Atalhos e indicador de Operador RBAC na Barra Lateral.',
+      publishedAt: '2026-12-16T11:56:28.944Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
       fileCount: 73,
-      sizeBytes: 1613779,
-      sha256: 'a4f8ca65e8156484f09a259ea3eaf9733cb76e1ba8a1d9a1f5970797c6f60df7',
+      sizeBytes: 1623533,
+      sha256: '8c1ebd8c5a3d616084fc09075d3b3a902827c32c40bde5396c86b42078b6769b',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.0.1/fluxo-cad-ota-v2.0.1.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.1.0/fluxo-cad-ota-v2.1.0.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v2.0.1.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v2.1.0.bundle.gz',
     });
   }
 
