@@ -350,6 +350,7 @@ async function startCloudServer() {
         const authHeader = String(req.headers.authorization || '');
         const providedSecret =
           String(req.headers['x-webhook-secret'] || '').trim() ||
+          String(req.headers['asaas-access-token'] || '').trim() ||
           (authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '') ||
           String(urlObj.searchParams.get('secret') || '').trim();
         const result = await processPaymentWebhook({ gateway, payload, providedSecret });

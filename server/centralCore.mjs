@@ -188,32 +188,32 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v1.2.6 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v2.0.0 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has126OrNewer = existingReleases.some((r) => {
+  const has200OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '1.2.6' || v.localeCompare('1.2.6', undefined, { numeric: true }) > 0;
+    return v === '2.0.0' || v.localeCompare('2.0.0', undefined, { numeric: true }) > 0;
   });
-  if (!has126OrNewer) {
-    await putItem('ota_releases', 'rel-1.2.6-github', {
-      releaseId: 'rel-1.2.6-github',
-      version: '1.2.6',
+  if (!has200OrNewer) {
+    await putItem('ota_releases', 'rel-2.0.0-github', {
+      releaseId: 'rel-2.0.0-github',
+      version: '2.0.0',
       notes:
-        'v1.2.6: Central de Configurações unificada com busca interna, toques/alertas WhatsApp e Saúde/Otimização SQLite .FXC, Spotlight Global (Ctrl+P) com busca em contatos do WhatsApp e atalho Ctrl+,, Fluxo AI integrado a cobrança QR PIX via Bot, figurinhas, fila futura, campanhas, reagendamento, reajuste % em lote, PINs, radar de inativos e sobrecarga da agenda + 8 novas Skills de fábrica.',
-      publishedAt: '2026-12-16T03:34:38.191Z',
+        'v2.0.0 Enterprise: SQLite Nativo WAL + Patch Incremental, Criptografia LGPD AES-256-GCM (.fxc.enc) + Nuvem, IA Roteador Dinâmico Anti-413 + Telemetria, RBAC Multi-Operador (Ctrl+Shift+L) + Auditoria, Estoque CAD/CAM & Fresas + Lotes ANVISA + CMV Real na DRE, PIX Automático Webhook (Desktop + Nuvem), Portal Web Self-Service do Dentista com Visualizador 3D (/portal), Electron sandbox + Code Signing hook + CI/E2E.',
+      publishedAt: '2026-12-16T04:43:24.858Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
-      fileCount: 63,
-      sizeBytes: 1498739,
-      sha256: 'a7f0d3afac554e7379c9f1cb6de363168acde604b3df7a20b73abac4485a3bd7',
+      fileCount: 72,
+      sizeBytes: 1590029,
+      sha256: 'c57c3c0880f1767aca6d1f82ec221386edf5a66355bb750faa0003a99a4c35eb',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.6/fluxo-cad-ota-v1.2.6.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.0.0/fluxo-cad-ota-v2.0.0.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v1.2.6.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v2.0.0.bundle.gz',
     });
   }
 
-  // Atualiza automaticamente o link do instalador oficial na landing page caso ainda aponte para versão antiga (< 1.2.6)
+  // Atualiza automaticamente o link do instalador oficial na landing page caso ainda aponte para versão antiga (< 2.0.0)
   const savedDist = getMetaValue('distribution_settings', null);
   if (savedDist && typeof savedDist === 'object') {
     const curVer = String(savedDist.installerVersion || '').replace(/^v/, '');
@@ -222,13 +222,13 @@ export async function initCentralCloud() {
       !curUrl || curUrl.includes('github.com/euefrai/fluxo-cad-landing/releases/download/');
     if (
       isOfficialGithubUrl &&
-      (!curVer || curVer.localeCompare('1.2.6', undefined, { numeric: true }) < 0)
+      (!curVer || curVer.localeCompare('2.0.0', undefined, { numeric: true }) < 0)
     ) {
       await setMetaValue('distribution_settings', {
         ...savedDist,
         installerUrl:
-          'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.6/FluxoCAD-Setup-1.2.6.exe',
-        installerVersion: '1.2.6',
+          'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.0.0/FluxoCAD-Setup-2.0.0.exe',
+        installerVersion: '2.0.0',
       });
     }
   }
@@ -442,9 +442,9 @@ export function getDistributionSettings() {
     supportWhatsapp: String(saved.supportWhatsapp || '5521980202308'),
     installerUrl: String(
       saved.installerUrl ||
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v1.2.6/FluxoCAD-Setup-1.2.6.exe'
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.0.0/FluxoCAD-Setup-2.0.0.exe'
     ),
-    installerVersion: String(saved.installerVersion || '1.2.6'),
+    installerVersion: String(saved.installerVersion || '2.0.0'),
   };
 }
 
@@ -1101,6 +1101,53 @@ export async function createPaymentOrder(data = {}) {
 
   const id = `ord-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
   const now = new Date().toISOString();
+  let pixQrCode = '';
+  let pixQrBase64 = '';
+  let externalPaymentId = '';
+  let pixGateway = 'manual';
+
+  // Integração automática Mercado Pago PIX dinâmico na nuvem (quando MERCADOPAGO_ACCESS_TOKEN está no Render)
+  const mpToken = String(process.env.MERCADOPAGO_ACCESS_TOKEN || '').trim();
+  if (mpToken && orderAmount > 0 && !String(data.paymentMethod || '').startsWith('WEBHOOK:')) {
+    try {
+      const publicOrigin = String(process.env.PUBLIC_ORIGIN || 'https://fluxo-page.onrender.com').replace(/\/$/, '');
+      const webhookSecret = String(process.env.WEBHOOK_SECRET || '').trim();
+      const notificationUrl = webhookSecret
+        ? `${publicOrigin}/api/webhook/mercadopago?secret=${encodeURIComponent(webhookSecret)}`
+        : `${publicOrigin}/api/webhook/mercadopago`;
+      const mpResp = await fetch('https://api.mercadopago.com/v1/payments', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${mpToken}`,
+          'Content-Type': 'application/json',
+          'X-Idempotency-Key': id,
+        },
+        body: JSON.stringify({
+          transaction_amount: Number(orderAmount.toFixed(2)),
+          description: `Fluxo CAD — ${planOption === 'monthly' ? 'Mensal' : planOption === 'annual' ? 'Anual' : 'Vitalício'}`,
+          payment_method_id: 'pix',
+          external_reference: id,
+          notification_url: notificationUrl,
+          payer: {
+            email: email || 'comprador@fluxocad.com.br',
+            first_name: name.split(' ')[0].slice(0, 40),
+          },
+        }),
+        signal: AbortSignal.timeout(12000),
+      });
+      const mpData = await mpResp.json().catch(() => ({}));
+      if (mpResp.ok && mpData?.id) {
+        externalPaymentId = String(mpData.id);
+        pixQrCode = String(mpData?.point_of_interaction?.transaction_data?.qr_code || '');
+        const b64 = String(mpData?.point_of_interaction?.transaction_data?.qr_code_base64 || '');
+        pixQrBase64 = b64 ? `data:image/png;base64,${b64}` : '';
+        pixGateway = 'mercadopago';
+      }
+    } catch {
+      // fallback gracioso para PIX estático configurado
+    }
+  }
+
   const order = {
     id,
     name,
@@ -1111,6 +1158,10 @@ export async function createPaymentOrder(data = {}) {
     planOption,
     amount: orderAmount,
     paymentMethod: String(data.paymentMethod || 'PIX'),
+    pixGateway,
+    externalPaymentId,
+    pixQrCode,
+    pixQrBase64,
     receiptNote: String(data.receiptNote || '').trim(),
     status: 'pending',
     issuedUserId: '',
@@ -1207,6 +1258,7 @@ export async function deletePaymentOrder(orderId) {
  */
 export async function processPaymentWebhook({ gateway, payload, providedSecret }) {
   const expectedSecret = String(process.env.WEBHOOK_SECRET || '').trim();
+  const mpToken = String(process.env.MERCADOPAGO_ACCESS_TOKEN || '').trim();
   if (!expectedSecret) {
     return {
       ok: false,
@@ -1214,12 +1266,38 @@ export async function processPaymentWebhook({ gateway, payload, providedSecret }
       error: 'Webhook ainda não ativado. Defina WEBHOOK_SECRET nas variáveis de ambiente do Render.',
     };
   }
-  if (!providedSecret || providedSecret !== expectedSecret) {
+  const secretBufA = Buffer.from(String(providedSecret || ''), 'utf8');
+  const secretBufB = Buffer.from(expectedSecret, 'utf8');
+  const secretValid =
+    secretBufA.length === secretBufB.length && crypto.timingSafeEqual(secretBufA, secretBufB);
+  if (!secretValid) {
     return { ok: false, statusCode: 401, error: 'Assinatura/segredo do webhook inválido.' };
   }
 
+  let p = payload && typeof payload === 'object' ? payload : {};
+
+  // Se for notificação do Mercado Pago ({ data: { id } }), consulta status real na API oficial antes de liberar!
+  const gwLower = String(gateway || '').toLowerCase();
+  const mpPaymentId = String(p?.data?.id || (gwLower === 'mercadopago' ? p?.id : '') || '').trim();
+  if (gwLower === 'mercadopago' && mpToken && mpPaymentId && !p.status) {
+    try {
+      const checkResp = await fetch(
+        `https://api.mercadopago.com/v1/payments/${encodeURIComponent(mpPaymentId)}`,
+        {
+          headers: { Authorization: `Bearer ${mpToken}` },
+          signal: AbortSignal.timeout(10000),
+        }
+      );
+      if (checkResp.ok) {
+        const verified = await checkResp.json();
+        p = { ...p, ...verified };
+      }
+    } catch {
+      // prossegue com dados recebidos
+    }
+  }
+
   // Extrai dados do comprador nos formatos padrão de Mercado Pago / Asaas / Kiwify / Genérico
-  const p = payload && typeof payload === 'object' ? payload : {};
   const customer = p.customer || p.Customer || p.payer || p.buyer || {};
   const isPaid =
     p.status === 'approved' ||
@@ -1227,31 +1305,55 @@ export async function processPaymentWebhook({ gateway, payload, providedSecret }
     p.order_status === 'paid' ||
     p.event === 'PAYMENT_RECEIVED' ||
     p.event === 'PAYMENT_CONFIRMED' ||
-    p.action === 'payment.updated' ||
+    p.payment?.status === 'RECEIVED' ||
+    p.payment?.status === 'CONFIRMED' ||
     p.paid === true;
 
   if (!isPaid) {
     return { ok: true, ignored: true, message: 'Evento recebido e ignorado (status ainda não pago).' };
   }
 
-  const name = String(p.name || customer.full_name || customer.name || 'Cliente Vitalício').trim();
-  const email = String(p.email || customer.email || '').trim();
-  const phone = String(p.phone || customer.mobile || customer.phone || '').trim();
-  const refId = String(p.referenceId || p.order_id || p.payment?.id || p.data?.id || '').trim();
+  const externalRef = String(p.external_reference || p.payment?.externalReference || p.order_id || '').trim();
+  const refId = String(p.referenceId || p.id || p.payment?.id || p.data?.id || externalRef || '').trim();
 
-  // Evita duplicar licença caso o gateway reenvie o mesmo webhook
+  // 1. Tenta localizar pedido pendente criado no checkout da landing page pelo ID/externalPaymentId
+  const existingOrders = listLicenseOrders();
+  const matchedPending = existingOrders.find(
+    (o) =>
+      (externalRef && o.id === externalRef) ||
+      (refId && o.externalPaymentId && String(o.externalPaymentId) === refId)
+  );
+  if (matchedPending) {
+    const approved = await approvePaymentOrder(matchedPending.id, `Webhook:${gateway}`);
+    return {
+      ok: true,
+      matchedExistingOrder: true,
+      order: approved.order,
+      user: approved.user,
+      licenseCode: approved.user.licenseCode,
+    };
+  }
+
+  // 2. Evita duplicar licença caso o gateway reenvie o mesmo webhook
   if (refId) {
-    const dup = listLicenseOrders().find((o) => o.receiptNote.includes(`REF:${refId}`));
+    const dup = existingOrders.find((o) => String(o.receiptNote || '').includes(`REF:${refId}`));
     if (dup && dup.issuedLicenseCode) {
       return { ok: true, duplicate: true, order: dup, licenseCode: dup.issuedLicenseCode };
     }
   }
+
+  const name = String(
+    p.name || customer.full_name || customer.name || customer.first_name || 'Cliente Vitalício'
+  ).trim();
+  const email = String(p.email || customer.email || '').trim();
+  const phone = String(p.phone || customer.mobile || customer.phone || '').trim();
 
   const order = await createPaymentOrder({
     name,
     email,
     phone,
     studioName: String(p.studioName || ''),
+    planOption: p.planOption || 'lifetime',
     paymentMethod: `WEBHOOK:${String(gateway || 'auto').toUpperCase()}`,
     receiptNote: refId ? `Automático ${gateway} (REF:${refId})` : `Automático ${gateway}`,
   });
