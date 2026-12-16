@@ -188,28 +188,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v2.2.0 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v2.2.1 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has220OrNewer = existingReleases.some((r) => {
+  const has221OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '2.2.0' || v.localeCompare('2.2.0', undefined, { numeric: true }) > 0;
+    return v === '2.2.1' || v.localeCompare('2.2.1', undefined, { numeric: true }) > 0;
   });
-  if (!has220OrNewer) {
-    await putItem('ota_releases', 'rel-2.2.0-github', {
-      releaseId: 'rel-2.2.0-github',
-      version: '2.2.0',
+  if (!has221OrNewer) {
+    await putItem('ota_releases', 'rel-2.2.1-github', {
+      releaseId: 'rel-2.2.1-github',
+      version: '2.2.1',
       notes:
-        'v2.2.0: WhatsApp Pro (editar no WhatsApp + sincronização de edições remotas, encaminhar, digitando/gravando ao vivo, fixar chat, filtro Não lidas e botão +Caso), JobModal com Estoque/Lote ANVISA e baixa automática, Kanban Pro + Radar Operacional Enterprise no Dashboard, Fechamento Pro (CSV/aging/Lote ANVISA), Portal /portal com QR PIX offline + WhatsApp Lab, Fluxo AI Pro (delete/reply/edit/react/forward + export MD + telemetria Anti-413) e lazy-load do sql.js + PATCH incremental na LAN.',
-      publishedAt: '2026-12-16T13:38:49.351Z',
+        'v2.2.1 (Hotfix): corrige erro de inicialização TDZ em openInteractiveTour na tela principal + todos os recursos da v2.2.0 (WhatsApp Pro, Estoque ANVISA no Trabalho, Radar Enterprise no Dashboard, Fechamento CSV/Aging, Portal PIX QR offline, Fluxo AI Pro e SQLite lazy-load/PATCH LAN).',
+      publishedAt: '2026-12-16T14:57:32.112Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
       fileCount: 73,
-      sizeBytes: 1640455,
-      sha256: '25baa13bdfa5dd92beb5609bddff97c2dd1335d14255f47cf2d7ae8394907b7e',
+      sizeBytes: 1640499,
+      sha256: '9de641f44660eb0c8c7f9e1d2e86be4128c7633cb2cb2f2070ac18922547b5ea',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.2.0/fluxo-cad-ota-v2.2.0.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.2.1/fluxo-cad-ota-v2.2.1.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v2.2.0.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v2.2.1.bundle.gz',
     });
   }
 
