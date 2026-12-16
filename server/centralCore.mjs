@@ -200,12 +200,12 @@ export async function initCentralCloud() {
       version: '2.3.0',
       notes:
         'v2.3.0: Fluxo Store (aba Extensões estilo VS Code), Terminal Windows Pro (/cmd & /powershell com segurança em 3 níveis e card de autorização editável), Gerenciador de Serviços em 2º Plano (Hermes Proxy/Agent sem janela preta + logs ao vivo), Hub de IAs Locais, Vozes Kokoro, Biblioteca 3D STL, Pacotes de Macros, Temas e Catálogo Cloud.',
-      publishedAt: '2026-12-16T15:45:43.915Z',
+      publishedAt: '2026-12-16T15:52:08.011Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
       fileCount: 80,
-      sizeBytes: 1720376,
-      sha256: '20f103000a0afb787050a87fb962451f36f084bd79141b0d79638dc23cf899ec',
+      sizeBytes: 1720474,
+      sha256: 'bd02387cf97aea61547a4d9d47cf8b85a3a872d4e47d302e1e860e28cf683525',
       downloadUrl:
         'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.3.0/fluxo-cad-ota-v2.3.0.bundle.gz',
       storedLocally: false,
