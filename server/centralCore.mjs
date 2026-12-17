@@ -406,28 +406,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v2.5.1 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v2.5.2 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has251OrNewer = existingReleases.some((r) => {
+  const has252OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '2.5.1' || v.localeCompare('2.5.1', undefined, { numeric: true }) > 0;
+    return v === '2.5.2' || v.localeCompare('2.5.2', undefined, { numeric: true }) > 0;
   });
-  if (!has251OrNewer) {
-    await putItem('ota_releases', 'rel-2.5.1-github', {
-      releaseId: 'rel-2.5.1-github',
-      version: '2.5.1',
+  if (!has252OrNewer) {
+    await putItem('ota_releases', 'rel-2.5.2-github', {
+      releaseId: 'rel-2.5.2-github',
+      version: '2.5.2',
       notes:
-        'v2.5.1: Correção definitiva do travamento ao salvar fotos, vídeos, áudios, figurinhas e documentos/arquivos no WhatsApp do Fluxo CAD. Agora o salvamento ocorre instantaneamente em segundo plano direto na pasta Downloads\\Fluxo CAD sem abrir diálogos modais travados no Electron, com botão "Salvar foto" direto nas imagens, "Salvar no PC" e "Abrir arquivo" em documentos, opção "Salvar em Downloads" no clique direito e proteção will-download no Electron.',
-      publishedAt: '2026-12-16T23:29:20.385Z',
+        'v2.5.2: Correção completa contra tela preta/travamento no boot + inicialização instantânea (<1s) e redução de ~700 MB de RAM. O servidor HTTP sobe imediatamente antes dos subsistemas pesados (WhatsApp, Exocad, OTA e backup diário), Whisper STT passa a carregar apenas sob demanda, backups .FXC não falham mais se algum STL antigo estiver ausente, /api/extensions responde do cache instantaneamente e o app Electron ganhou recuperação automática de did-fail-load, cache pós-OTA e crash de renderização.',
+      publishedAt: '2026-12-17T02:28:43.044Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
       fileCount: 83,
-      sizeBytes: 1810729,
-      sha256: '4d0b238ed2e0b0ab9acb5f21a4176639eaa6641a5cda47012ed7c2043ee0c328',
+      sizeBytes: 1814628,
+      sha256: '7b4df150ed6d5af6f08b84a4c29f76c1461578f1b2866e4915a758b65c6d1e30',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.5.1/fluxo-cad-ota-v2.5.1.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.5.2/fluxo-cad-ota-v2.5.2.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v2.5.1.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v2.5.2.bundle.gz',
     });
   }
 
