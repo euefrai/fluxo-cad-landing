@@ -406,28 +406,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v2.6.0 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v2.6.1 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has260OrNewer = existingReleases.some((r) => {
+  const has261OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '2.6.0' || v.localeCompare('2.6.0', undefined, { numeric: true }) > 0;
+    return v === '2.6.1' || v.localeCompare('2.6.1', undefined, { numeric: true }) > 0;
   });
-  if (!has260OrNewer) {
-    await putItem('ota_releases', 'rel-2.6.0-github', {
-      releaseId: 'rel-2.6.0-github',
-      version: '2.6.0',
+  if (!has261OrNewer) {
+    await putItem('ota_releases', 'rel-2.6.1-github', {
+      releaseId: 'rel-2.6.1-github',
+      version: '2.6.1',
       notes:
-        'v2.6.0: Instruções Momentâneas e Recados Exclusivos por Contato no WhatsApp/Central de Bots! Deixe orientações temporárias específicas para qualquer pessoa (ex.: avisar que está dormindo/ocupado ou dar um recado personalizado quando o contato mandar mensagem), com validade automática (2h, 6h, Hoje, 24h, 3 dias, Sem prazo ou data exata), opção de uso único, prioridade máxima no prompt da IA sem pedir senha de cliente, gestão completa no chat, pelo Fluxo AI (Ctrl+K) ou remotamente pelo próprio WhatsApp do dono.',
-      publishedAt: '2026-12-17T03:20:38.745Z',
+        'v2.6.1: Chat do WhatsApp na Central de Bots muito maior e mais limpo! Viewport travado em altura total (sem sobreposição da barra flutuante do topo), cabeçalho unificado compacto, cabeçalho da conversa em 1 linha sem esmagar o nome do contato (com menu ⋯ para opções secundárias), barra de envio enxuta de 1 linha com campo auto-expansível, lista de contatos recolhível em 1 clique e botão de Tela Cheia direto no chat.',
+      publishedAt: '2026-12-17T04:07:06.690Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
       fileCount: 83,
-      sizeBytes: 1827900,
-      sha256: '1245f07cf1177f76c6c92075d3135eafa7c573e995cbb270575c334b0bd8737b',
+      sizeBytes: 1829749,
+      sha256: '04a22696e9a9492ad69437f2d049a90e39ff32ad031f48cba7895d3a6db1400f',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.6.0/fluxo-cad-ota-v2.6.0.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.6.1/fluxo-cad-ota-v2.6.1.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v2.6.0.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v2.6.1.bundle.gz',
     });
   }
 
