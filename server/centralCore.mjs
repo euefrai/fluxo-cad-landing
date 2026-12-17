@@ -406,28 +406,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v2.5.2 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v2.6.0 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has252OrNewer = existingReleases.some((r) => {
+  const has260OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '2.5.2' || v.localeCompare('2.5.2', undefined, { numeric: true }) > 0;
+    return v === '2.6.0' || v.localeCompare('2.6.0', undefined, { numeric: true }) > 0;
   });
-  if (!has252OrNewer) {
-    await putItem('ota_releases', 'rel-2.5.2-github', {
-      releaseId: 'rel-2.5.2-github',
-      version: '2.5.2',
+  if (!has260OrNewer) {
+    await putItem('ota_releases', 'rel-2.6.0-github', {
+      releaseId: 'rel-2.6.0-github',
+      version: '2.6.0',
       notes:
-        'v2.5.2: Correção completa contra tela preta/travamento no boot + inicialização instantânea (<1s) e redução de ~700 MB de RAM. O servidor HTTP sobe imediatamente antes dos subsistemas pesados (WhatsApp, Exocad, OTA e backup diário), Whisper STT passa a carregar apenas sob demanda, backups .FXC não falham mais se algum STL antigo estiver ausente, /api/extensions responde do cache instantaneamente e o app Electron ganhou recuperação automática de did-fail-load, cache pós-OTA e crash de renderização.',
-      publishedAt: '2026-12-17T02:28:43.044Z',
+        'v2.6.0: Instruções Momentâneas e Recados Exclusivos por Contato no WhatsApp/Central de Bots! Deixe orientações temporárias específicas para qualquer pessoa (ex.: avisar que está dormindo/ocupado ou dar um recado personalizado quando o contato mandar mensagem), com validade automática (2h, 6h, Hoje, 24h, 3 dias, Sem prazo ou data exata), opção de uso único, prioridade máxima no prompt da IA sem pedir senha de cliente, gestão completa no chat, pelo Fluxo AI (Ctrl+K) ou remotamente pelo próprio WhatsApp do dono.',
+      publishedAt: '2026-12-17T03:20:38.745Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
       fileCount: 83,
-      sizeBytes: 1814628,
-      sha256: '7b4df150ed6d5af6f08b84a4c29f76c1461578f1b2866e4915a758b65c6d1e30',
+      sizeBytes: 1827900,
+      sha256: '1245f07cf1177f76c6c92075d3135eafa7c573e995cbb270575c334b0bd8737b',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.5.2/fluxo-cad-ota-v2.5.2.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.6.0/fluxo-cad-ota-v2.6.0.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v2.5.2.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v2.6.0.bundle.gz',
     });
   }
 
