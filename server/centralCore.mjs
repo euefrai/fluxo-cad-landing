@@ -406,28 +406,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v2.6.1 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v2.6.2 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has261OrNewer = existingReleases.some((r) => {
+  const has262OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '2.6.1' || v.localeCompare('2.6.1', undefined, { numeric: true }) > 0;
+    return v === '2.6.2' || v.localeCompare('2.6.2', undefined, { numeric: true }) > 0;
   });
-  if (!has261OrNewer) {
-    await putItem('ota_releases', 'rel-2.6.1-github', {
-      releaseId: 'rel-2.6.1-github',
-      version: '2.6.1',
+  if (!has262OrNewer) {
+    await putItem('ota_releases', 'rel-2.6.2-github', {
+      releaseId: 'rel-2.6.2-github',
+      version: '2.6.2',
       notes:
-        'v2.6.1: Chat do WhatsApp na Central de Bots muito maior e mais limpo! Viewport travado em altura total (sem sobreposição da barra flutuante do topo), cabeçalho unificado compacto, cabeçalho da conversa em 1 linha sem esmagar o nome do contato (com menu ⋯ para opções secundárias), barra de envio enxuta de 1 linha com campo auto-expansível, lista de contatos recolhível em 1 clique e botão de Tela Cheia direto no chat.',
-      publishedAt: '2026-12-17T04:07:06.690Z',
+        'v2.6.2: Guardião IA de Diagnóstico & Auto-Reparo + Correção completa do Hermes Proxy e bloqueio de cliques/scroll! O Hermes Proxy agora lê automaticamente o proxy_token no disco (fim do HTTP 401), exibe porta :8645 (online) e contagem real de logs, e vincula na IA em 1 clique. Sempre que qualquer IA ou serviço der erro ou pedir login, o Guardião IA avisa com botão "Resolver Sozinho", link direto de login/chave ou atalho para a tela certa. Também corrige a janela fantasma do Holograma no Electron que bloqueava cliques e scroll na Central de Bots, reforça scroll em flexbox e libera entrega de Recados Momentâneos mesmo na Lista Branca.',
+      publishedAt: '2026-12-18T00:40:04.506Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
-      fileCount: 83,
-      sizeBytes: 1829749,
-      sha256: '04a22696e9a9492ad69437f2d049a90e39ff32ad031f48cba7895d3a6db1400f',
+      fileCount: 84,
+      sizeBytes: 1855282,
+      sha256: '1f39107e0068b4c0e946e48ee1fa3890d4b9846e982297c00a9b91b1e3c79d50',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.6.1/fluxo-cad-ota-v2.6.1.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.6.2/fluxo-cad-ota-v2.6.2.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v2.6.1.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v2.6.2.bundle.gz',
     });
   }
 
