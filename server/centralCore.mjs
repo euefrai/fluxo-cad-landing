@@ -406,28 +406,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v2.6.2 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v2.6.3 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has262OrNewer = existingReleases.some((r) => {
+  const has263OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '2.6.2' || v.localeCompare('2.6.2', undefined, { numeric: true }) > 0;
+    return v === '2.6.3' || v.localeCompare('2.6.3', undefined, { numeric: true }) > 0;
   });
-  if (!has262OrNewer) {
-    await putItem('ota_releases', 'rel-2.6.2-github', {
-      releaseId: 'rel-2.6.2-github',
-      version: '2.6.2',
+  if (!has263OrNewer) {
+    await putItem('ota_releases', 'rel-2.6.3-github', {
+      releaseId: 'rel-2.6.3-github',
+      version: '2.6.3',
       notes:
-        'v2.6.2: Guardião IA de Diagnóstico & Auto-Reparo + Correção completa do Hermes Proxy e bloqueio de cliques/scroll! O Hermes Proxy agora lê automaticamente o proxy_token no disco (fim do HTTP 401), exibe porta :8645 (online) e contagem real de logs, e vincula na IA em 1 clique. Sempre que qualquer IA ou serviço der erro ou pedir login, o Guardião IA avisa com botão "Resolver Sozinho", link direto de login/chave ou atalho para a tela certa. Também corrige a janela fantasma do Holograma no Electron que bloqueava cliques e scroll na Central de Bots, reforça scroll em flexbox e libera entrega de Recados Momentâneos mesmo na Lista Branca.',
-      publishedAt: '2026-12-18T00:40:04.506Z',
+        'v2.6.3: Múltiplos serviços/ações no mesmo trabalho com preço unitário individual por cliente (ex.: Faceta + Coroa Unitária no mesmo caso), tabela exclusiva do cliente aprimorada com busca e serviços exclusivos, integração total em Trabalhos, Kanban, OS/PDF, Fechamento, WhatsApp/E-mail, Lote e Gráficos, além da nova opção Sair do Perfil nas Configurações exigindo o código de ativação para reentrar.',
+      publishedAt: '2026-12-20T17:52:43.597Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
       fileCount: 84,
-      sizeBytes: 1855282,
-      sha256: '1f39107e0068b4c0e946e48ee1fa3890d4b9846e982297c00a9b91b1e3c79d50',
+      sizeBytes: 1867030,
+      sha256: '34e0a146d80f8948a352fc6cbc168b10af5e8f148462d6a0756ed9323853894b',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.6.2/fluxo-cad-ota-v2.6.2.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.6.3/fluxo-cad-ota-v2.6.3.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v2.6.2.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v2.6.3.bundle.gz',
     });
   }
 
