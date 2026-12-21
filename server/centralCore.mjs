@@ -406,28 +406,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v2.7.0 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v2.7.1 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has270OrNewer = existingReleases.some((r) => {
+  const has271OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '2.7.0' || v.localeCompare('2.7.0', undefined, { numeric: true }) > 0;
+    return v === '2.7.1' || v.localeCompare('2.7.1', undefined, { numeric: true }) > 0;
   });
-  if (!has270OrNewer) {
-    await putItem('ota_releases', 'rel-2.7.0-github', {
-      releaseId: 'rel-2.7.0-github',
-      version: '2.7.0',
+  if (!has271OrNewer) {
+    await putItem('ota_releases', 'rel-2.7.1-github', {
+      releaseId: 'rel-2.7.1-github',
+      version: '2.7.1',
       notes:
-        'v2.7.0: Conta Flexx (login direto estilo e-mail @flexx.id com entrada imediata, modo somente navegação/configurações quando sem plano ativo com bloqueio no app e HTTP 403 no servidor, controle total no Painel Admin e Central Cloud com filtros, alteração rápida de plano, Recados Diretos com ativação 1-clique e Ceder Código FCAD-) + Formatação Real no WhatsApp (conversor nativo sem Markdown cru, 4 estilos de escrita com cores semânticas, símbolos, pontuação expressiva e sarcasmo real, novos selos de IA e interpretação natural de fotos).',
-      publishedAt: '2026-12-21T22:16:52.098Z',
+        'v2.7.1: Correção definitiva do áudio da IA no WhatsApp real (remux nativo puro JS WebM/Opus -> OGG/Opus RFC 7845 com duração e waveform, sem enviar WAV bruto, e formatação inline nos balões do Fluxo CAD) + Estúdio de Cores de Nomes, Mensagens & Balões com preview ao vivo e 6 paletas em 1 clique + Menu de Clique Direito Contextual específico em todas as abas (Conversas, Bots, IA, Equipe/DRE, Configurações, Admin, Estoque, Marca/Preços, Extensões, Planos, Trabalhos/Kanban/Agenda/Fechamento/Dentistas e Barra Lateral).',
+      publishedAt: '2026-12-21T23:53:29.017Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
-      fileCount: 84,
-      sizeBytes: 1900133,
-      sha256: '2f141d15523c4a34050239849490f76edba573eda179beb9f21d101f29b53dd5',
+      fileCount: 85,
+      sizeBytes: 1937916,
+      sha256: '2fc5cfea21bd86e944ba3a810c67e8884fba58d5cafe78fe8d60a5aaaaad1547',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.7.0/fluxo-cad-ota-v2.7.0.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.7.1/fluxo-cad-ota-v2.7.1.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v2.7.0.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v2.7.1.bundle.gz',
     });
   }
 
