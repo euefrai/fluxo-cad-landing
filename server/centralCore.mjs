@@ -406,28 +406,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v2.6.3 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v2.7.0 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has263OrNewer = existingReleases.some((r) => {
+  const has270OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '2.6.3' || v.localeCompare('2.6.3', undefined, { numeric: true }) > 0;
+    return v === '2.7.0' || v.localeCompare('2.7.0', undefined, { numeric: true }) > 0;
   });
-  if (!has263OrNewer) {
-    await putItem('ota_releases', 'rel-2.6.3-github', {
-      releaseId: 'rel-2.6.3-github',
-      version: '2.6.3',
+  if (!has270OrNewer) {
+    await putItem('ota_releases', 'rel-2.7.0-github', {
+      releaseId: 'rel-2.7.0-github',
+      version: '2.7.0',
       notes:
-        'v2.6.3: Múltiplos serviços/ações no mesmo trabalho com preço unitário individual por cliente (ex.: Faceta + Coroa Unitária no mesmo caso), tabela exclusiva do cliente aprimorada com busca e serviços exclusivos, integração total em Trabalhos, Kanban, OS/PDF, Fechamento, WhatsApp/E-mail, Lote e Gráficos, além da nova opção Sair do Perfil nas Configurações exigindo o código de ativação para reentrar.',
-      publishedAt: '2026-12-20T17:52:43.597Z',
+        'v2.7.0: Conta Flexx (login direto estilo e-mail @flexx.id com entrada imediata, modo somente navegação/configurações quando sem plano ativo com bloqueio no app e HTTP 403 no servidor, controle total no Painel Admin e Central Cloud com filtros, alteração rápida de plano, Recados Diretos com ativação 1-clique e Ceder Código FCAD-) + Formatação Real no WhatsApp (conversor nativo sem Markdown cru, 4 estilos de escrita com cores semânticas, símbolos, pontuação expressiva e sarcasmo real, novos selos de IA e interpretação natural de fotos).',
+      publishedAt: '2026-12-21T22:16:52.098Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
       fileCount: 84,
-      sizeBytes: 1867030,
-      sha256: '34e0a146d80f8948a352fc6cbc168b10af5e8f148462d6a0756ed9323853894b',
+      sizeBytes: 1900133,
+      sha256: '2f141d15523c4a34050239849490f76edba573eda179beb9f21d101f29b53dd5',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.6.3/fluxo-cad-ota-v2.6.3.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.7.0/fluxo-cad-ota-v2.7.0.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v2.6.3.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v2.7.0.bundle.gz',
     });
   }
 
@@ -906,7 +906,64 @@ function computeFutureIso({ untilIso, durationValue, durationUnit } = {}) {
   return new Date(Date.now() + value * unitMs).toISOString();
 }
 
-function hydrateUser(u) {
+function normalizeFlexxEmail(raw) {
+  const s = String(raw || '').trim().toLowerCase().replace(/\s+/g, '');
+  if (!s) return '';
+  if (s.includes('@')) {
+    const [localPart, domainRaw] = s.split('@');
+    if (!localPart || !domainRaw) return '';
+    const domain = domainRaw === 'flexx' ? 'flexx.id' : domainRaw;
+    if (!/^[a-z0-9._%+-]{2,64}$/.test(localPart)) return '';
+    if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) return '';
+    return `${localPart}@${domain}`;
+  }
+  if (/^[a-z0-9._-]{3,40}$/.test(s)) return `${s}@flexx.id`;
+  return '';
+}
+
+function generateFlexxHandleCode() {
+  const existing = new Set(listItems('license_users').map((u) => u.licenseCode));
+  for (let i = 0; i < 30; i++) {
+    const code = `FLEXX-${randomSegment(4)}-${randomSegment(4)}`;
+    if (!existing.has(code)) return code;
+  }
+  return `FLEXX-${randomSegment(4)}-${Date.now().toString(36).slice(-4).toUpperCase()}`;
+}
+
+function createFlexxPasswordRecord(passwordRaw) {
+  const pw = String(passwordRaw || '');
+  if (pw.length < 4) throw new Error('A senha da Conta Flexx precisa ter pelo menos 4 caracteres.');
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(pw, salt, 32).toString('hex');
+  return `${salt}:${hash}`;
+}
+
+function verifyFlexxPasswordRecord(passwordRaw, stored) {
+  const parts = String(stored || '').split(':');
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return false;
+  const actual = crypto.scryptSync(String(passwordRaw || ''), parts[0], 32).toString('hex');
+  const a = Buffer.from(actual, 'hex');
+  const b = Buffer.from(parts[1], 'hex');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+function normalizeAdminMessages(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((m) => m && typeof m === 'object' && m.message)
+    .map((m) => ({
+      id: String(m.id || `msg-${crypto.randomBytes(3).toString('hex')}`),
+      title: String(m.title || 'Recado do Administrador'),
+      message: String(m.message || ''),
+      level: ['info', 'update', 'warning', 'success'].includes(String(m.level)) ? String(m.level) : 'info',
+      author: String(m.author || 'Administrador'),
+      createdAt: String(m.createdAt || new Date().toISOString()),
+      readAt: String(m.readAt || ''),
+    }))
+    .slice(0, 40);
+}
+
+function hydrateUser(u, { includePasswordHash = false } = {}) {
   if (!u) return null;
   let status = u.status || 'active';
   let banReason = u.banReason || '';
@@ -925,18 +982,41 @@ function hydrateUser(u) {
     }
   }
 
-  const accessType = u.accessType === 'temporary' ? 'temporary' : 'lifetime';
+  const accessType =
+    u.accessType === 'none' ? 'none' : u.accessType === 'temporary' ? 'temporary' : 'lifetime';
+  const accountType = u.accountType === 'flexx' ? 'flexx' : 'code';
+  const flexxEmail = String(u.flexxEmail || '').trim().toLowerCase();
   const expiresAt = String(u.expiresAt || '');
   const isExpired =
     accessType === 'temporary' && Boolean(expiresAt) && Number.isFinite(Date.parse(expiresAt))
       ? Date.parse(expiresAt) <= Date.now()
       : false;
+  const licenseCode = String(u.licenseCode || '');
+  const hasIssuedCode = /^FCAD-/i.test(licenseCode);
+  const planType = String(
+    u.planType || (accessType === 'none' ? 'sem_plano' : accessType === 'temporary' ? 'momentaneo' : 'vitalicio')
+  );
+  const paymentStatus = String(u.paymentStatus || (accessType === 'none' ? 'unpaid' : 'paid'));
+  const hasActivePlan =
+    status === 'active' &&
+    accessType !== 'none' &&
+    planType.toLowerCase() !== 'sem_plano' &&
+    paymentStatus !== 'unpaid' &&
+    paymentStatus !== 'pending' &&
+    !isExpired;
 
   const out = {
     ...u,
+    accountType,
+    flexxEmail,
+    hasIssuedCode,
+    planType,
+    paymentStatus,
     accessType,
     expiresAt,
     isExpired,
+    hasActivePlan,
+    adminMessages: normalizeAdminMessages(u.adminMessages),
     features: normalizeFeatures(u.features),
     status,
     banReason,
@@ -947,23 +1027,37 @@ function hydrateUser(u) {
   if (autoFixed) {
     void putItem('license_users', u.id, { ...out, updatedAt: new Date().toISOString() });
   }
+  if (!includePasswordHash) {
+    delete out.passwordHash;
+  }
   return out;
 }
 
 export function listLicenseUsers() {
   return listItems('license_users')
-    .map(hydrateUser)
+    .map((u) => hydrateUser(u))
     .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
 }
 
-export function findLicenseUserById(id) {
-  return hydrateUser(getItem('license_users', id));
+export function findLicenseUserById(id, opts = {}) {
+  return hydrateUser(getItem('license_users', id), opts);
 }
 
 export function findLicenseUserByCode(codeRaw) {
   const code = normalizeCode(codeRaw);
   const found = listItems('license_users').find((u) => normalizeCode(u.licenseCode) === code);
   return hydrateUser(found || null);
+}
+
+export function findLicenseUserByFlexxEmail(emailRaw, opts = {}) {
+  const clean = normalizeFlexxEmail(emailRaw);
+  if (!clean) return null;
+  const found = listItems('license_users').find(
+    (u) =>
+      String(u.flexxEmail || '').toLowerCase() === clean ||
+      (u.accountType === 'flexx' && String(u.email || '').toLowerCase() === clean)
+  );
+  return hydrateUser(found || null, opts);
 }
 
 export async function createLicenseUser(data = {}, actorName = 'Admin') {
@@ -1045,18 +1139,21 @@ export async function createLicenseUser(data = {}, actorName = 'Admin') {
 }
 
 export async function updateLicenseUser(id, patch = {}, actorName = 'Admin') {
-  const existing = findLicenseUserById(id);
+  const rawExisting = getItem('license_users', id);
+  const existing = hydrateUser(rawExisting, { includePasswordHash: true });
   if (!existing) throw new Error('Usuário não encontrado.');
 
   const nextAccessType =
     patch.accessType !== undefined
-      ? patch.accessType === 'temporary'
-        ? 'temporary'
-        : 'lifetime'
+      ? patch.accessType === 'none'
+        ? 'none'
+        : patch.accessType === 'temporary'
+          ? 'temporary'
+          : 'lifetime'
       : existing.accessType;
 
   let nextExpiresAt = existing.expiresAt;
-  if (nextAccessType === 'lifetime') {
+  if (nextAccessType === 'lifetime' || nextAccessType === 'none') {
     nextExpiresAt = '';
   } else if (patch.renewDays !== undefined && Number(patch.renewDays) > 0) {
     const baseMs = Math.max(
@@ -1077,13 +1174,34 @@ export async function updateLicenseUser(id, patch = {}, actorName = 'Admin') {
   }
 
   const nextPlanType =
-    nextAccessType === 'lifetime'
-      ? 'vitalicio'
-      : patch.planType
-        ? String(patch.planType)
-        : existing.planType === 'mensal' || existing.planType === 'anual'
-          ? existing.planType
-          : 'momentaneo';
+    nextAccessType === 'none'
+      ? 'sem_plano'
+      : nextAccessType === 'lifetime'
+        ? 'vitalicio'
+        : patch.planType
+          ? String(patch.planType)
+          : existing.planType === 'mensal' || existing.planType === 'anual'
+            ? existing.planType
+            : 'momentaneo';
+
+  const nextPaymentStatus =
+    nextAccessType === 'none'
+      ? 'unpaid'
+      : patch.paymentStatus !== undefined
+        ? String(patch.paymentStatus)
+        : existing.paymentStatus === 'unpaid'
+          ? 'granted_by_admin'
+          : existing.paymentStatus;
+
+  let nextLicenseCode = existing.licenseCode;
+  if (patch.licenseCode !== undefined && String(patch.licenseCode).trim()) {
+    const normNew = normalizeCode(patch.licenseCode);
+    if (normNew && normNew !== existing.licenseCode) {
+      const clash = findLicenseUserByCode(normNew);
+      if (clash && clash.id !== id) throw new Error(`O código ${normNew} já está em uso.`);
+      nextLicenseCode = normNew;
+    }
+  }
 
   let nextAge = existing.age;
   if (patch.age !== undefined) {
@@ -1096,16 +1214,22 @@ export async function updateLicenseUser(id, patch = {}, actorName = 'Admin') {
 
   const updated = {
     ...existing,
+    licenseCode: nextLicenseCode,
     name: patch.name !== undefined ? String(patch.name).trim() || existing.name : existing.name,
     email: patch.email !== undefined ? String(patch.email).trim() : existing.email,
+    flexxEmail:
+      patch.flexxEmail !== undefined
+        ? normalizeFlexxEmail(patch.flexxEmail) || existing.flexxEmail
+        : existing.flexxEmail,
     phone: patch.phone !== undefined ? String(patch.phone).trim() : existing.phone,
     age: nextAge,
     studioName: patch.studioName !== undefined ? String(patch.studioName).trim() : existing.studioName,
     notes: patch.notes !== undefined ? String(patch.notes).trim() : existing.notes,
-    paymentStatus: patch.paymentStatus !== undefined ? String(patch.paymentStatus) : existing.paymentStatus,
+    paymentStatus: nextPaymentStatus,
     accessType: nextAccessType,
     planType: nextPlanType,
     expiresAt: nextExpiresAt,
+    pendingGrant: nextAccessType !== 'none' ? null : existing.pendingGrant || null,
     features: patch.features !== undefined ? normalizeFeatures(patch.features) : existing.features,
     boundMachineId: patch.unbindMachine === true ? '' : existing.boundMachineId,
     boundHostname: patch.unbindMachine === true ? '' : existing.boundHostname,
@@ -1113,6 +1237,7 @@ export async function updateLicenseUser(id, patch = {}, actorName = 'Admin') {
     updatedAt: new Date().toISOString(),
   };
   delete updated.isExpired;
+  delete updated.hasActivePlan;
 
   await putItem('license_users', id, updated);
   if (patch.unbindMachine === true) {
@@ -1126,6 +1251,358 @@ export async function updateLicenseUser(id, patch = {}, actorName = 'Admin') {
   }
   broadcastOtaEvent('license_changed', { action: 'updated', userId: id });
   return hydrateUser(updated);
+}
+
+export async function sendAdminMessageToUser(
+  id,
+  { title = '', message = '', level = 'info', author = 'Administrador' } = {},
+  actorName = 'Admin'
+) {
+  const existing = hydrateUser(getItem('license_users', id), { includePasswordHash: true });
+  if (!existing) throw new Error('Conta não encontrada.');
+  const cleanMsg = String(message || '').trim();
+  if (!cleanMsg) throw new Error('Digite o texto do recado.');
+  const item = {
+    id: `msg-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+    title: String(title || '').trim() || 'Recado do Administrador',
+    message: cleanMsg,
+    level: ['info', 'update', 'warning', 'success'].includes(String(level)) ? String(level) : 'info',
+    author: String(author || actorName || 'Administrador'),
+    createdAt: new Date().toISOString(),
+    readAt: '',
+  };
+  const nextMessages = [item, ...(existing.adminMessages || [])].slice(0, 40);
+  const updated = { ...existing, adminMessages: nextMessages, updatedAt: new Date().toISOString() };
+  delete updated.isExpired;
+  delete updated.hasActivePlan;
+  await putItem('license_users', id, updated);
+  broadcastOtaEvent('license_changed', { action: 'admin_message', userId: id });
+  return { ok: true, message: item, user: hydrateUser(updated) };
+}
+
+export async function deleteAdminMessageFromUser(id, messageId) {
+  const existing = hydrateUser(getItem('license_users', id), { includePasswordHash: true });
+  if (!existing) throw new Error('Conta não encontrada.');
+  const nextMessages = (existing.adminMessages || []).filter((m) => m.id !== String(messageId));
+  const updated = { ...existing, adminMessages: nextMessages, updatedAt: new Date().toISOString() };
+  delete updated.isExpired;
+  delete updated.hasActivePlan;
+  await putItem('license_users', id, updated);
+  broadcastOtaEvent('license_changed', { action: 'admin_message_deleted', userId: id });
+  return { ok: true, user: hydrateUser(updated) };
+}
+
+export async function markUserAdminMessagesReadOnCloud(id) {
+  const existing = hydrateUser(getItem('license_users', id), { includePasswordHash: true });
+  if (!existing) return { ok: false, adminMessages: [] };
+  const now = new Date().toISOString();
+  const nextMessages = (existing.adminMessages || []).map((m) => (m.readAt ? m : { ...m, readAt: now }));
+  const updated = { ...existing, adminMessages: nextMessages, updatedAt: now };
+  delete updated.isExpired;
+  delete updated.hasActivePlan;
+  await putItem('license_users', id, updated);
+  return { ok: true, adminMessages: nextMessages };
+}
+
+export async function grantCodeToLicenseUser(
+  id,
+  {
+    licenseCode = '',
+    planPreset = 'lifetime',
+    durationValue = 30,
+    durationUnit = 'days',
+    expiresAt = '',
+    activateImmediately = true,
+    sendNotice = true,
+    noteText = '',
+  } = {},
+  actorName = 'Admin'
+) {
+  const existing = hydrateUser(getItem('license_users', id), { includePasswordHash: true });
+  if (!existing) throw new Error('Conta não encontrada.');
+  const code = normalizeCode(licenseCode) || generateUniqueLicenseCode();
+  const clash = findLicenseUserByCode(code);
+  if (clash && clash.id !== id) throw new Error(`O código ${code} já pertence a outra conta.`);
+
+  const preset = ['lifetime', 'monthly', 'annual', 'temporary'].includes(String(planPreset))
+    ? String(planPreset)
+    : 'lifetime';
+  const targetAccessType = preset === 'lifetime' ? 'lifetime' : 'temporary';
+  const targetPlanType =
+    preset === 'lifetime' ? 'vitalicio' : preset === 'annual' ? 'anual' : preset === 'monthly' ? 'mensal' : 'momentaneo';
+  const targetExpiresAt =
+    targetAccessType === 'temporary'
+      ? computeFutureIso({
+          untilIso: expiresAt || undefined,
+          durationValue: preset === 'annual' ? 365 : preset === 'monthly' ? 30 : Math.max(1, Number(durationValue) || 7),
+          durationUnit: preset === 'annual' || preset === 'monthly' ? 'days' : durationUnit || 'days',
+        })
+      : '';
+  const planFriendly =
+    targetPlanType === 'vitalicio'
+      ? 'Plano Vitalício'
+      : targetPlanType === 'anual'
+        ? 'Plano Anual (365 dias)'
+        : targetPlanType === 'mensal'
+          ? 'Plano Mensal (30 dias)'
+          : 'Acesso Temporário';
+  const now = new Date().toISOString();
+  const nextMessages = [...(existing.adminMessages || [])];
+  if (sendNotice) {
+    const customPart = String(noteText || '').trim();
+    nextMessages.unshift({
+      id: `msg-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+      title: activateImmediately ? `Plano liberado: ${planFriendly}` : `Código FCAD cedido (${planFriendly})`,
+      message: activateImmediately
+        ? `O administrador liberou o ${planFriendly} direto na sua conta!\nSeu código exclusivo: ${code}${customPart ? `\n\n${customPart}` : ''}`
+        : `O administrador cedeu um código exclusivo para você ativar o ${planFriendly}:\n${code}\n\nClique em "Ativar Código" no topo ou na aba Planos para desbloquear tudo.${customPart ? `\n\n${customPart}` : ''}`,
+      level: 'success',
+      author: actorName || 'Administrador',
+      createdAt: now,
+      readAt: '',
+    });
+  }
+  const updated = {
+    ...existing,
+    licenseCode: code,
+    planType: activateImmediately ? targetPlanType : existing.planType,
+    paymentStatus: activateImmediately ? 'granted_by_admin' : existing.paymentStatus,
+    accessType: activateImmediately ? targetAccessType : existing.accessType,
+    expiresAt: activateImmediately ? targetExpiresAt : existing.expiresAt,
+    pendingGrant: activateImmediately
+      ? null
+      : {
+          planType: targetPlanType,
+          accessType: targetAccessType,
+          expiresAt: targetExpiresAt,
+          paymentStatus: 'granted_by_admin',
+          features: existing.features || DEFAULT_FEATURES,
+        },
+    adminMessages: nextMessages.slice(0, 40),
+    updatedAt: now,
+  };
+  delete updated.isExpired;
+  delete updated.hasActivePlan;
+  await putItem('license_users', id, updated);
+  await logAuditEvent({
+    eventType: 'code_granted',
+    licenseCode: code,
+    userId: id,
+    userName: updated.name,
+    detail: `[${actorName}] Código ${code} cedido para ${updated.flexxEmail || updated.name} (${planFriendly}).`,
+  });
+  broadcastOtaEvent('license_changed', { action: 'code_granted', userId: id });
+  return { ok: true, code, user: hydrateUser(updated) };
+}
+
+export async function connectFlexxAccountOnCloud({
+  mode = 'auto',
+  email,
+  password,
+  name = '',
+  phone = '',
+  studioName = '',
+  machineFingerprint,
+  hostname = 'PC',
+  ip = '',
+}) {
+  const flexxEmail = normalizeFlexxEmail(email);
+  if (!flexxEmail) throw new Error('Informe um e-mail Flexx válido (ex: seunome@flexx.id).');
+  const cleanPassword = String(password || '');
+  if (cleanPassword.length < 4) throw new Error('A senha da Conta Flexx precisa ter pelo menos 4 caracteres.');
+  if (!machineFingerprint) throw new Error('Identificador de máquina ausente.');
+
+  const existing = findLicenseUserByFlexxEmail(flexxEmail, { includePasswordHash: true });
+  const now = new Date().toISOString();
+
+  if (existing) {
+    if (mode === 'register') throw new Error(`Já existe uma Conta Flexx com "${flexxEmail}".`);
+    if (existing.passwordHash) {
+      if (!verifyFlexxPasswordRecord(cleanPassword, existing.passwordHash)) {
+        throw new Error('Senha incorreta para esta Conta Flexx.');
+      }
+    } else {
+      existing.passwordHash = createFlexxPasswordRecord(cleanPassword);
+    }
+    if (existing.status === 'banned_perm' || existing.status === 'banned_temp') {
+      throw new Error(`Esta Conta Flexx está suspensa/banida.${existing.banReason ? ` Motivo: ${existing.banReason}` : ''}`);
+    }
+    const updated = {
+      ...existing,
+      boundMachineId: machineFingerprint,
+      boundHostname: String(hostname || 'PC'),
+      activatedAt: existing.activatedAt || now,
+      lastSeenAt: now,
+      updatedAt: now,
+    };
+    delete updated.isExpired;
+    delete updated.hasActivePlan;
+    await putItem('license_users', existing.id, updated);
+    const hydrated = hydrateUser(updated);
+    const centralSig = signCentralCert({
+      mode: 'user',
+      userId: hydrated.id,
+      licenseCode: hydrated.licenseCode,
+      machineFingerprint,
+      accessType: hydrated.accessType,
+      expiresAt: hydrated.expiresAt,
+      status: hydrated.status,
+    });
+    return { ...hydrated, createdNow: false, centralSig, centralPubKey: getCentralPublicKeyPem() };
+  }
+
+  if (mode === 'login') throw new Error(`Conta Flexx "${flexxEmail}" não encontrada.`);
+
+  const id = `flx-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+  const derivedName =
+    String(name || '').trim() ||
+    flexxEmail
+      .split('@')[0]
+      .replace(/[._-]+/g, ' ')
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+  const user = {
+    id,
+    accountType: 'flexx',
+    flexxEmail,
+    licenseCode: generateFlexxHandleCode(),
+    name: derivedName,
+    email: flexxEmail,
+    phone: String(phone || '').trim(),
+    age: null,
+    studioName: String(studioName || '').trim(),
+    notes: '',
+    planType: 'sem_plano',
+    paymentStatus: 'unpaid',
+    accessType: 'none',
+    expiresAt: '',
+    features: { ...DEFAULT_FEATURES },
+    passwordHash: createFlexxPasswordRecord(cleanPassword),
+    adminMessages: [],
+    pendingGrant: null,
+    status: 'active',
+    banReason: '',
+    bannedAt: '',
+    banUntil: '',
+    boundMachineId: machineFingerprint,
+    boundHostname: String(hostname || 'PC'),
+    activatedAt: now,
+    lastSeenAt: now,
+    isAdmin: false,
+    createdAt: now,
+    updatedAt: now,
+  };
+  await putItem('license_users', id, user);
+  await logAuditEvent({
+    eventType: 'flexx_created',
+    licenseCode: user.licenseCode,
+    userId: id,
+    userName: derivedName,
+    hostname: String(hostname || ''),
+    machineId: String(machineFingerprint),
+    ip: String(ip || ''),
+    detail: `Nova Conta Flexx criada (${flexxEmail}) — sem plano ativo.`,
+  });
+  broadcastOtaEvent('license_changed', { action: 'flexx_created', userId: id });
+  const hydrated = hydrateUser(user);
+  const centralSig = signCentralCert({
+    mode: 'user',
+    userId: hydrated.id,
+    licenseCode: hydrated.licenseCode,
+    machineFingerprint,
+    accessType: hydrated.accessType,
+    expiresAt: hydrated.expiresAt,
+    status: hydrated.status,
+  });
+  return { ...hydrated, createdNow: true, centralSig, centralPubKey: getCentralPublicKeyPem() };
+}
+
+export async function redeemLicenseCodeForFlexxOnCloud({
+  userId = '',
+  flexxEmail = '',
+  licenseCode = '',
+  machineFingerprint = '',
+  hostname = 'PC',
+}) {
+  const code = normalizeCode(licenseCode);
+  if (!code) throw new Error('Informe o código FCAD.');
+  const flexxUser =
+    (userId ? findLicenseUserById(userId, { includePasswordHash: true }) : null) ||
+    findLicenseUserByFlexxEmail(flexxEmail, { includePasswordHash: true });
+  if (!flexxUser) throw new Error('Conta Flexx não encontrada.');
+  const now = new Date().toISOString();
+
+  if (normalizeCode(flexxUser.licenseCode) === code && flexxUser.pendingGrant) {
+    const pg = flexxUser.pendingGrant;
+    const updated = {
+      ...flexxUser,
+      planType: String(pg.planType || 'vitalicio'),
+      paymentStatus: String(pg.paymentStatus || 'granted_by_admin'),
+      accessType: String(pg.accessType || 'lifetime'),
+      expiresAt: String(pg.expiresAt || ''),
+      features: normalizeFeatures(pg.features || DEFAULT_FEATURES),
+      pendingGrant: null,
+      boundMachineId: machineFingerprint || flexxUser.boundMachineId,
+      boundHostname: String(hostname || flexxUser.boundHostname || 'PC'),
+      lastSeenAt: now,
+      updatedAt: now,
+    };
+    delete updated.isExpired;
+    delete updated.hasActivePlan;
+    await putItem('license_users', flexxUser.id, updated);
+    const hydrated = hydrateUser(updated);
+    const centralSig = signCentralCert({
+      mode: 'user',
+      userId: hydrated.id,
+      licenseCode: hydrated.licenseCode,
+      machineFingerprint: hydrated.boundMachineId || machineFingerprint,
+      accessType: hydrated.accessType,
+      expiresAt: hydrated.expiresAt,
+      status: hydrated.status,
+    });
+    broadcastOtaEvent('license_changed', { action: 'flexx_redeemed', userId: hydrated.id });
+    return { ...hydrated, centralSig, centralPubKey: getCentralPublicKeyPem() };
+  }
+
+  const codeOwner = findLicenseUserByCode(code);
+  if (!codeOwner) throw new Error('Código de ativação inválido ou não encontrado.');
+  if (codeOwner.status !== 'active' || !codeOwner.hasActivePlan) {
+    throw new Error('Este código não possui plano ativo disponível.');
+  }
+  if (codeOwner.boundMachineId && machineFingerprint && codeOwner.boundMachineId !== machineFingerprint) {
+    throw new Error('Este código já está vinculado a outro computador.');
+  }
+  if (codeOwner.id !== flexxUser.id) {
+    await deleteItem('license_users', codeOwner.id);
+  }
+  const updated = {
+    ...flexxUser,
+    licenseCode: codeOwner.licenseCode,
+    planType: codeOwner.planType,
+    paymentStatus: codeOwner.paymentStatus,
+    accessType: codeOwner.accessType,
+    expiresAt: codeOwner.expiresAt,
+    features: codeOwner.features || DEFAULT_FEATURES,
+    pendingGrant: null,
+    boundMachineId: machineFingerprint || flexxUser.boundMachineId,
+    boundHostname: String(hostname || flexxUser.boundHostname || 'PC'),
+    lastSeenAt: now,
+    updatedAt: now,
+  };
+  delete updated.isExpired;
+  delete updated.hasActivePlan;
+  await putItem('license_users', flexxUser.id, updated);
+  const hydrated = hydrateUser(updated);
+  const centralSig = signCentralCert({
+    mode: 'user',
+    userId: hydrated.id,
+    licenseCode: hydrated.licenseCode,
+    machineFingerprint: hydrated.boundMachineId || machineFingerprint,
+    accessType: hydrated.accessType,
+    expiresAt: hydrated.expiresAt,
+    status: hydrated.status,
+  });
+  broadcastOtaEvent('license_changed', { action: 'flexx_redeemed', userId: hydrated.id });
+  return { ...hydrated, centralSig, centralPubKey: getCentralPublicKeyPem() };
 }
 
 export async function banLicenseUser(id, opts = {}, actorName = 'Admin') {
@@ -1364,17 +1841,18 @@ export async function activateLicenseOnCloud({
 }
 
 export async function verifyHeartbeatOnCloud({
+  userId = '',
   licenseCode,
   machineFingerprint,
   hostname,
   ip = '',
   userAgent = '',
 }) {
-  const user = findLicenseUserByCode(licenseCode);
+  const user = (userId ? findLicenseUserById(userId, { includePasswordHash: true }) : null) || findLicenseUserByCode(licenseCode);
   if (!user) {
     return { ok: false, exists: false, deleted: true, error: 'Conta excluída pelo administrador.' };
   }
-  if (user.boundMachineId && machineFingerprint && user.boundMachineId !== machineFingerprint) {
+  if (user.accountType !== 'flexx' && user.boundMachineId && machineFingerprint && user.boundMachineId !== machineFingerprint) {
     return {
       ok: false,
       exists: true,

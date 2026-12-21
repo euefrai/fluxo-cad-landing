@@ -9,11 +9,13 @@ import {
   blockCloudIp,
   changeAdminPasswordCloud,
   clearAuditLogs,
+  connectFlexxAccountOnCloud,
   createAdminAccount,
   createCloudAnnouncement,
   createLicenseUser,
   createPaymentOrder,
   deleteAdminAccount,
+  deleteAdminMessageFromUser,
   deleteCloudAnnouncement,
   deleteCloudExtension,
   deleteLicenseUser,
@@ -28,6 +30,7 @@ import {
   getLatestOtaManifest,
   getMyAccountDevicesOnCloud,
   getOtaBundleLocalPath,
+  grantCodeToLicenseUser,
   initCentralCloud,
   isCloudIpBlocked,
   listAdminAccounts,
@@ -40,14 +43,17 @@ import {
   listOtaReleases,
   loginAdminCloud,
   logoutAdminCloud,
+  markUserAdminMessagesReadOnCloud,
   processPaymentWebhook,
   publishCloudOtaRelease,
+  redeemLicenseCodeForFlexxOnCloud,
   registerAdminSseClient,
   registerOtaSseClient,
   rejectPaymentOrder,
   revokeAllOtherCloudAdminSessions,
   revokeCloudAdminSession,
   saveDistributionSettings,
+  sendAdminMessageToUser,
   unbanLicenseUser,
   unblockCloudIp,
   updateLicenseUser,
@@ -334,6 +340,43 @@ async function startCloudServer() {
         sendJson(res, 200, result);
       } catch (err) {
         sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Erro no heartbeat.' });
+      }
+      return;
+    }
+
+    if (pathname === '/api/license/central-flexx-connect' && req.method === 'POST') {
+      const ip = getClientIp(req);
+      if (isCloudIpBlocked(ip)) {
+        sendJson(res, 403, { ok: false, blocked: true, error: 'Este IP está bloqueado pela Central de Segurança.' });
+        return;
+      }
+      try {
+        const body = await parseJsonBody(req);
+        const user = await connectFlexxAccountOnCloud({ ...body, ip });
+        sendJson(res, 200, { ok: true, user });
+      } catch (err) {
+        sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Erro ao conectar Conta Flexx.' });
+      }
+      return;
+    }
+
+    if (pathname === '/api/license/central-flexx-redeem' && req.method === 'POST') {
+      try {
+        const body = await parseJsonBody(req);
+        const user = await redeemLicenseCodeForFlexxOnCloud(body);
+        sendJson(res, 200, { ok: true, user });
+      } catch (err) {
+        sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Erro ao resgatar código.' });
+      }
+      return;
+    }
+
+    if (pathname === '/api/license/central-messages-read' && req.method === 'POST') {
+      try {
+        const body = await parseJsonBody(req);
+        sendJson(res, 200, await markUserAdminMessagesReadOnCloud(body.userId || ''));
+      } catch (err) {
+        sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Erro.' });
       }
       return;
     }
@@ -772,7 +815,19 @@ async function startCloudServer() {
         return;
       }
 
-      const userMatch = pathname.match(/^\/api\/admin\/users\/([^/]+)(?:\/(ban|unban))?$/);
+      const userMsgDeleteMatch = pathname.match(/^\/api\/admin\/users\/([^/]+)\/messages\/([^/]+)$/);
+      if (userMsgDeleteMatch && req.method === 'DELETE') {
+        try {
+          const targetId = decodeURIComponent(userMsgDeleteMatch[1]);
+          const msgId = decodeURIComponent(userMsgDeleteMatch[2]);
+          sendJson(res, 200, await deleteAdminMessageFromUser(targetId, msgId));
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Erro ao remover recado.' });
+        }
+        return;
+      }
+
+      const userMatch = pathname.match(/^\/api\/admin\/users\/([^/]+)(?:\/(ban|unban|messages|grant-code))?$/);
       if (userMatch) {
         const targetId = decodeURIComponent(userMatch[1]);
         const sub = userMatch[2] || '';
@@ -793,6 +848,16 @@ async function startCloudServer() {
           }
           if (sub === 'unban' && req.method === 'POST') {
             sendJson(res, 200, { ok: true, user: await unbanLicenseUser(targetId, actorLabel) });
+            return;
+          }
+          if (sub === 'messages' && req.method === 'POST') {
+            const body = await parseJsonBody(req);
+            sendJson(res, 200, await sendAdminMessageToUser(targetId, body, actorLabel));
+            return;
+          }
+          if (sub === 'grant-code' && req.method === 'POST') {
+            const body = await parseJsonBody(req);
+            sendJson(res, 200, await grantCodeToLicenseUser(targetId, body, actorLabel));
             return;
           }
         } catch (err) {
