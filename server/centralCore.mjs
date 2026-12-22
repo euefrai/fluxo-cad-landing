@@ -406,28 +406,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v2.7.3 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v2.8.0 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has273OrNewer = existingReleases.some((r) => {
+  const has280OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '2.7.3' || v.localeCompare('2.7.3', undefined, { numeric: true }) > 0;
+    return v === '2.8.0' || v.localeCompare('2.8.0', undefined, { numeric: true }) > 0;
   });
-  if (!has273OrNewer) {
-    await putItem('ota_releases', 'rel-2.7.3-github', {
-      releaseId: 'rel-2.7.3-github',
-      version: '2.7.3',
+  if (!has280OrNewer) {
+    await putItem('ota_releases', 'rel-2.8.0-github', {
+      releaseId: 'rel-2.8.0-github',
+      version: '2.8.0',
       notes:
-        'v2.7.3: Entrega real de áudios da IA no WhatsApp (transcodificação nativa OGG/Opus 48kHz VoIP via ffmpeg-static + fallback OTA SHA-256, Baileys 7.2.4 com getMessage e confirmação real por <ack>, retry @lid/audio-mp4, seletor audioDeliveryMode e teste em 1 clique) + STT resiliente (MIME normalizado, timeout dinâmico 25s-45s, maxOutputTokens 2048 e fallback de cooldown) + Healthcheck ultrarrápido GET /api/health (<1ms antes da licença) + Rotação automática de logs, restart OTA limpo e SIGTERM no Electron + Limpeza segura de mídia órfã (pruneOrphanBotMedia) + Player de voz único sem sobreposição, botão Tentar novamente em falhas e ErrorBoundary com recuperação suave.',
-      publishedAt: '2026-12-22T15:52:55.140Z',
+        'v2.8.0: Multi-WhatsApp simultâneo (WA 1 + WA 2 lado a lado com sessões isoladas, filtro por conta no Inbox e badges por canal) + Disparo em Massa Seguro em Ondas de 5 em 5 com seleção manual/Selecionar Todos, pausa automática entre ondas (anti-ban), Spintax anti-spam, balanceamento Dual WA 1+2 e painel de controle de campanhas (aprovar, pausar, retomar, cancelar) + Busca Global Avançada com filtros combináveis (Ctrl+Shift+F) + Resumo Inteligente IA da Conversa, Mensagens Favoritas, Agendamento Rápido no Chat e Snippets com barra /.',
+      publishedAt: '2026-12-22T16:44:44.446Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
       fileCount: 85,
-      sizeBytes: 1965017,
-      sha256: 'af8e166a8557b51a874ea3f016be72be5fa462b8796a47ea437a890080fe71ea',
+      sizeBytes: 1990177,
+      sha256: '3420fe69ee29013d01bef9fcc25ac00598043d59141ed388feaa911c4d2db40c',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.7.3/fluxo-cad-ota-v2.7.3.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.8.0/fluxo-cad-ota-v2.8.0.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v2.7.3.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v2.8.0.bundle.gz',
     });
   }
 
