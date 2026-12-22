@@ -406,28 +406,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v2.8.0 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v2.8.1 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has280OrNewer = existingReleases.some((r) => {
+  const has281OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '2.8.0' || v.localeCompare('2.8.0', undefined, { numeric: true }) > 0;
+    return v === '2.8.1' || v.localeCompare('2.8.1', undefined, { numeric: true }) > 0;
   });
-  if (!has280OrNewer) {
-    await putItem('ota_releases', 'rel-2.8.0-github', {
-      releaseId: 'rel-2.8.0-github',
-      version: '2.8.0',
+  if (!has281OrNewer) {
+    await putItem('ota_releases', 'rel-2.8.1-github', {
+      releaseId: 'rel-2.8.1-github',
+      version: '2.8.1',
       notes:
-        'v2.8.0: Multi-WhatsApp simultâneo (WA 1 + WA 2 lado a lado com sessões isoladas, filtro por conta no Inbox e badges por canal) + Disparo em Massa Seguro em Ondas de 5 em 5 com seleção manual/Selecionar Todos, pausa automática entre ondas (anti-ban), Spintax anti-spam, balanceamento Dual WA 1+2 e painel de controle de campanhas (aprovar, pausar, retomar, cancelar) + Busca Global Avançada com filtros combináveis (Ctrl+Shift+F) + Resumo Inteligente IA da Conversa, Mensagens Favoritas, Agendamento Rápido no Chat e Snippets com barra /.',
-      publishedAt: '2026-12-22T16:44:44.446Z',
+        'v2.8.1: Barra superior da janela integrada ao tema (Windows 11 DWM em tempo real via OTA eliminando a borda roxa + janela Electron nativa sem moldura titleBarStyle hidden/titleBarOverlay com DesktopTitleBar) + seletor em Aparência (Cor do Fundo, Cor do Tema, Sem Borda e Tela Cheia F11) + sincronização PWA theme-color.',
+      publishedAt: '2026-12-22T17:31:33.392Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
-      fileCount: 85,
-      sizeBytes: 1990177,
-      sha256: '3420fe69ee29013d01bef9fcc25ac00598043d59141ed388feaa911c4d2db40c',
+      fileCount: 86,
+      sizeBytes: 2000352,
+      sha256: '7fa4bb368fb968041eff4299937b48003f1194787c8a7747798467a47b1e84b7',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.8.0/fluxo-cad-ota-v2.8.0.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.8.1/fluxo-cad-ota-v2.8.1.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v2.8.0.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v2.8.1.bundle.gz',
     });
   }
 
