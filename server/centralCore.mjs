@@ -406,28 +406,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v2.7.2 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v2.7.3 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has272OrNewer = existingReleases.some((r) => {
+  const has273OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '2.7.2' || v.localeCompare('2.7.2', undefined, { numeric: true }) > 0;
+    return v === '2.7.3' || v.localeCompare('2.7.3', undefined, { numeric: true }) > 0;
   });
-  if (!has272OrNewer) {
-    await putItem('ota_releases', 'rel-2.7.2-github', {
-      releaseId: 'rel-2.7.2-github',
-      version: '2.7.2',
+  if (!has273OrNewer) {
+    await putItem('ota_releases', 'rel-2.7.3-github', {
+      releaseId: 'rel-2.7.3-github',
+      version: '2.7.3',
       notes:
-        'v2.7.2: Player de Áudio estilo WhatsApp no Bot Inbox (waveform interativa, 1x/1.5x/2x, selo Opus e download) + Formatação rica (links clicáveis, citações, blocos de código) e Dark Mode no menu de mensagens + Cor exclusiva por contato (clique direito), Seletor de Fonte do Chat (Bot Inbox + Fluxo AI) e Exportar/Importar Tema JSON + Blindagem do clique direito para Conta Flexx sem plano + Gestão completa de Contas Flexx (Recados, Ceder Código FCAD- e planos rápidos) no Admin Web da Landing Page.',
-      publishedAt: '2026-12-22T00:15:32.375Z',
+        'v2.7.3: Entrega real de áudios da IA no WhatsApp (transcodificação nativa OGG/Opus 48kHz VoIP via ffmpeg-static + fallback OTA SHA-256, Baileys 7.2.4 com getMessage e confirmação real por <ack>, retry @lid/audio-mp4, seletor audioDeliveryMode e teste em 1 clique) + STT resiliente (MIME normalizado, timeout dinâmico 25s-45s, maxOutputTokens 2048 e fallback de cooldown) + Healthcheck ultrarrápido GET /api/health (<1ms antes da licença) + Rotação automática de logs, restart OTA limpo e SIGTERM no Electron + Limpeza segura de mídia órfã (pruneOrphanBotMedia) + Player de voz único sem sobreposição, botão Tentar novamente em falhas e ErrorBoundary com recuperação suave.',
+      publishedAt: '2026-12-22T15:52:55.140Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
       fileCount: 85,
-      sizeBytes: 1943804,
-      sha256: '4616f2744366aff34f32c7cc92321e61284ab7e80ac329bfff7e415bdddfe22e',
+      sizeBytes: 1965017,
+      sha256: 'af8e166a8557b51a874ea3f016be72be5fa462b8796a47ea437a890080fe71ea',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.7.2/fluxo-cad-ota-v2.7.2.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.7.3/fluxo-cad-ota-v2.7.3.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v2.7.2.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v2.7.3.bundle.gz',
     });
   }
 
