@@ -11,13 +11,16 @@ import {
   Database,
   Download,
   Edit3,
+  Gift,
   KeyRound,
   Link2Off,
   Loader2,
   Lock,
   LogOut,
+  Mail,
   Megaphone,
   MessageCircle,
+  MessageSquarePlus,
   Monitor,
   Pin,
   Plus,
@@ -43,9 +46,24 @@ interface LicenseFeatures {
   ota: boolean;
 }
 
+interface UserDirectMessage {
+  id: string;
+  title: string;
+  message: string;
+  level: 'info' | 'warning' | 'success' | 'update';
+  author?: string;
+  createdAt: string;
+  readAt?: string;
+}
+
 interface LicenseUser {
   id: string;
   licenseCode: string;
+  accountType?: 'license' | 'flexx';
+  flexxEmail?: string;
+  hasActivePlan?: boolean;
+  hasIssuedCode?: boolean;
+  adminMessages?: UserDirectMessage[];
   name: string;
   email: string;
   phone: string;
@@ -53,7 +71,7 @@ interface LicenseUser {
   studioName: string;
   notes: string;
   planType?: string;
-  accessType: 'lifetime' | 'temporary';
+  accessType: 'lifetime' | 'temporary' | 'none';
   expiresAt: string;
   isExpired?: boolean;
   paymentStatus: string;
@@ -184,11 +202,12 @@ function getPlanLabel(opt?: string): string {
 }
 
 type CloudPlanPreset = 'lifetime' | 'monthly' | 'annual' | 'temporary';
-type CloudPlanCategory = 'vitalicio' | 'anual' | 'mensal' | 'momentaneo';
+type CloudPlanCategory = 'vitalicio' | 'anual' | 'mensal' | 'momentaneo' | 'sem_plano';
 
 function getUserCategory(u: LicenseUser): CloudPlanCategory {
-  if (u.accessType !== 'temporary') return 'vitalicio';
   const pt = String(u.planType || '').toLowerCase();
+  if (u.accessType === 'none' || pt === 'sem_plano' || u.paymentStatus === 'unpaid') return 'sem_plano';
+  if (u.accessType !== 'temporary') return 'vitalicio';
   if (pt === 'anual') return 'anual';
   if (pt === 'mensal') return 'mensal';
   return 'momentaneo';
@@ -280,7 +299,7 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
   // Search, Filters & User Create/Edit Modal
   const [search, setSearch] = useState('');
   const [userStatusFilter, setUserStatusFilter] = useState<
-    'all' | 'active' | 'waiting' | 'expiring' | 'expired' | 'banned'
+    'all' | 'flexx' | 'no_plan' | 'active' | 'waiting' | 'expiring' | 'expired' | 'banned'
   >('all');
   const [userPlanFilter, setUserPlanFilter] = useState<'all' | CloudPlanCategory>('all');
   const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
@@ -308,6 +327,20 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
   const [banDuration, setBanDuration] = useState('7');
   const [banUnit, setBanUnit] = useState<'hours' | 'days' | 'months'>('days');
   const [banReason, setBanReason] = useState('');
+
+  // Recado Direto & Ceder Código FCAD (Conta Flexx & Usuários)
+  const [msgTarget, setMsgTarget] = useState<LicenseUser | null>(null);
+  const [msgTitle, setMsgTitle] = useState('');
+  const [msgBody, setMsgBody] = useState('');
+  const [msgLevel, setMsgLevel] = useState<'info' | 'success' | 'warning' | 'update'>('info');
+  const [savingMsg, setSavingMsg] = useState(false);
+
+  const [grantTarget, setGrantTarget] = useState<LicenseUser | null>(null);
+  const [grantPreset, setGrantPreset] = useState<'monthly' | 'annual' | 'lifetime' | 'temporary'>('monthly');
+  const [grantActivateNow, setGrantActivateNow] = useState(true);
+  const [grantSendNotice, setGrantSendNotice] = useState(true);
+  const [grantNote, setGrantNote] = useState('');
+  const [grantingCode, setGrantingCode] = useState(false);
 
   // OTA Publish Form
   const [otaVersion, setOtaVersion] = useState('');
@@ -652,6 +685,75 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
     }
   };
 
+  const handleSendDirectMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!msgTarget || !msgBody.trim() || savingMsg) return;
+    setSavingMsg(true);
+    try {
+      const data = await apiFetch(`/api/admin/users/${encodeURIComponent(msgTarget.id)}/messages`, {
+        method: 'POST',
+        body: JSON.stringify({
+          title: msgTitle.trim() || 'Recado do Administrador',
+          message: msgBody.trim(),
+          level: msgLevel,
+        }),
+      });
+      notify('ok', `Recado enviado para ${msgTarget.name}!`);
+      setMsgTitle('');
+      setMsgBody('');
+      if (data?.user) setMsgTarget(data.user as LicenseUser);
+      await loadAll(true);
+    } catch (err) {
+      notify('err', err instanceof Error ? err.message : 'Erro ao enviar recado.');
+    } finally {
+      setSavingMsg(false);
+    }
+  };
+
+  const handleDeleteDirectMessage = async (userId: string, messageId: string) => {
+    try {
+      const data = await apiFetch(
+        `/api/admin/users/${encodeURIComponent(userId)}/messages/${encodeURIComponent(messageId)}`,
+        { method: 'DELETE' }
+      );
+      if (data?.user) setMsgTarget(data.user as LicenseUser);
+      await loadAll(true);
+      notify('ok', 'Recado removido.');
+    } catch (err) {
+      notify('err', err instanceof Error ? err.message : 'Erro ao remover recado.');
+    }
+  };
+
+  const handleConfirmGrantCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!grantTarget || grantingCode) return;
+    setGrantingCode(true);
+    try {
+      const data = await apiFetch(`/api/admin/users/${encodeURIComponent(grantTarget.id)}/grant-code`, {
+        method: 'POST',
+        body: JSON.stringify({
+          planPreset: grantPreset,
+          activateImmediately: grantActivateNow,
+          sendNotice: grantSendNotice,
+          note: grantNote.trim(),
+        }),
+      });
+      const code = String(data?.code || '');
+      if (code) copyText(code, `grant-${grantTarget.id}`);
+      notify(
+        'ok',
+        `Código ${code} cedido para ${grantTarget.name}${grantActivateNow ? ' e plano ativado na hora!' : ' (aguardando resgate).'}`
+      );
+      setGrantTarget(null);
+      setGrantNote('');
+      await loadAll(true);
+    } catch (err) {
+      notify('err', err instanceof Error ? err.message : 'Erro ao ceder código.');
+    } finally {
+      setGrantingCode(false);
+    }
+  };
+
   const handleApproveOrder = async (o: LicenseOrder) => {
     try {
       const res = await apiFetch(`/api/admin/orders/${encodeURIComponent(o.id)}/approve`, {
@@ -890,10 +992,13 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
   const filteredUsers = useMemo(() => {
     const q = search.trim().toLowerCase();
     return users.filter((u) => {
-      if (userStatusFilter === 'active' && !(u.status === 'active' && !u.isExpired && Boolean(u.boundMachineId))) {
+      const isNoPlan = getUserCategory(u) === 'sem_plano';
+      if (userStatusFilter === 'flexx' && u.accountType !== 'flexx') return false;
+      if (userStatusFilter === 'no_plan' && !isNoPlan) return false;
+      if (userStatusFilter === 'active' && !(u.status === 'active' && !isNoPlan && !u.isExpired && Boolean(u.boundMachineId))) {
         return false;
       }
-      if (userStatusFilter === 'waiting' && !(u.status === 'active' && !u.isExpired && !u.boundMachineId)) {
+      if (userStatusFilter === 'waiting' && !(u.status === 'active' && !isNoPlan && !u.isExpired && !u.boundMachineId)) {
         return false;
       }
       if (userStatusFilter === 'expiring' && !isUserExpiringSoon(u)) return false;
@@ -903,7 +1008,8 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
       if (!q) return true;
       return (
         u.name.toLowerCase().includes(q) ||
-        u.licenseCode.toLowerCase().includes(q) ||
+        (u.licenseCode || '').toLowerCase().includes(q) ||
+        (u.flexxEmail || '').toLowerCase().includes(q) ||
         u.email.toLowerCase().includes(q) ||
         u.phone.toLowerCase().includes(q) ||
         u.studioName.toLowerCase().includes(q) ||
@@ -1268,6 +1374,8 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
                         {(
                           [
                             ['all', 'Todos'],
+                            ['flexx', `Conta Flexx (${users.filter((x) => x.accountType === 'flexx').length})`],
+                            ['no_plan', `Sem Plano (${users.filter((x) => getUserCategory(x) === 'sem_plano').length})`],
                             ['active', 'Ativos'],
                             ['waiting', 'Não ativados'],
                             ['expiring', `Expirando ≤7d (${cloudStats.expiringSoon})`],
@@ -1293,6 +1401,7 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
                         {(
                           [
                             ['all', 'Todos Planos'],
+                            ['sem_plano', 'Sem Plano'],
                             ['vitalicio', 'Vitalício'],
                             ['anual', 'Anual'],
                             ['mensal', 'Mensal'],
@@ -1330,39 +1439,56 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
                           <div className="space-y-1.5 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="font-bold text-sm text-[#102027]">{u.name}</span>
-                              <button
-                                type="button"
-                                onClick={() => copyText(u.licenseCode, u.id)}
-                                className="inline-flex items-center gap-1 font-mono-tech text-xs px-2 py-0.5 rounded-lg bg-[#0D2B30] text-[#D4B07A] font-bold cursor-pointer"
-                                title="Copiar código único"
-                              >
-                                {u.licenseCode}
-                                {copiedId === u.id ? (
-                                  <Check className="w-3 h-3 text-emerald-300" />
-                                ) : (
-                                  <Copy className="w-3 h-3" />
-                                )}
-                              </button>
+                              {u.accountType === 'flexx' && (
+                                <button
+                                  type="button"
+                                  onClick={() => copyText(u.flexxEmail || u.email || '', `flexx-${u.id}`)}
+                                  className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-800 cursor-pointer"
+                                  title="Copiar Conta Flexx"
+                                >
+                                  <Mail className="w-3 h-3" />
+                                  {u.flexxEmail || 'Conta Flexx'}
+                                </button>
+                              )}
+                              {u.licenseCode && (
+                                <button
+                                  type="button"
+                                  onClick={() => copyText(u.licenseCode, u.id)}
+                                  className="inline-flex items-center gap-1 font-mono-tech text-xs px-2 py-0.5 rounded-lg bg-[#0D2B30] text-[#D4B07A] font-bold cursor-pointer"
+                                  title="Copiar código único"
+                                >
+                                  {u.licenseCode}
+                                  {copiedId === u.id ? (
+                                    <Check className="w-3 h-3 text-emerald-300" />
+                                  ) : (
+                                    <Copy className="w-3 h-3" />
+                                  )}
+                                </button>
+                              )}
                               <span
                                 className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
                                   u.status === 'banned_perm'
                                     ? 'bg-red-100 text-red-700'
                                     : u.status === 'banned_temp'
                                       ? 'bg-amber-100 text-amber-800'
-                                      : u.isExpired
-                                        ? 'bg-slate-200 text-slate-700'
-                                        : 'bg-emerald-100 text-emerald-800'
+                                      : getUserCategory(u) === 'sem_plano'
+                                        ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                                        : u.isExpired
+                                          ? 'bg-slate-200 text-slate-700'
+                                          : 'bg-emerald-100 text-emerald-800'
                                 }`}
                               >
                                 {u.status === 'banned_perm'
                                   ? 'Banido Permanente'
                                   : u.status === 'banned_temp'
                                     ? `Suspenso até ${new Date(u.banUntil).toLocaleString('pt-BR')}`
-                                    : u.isExpired
-                                      ? `${u.planType === 'mensal' ? 'Mensal' : u.planType === 'anual' ? 'Anual' : 'Momentâneo'} Expirado`
-                                      : u.accessType === 'temporary'
-                                        ? `${u.planType === 'mensal' ? 'Mensal' : u.planType === 'anual' ? 'Anual' : 'Momentâneo'} até ${new Date(u.expiresAt).toLocaleString('pt-BR')}`
-                                        : 'Vitalício Ativo'}
+                                    : getUserCategory(u) === 'sem_plano'
+                                      ? 'Sem Plano (Somente Navegação)'
+                                      : u.isExpired
+                                        ? `${u.planType === 'mensal' ? 'Mensal' : u.planType === 'anual' ? 'Anual' : 'Momentâneo'} Expirado`
+                                        : u.accessType === 'temporary'
+                                          ? `${u.planType === 'mensal' ? 'Mensal' : u.planType === 'anual' ? 'Anual' : 'Momentâneo'} até ${new Date(u.expiresAt).toLocaleString('pt-BR')}`
+                                          : 'Vitalício Ativo'}
                               </span>
                             </div>
 
@@ -1397,13 +1523,13 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
                           </div>
 
                           <div className="flex items-center gap-1.5 flex-wrap flex-shrink-0">
-                            {u.accessType === 'temporary' && (
+                            {(u.accessType === 'temporary' || getUserCategory(u) === 'sem_plano') && (
                               <>
                                 <button
                                   type="button"
                                   onClick={() => handleQuickRenewUser(u, 'monthly')}
                                   className="px-2 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 text-[11px] font-bold cursor-pointer"
-                                  title="Adicionar +30 dias"
+                                  title="Ativar / Adicionar +30 dias"
                                 >
                                   +30d
                                 </button>
@@ -1411,7 +1537,7 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
                                   type="button"
                                   onClick={() => handleQuickRenewUser(u, 'annual')}
                                   className="px-2 py-1.5 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-800 text-[11px] font-bold cursor-pointer"
-                                  title="Adicionar +1 ano"
+                                  title="Ativar / Adicionar +1 ano"
                                 >
                                   +1 ano
                                 </button>
@@ -1425,6 +1551,35 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
                                 </button>
                               </>
                             )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setMsgTarget(u);
+                                setMsgTitle('');
+                                setMsgBody('');
+                                setMsgLevel('info');
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-semibold cursor-pointer"
+                              title="Enviar recado direto para o app desta conta"
+                            >
+                              <MessageSquarePlus className="w-3.5 h-3.5" />
+                              Recado{(u.adminMessages || []).length > 0 ? ` (${(u.adminMessages || []).length})` : ''}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setGrantTarget(u);
+                                setGrantPreset('monthly');
+                                setGrantActivateNow(true);
+                                setGrantSendNotice(true);
+                                setGrantNote('');
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold cursor-pointer"
+                              title="Ceder código FCAD- para esta conta"
+                            >
+                              <Gift className="w-3.5 h-3.5" />
+                              Ceder Código
+                            </button>
                             {u.phone && (
                               <a
                                 href={buildCloudWaUrl(
@@ -2739,6 +2894,197 @@ export function CloudAdminModal({ open, onClose, onSettingsSynced }: CloudAdminM
                 className="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer"
               >
                 Confirmar Bloqueio
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Submodal: Recado Direto */}
+      {msgTarget && (
+        <div
+          className="fixed inset-0 z-[60] bg-black/55 flex items-center justify-center p-4"
+          onClick={() => setMsgTarget(null)}
+        >
+          <form
+            onSubmit={handleSendDirectMessage}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg rounded-2xl bg-white border border-[#E4E2DA] p-5 space-y-4 shadow-2xl max-h-[85vh] overflow-y-auto"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-bold text-base text-[#102027]">Recado Direto para {msgTarget.name}</h3>
+                <p className="text-[11px] text-[#637680]">{msgTarget.flexxEmail || msgTarget.licenseCode}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMsgTarget(null)}
+                className="p-1.5 rounded-lg hover:bg-[#F4F3EE] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input
+                type="text"
+                value={msgTitle}
+                onChange={(e) => setMsgTitle(e.target.value)}
+                placeholder="Título do recado..."
+                className="sm:col-span-2 rounded-xl border border-[#DCDAD1] px-3 py-2 text-xs"
+              />
+              <select
+                value={msgLevel}
+                onChange={(e) => setMsgLevel(e.target.value as 'info' | 'success' | 'warning' | 'update')}
+                className="rounded-xl border border-[#DCDAD1] px-3 py-2 text-xs bg-white"
+              >
+                <option value="info">Informativo</option>
+                <option value="success">Liberação / OK</option>
+                <option value="warning">Aviso / Cobrança</option>
+                <option value="update">Novidade</option>
+              </select>
+            </div>
+
+            <textarea
+              rows={3}
+              required
+              value={msgBody}
+              onChange={(e) => setMsgBody(e.target.value)}
+              placeholder="Escreva a mensagem que vai aparecer destacada no app do usuário..."
+              className="w-full rounded-xl border border-[#DCDAD1] px-3 py-2 text-xs resize-none"
+            />
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setMsgTarget(null)}
+                className="px-4 py-2 rounded-xl bg-[#F4F3EE] text-xs font-semibold cursor-pointer"
+              >
+                Fechar
+              </button>
+              <button
+                type="submit"
+                disabled={savingMsg || !msgBody.trim()}
+                className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {savingMsg ? 'Enviando...' : 'Enviar Recado'}
+              </button>
+            </div>
+
+            {(msgTarget.adminMessages || []).length > 0 && (
+              <div className="pt-3 border-t border-[#ECEAE3] space-y-2">
+                <div className="text-[11px] font-bold text-[#52626B]">
+                  Recados enviados ({(msgTarget.adminMessages || []).length})
+                </div>
+                {(msgTarget.adminMessages || []).map((m) => (
+                  <div
+                    key={m.id}
+                    className="p-2.5 rounded-xl bg-[#FAF9F6] border border-[#E4E2DA] flex items-start justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-[#102027]">{m.title}</div>
+                      <div className="text-xs text-[#52626B] whitespace-pre-wrap">{m.message}</div>
+                      <div className="text-[10px] text-[#7A8C96] mt-0.5">
+                        {new Date(m.createdAt).toLocaleString('pt-BR')} {m.readAt ? '· Lido' : '· Não lido'}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteDirectMessage(msgTarget.id, m.id)}
+                      className="p-1 rounded-lg hover:bg-red-50 text-red-600 cursor-pointer shrink-0"
+                      title="Excluir recado"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </form>
+        </div>
+      )}
+
+      {/* Submodal: Ceder Código FCAD- */}
+      {grantTarget && (
+        <div
+          className="fixed inset-0 z-[60] bg-black/55 flex items-center justify-center p-4"
+          onClick={() => setGrantTarget(null)}
+        >
+          <form
+            onSubmit={handleConfirmGrantCode}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl bg-white border border-[#E4E2DA] p-5 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-bold text-base text-[#102027]">Ceder Código para {grantTarget.name}</h3>
+                <p className="text-[11px] text-[#637680]">{grantTarget.flexxEmail || grantTarget.email || 'Conta Flexx'}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGrantTarget(null)}
+                className="p-1.5 rounded-lg hover:bg-[#F4F3EE] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold text-[#31424B]">Plano do Código</label>
+              <select
+                value={grantPreset}
+                onChange={(e) =>
+                  setGrantPreset(e.target.value as 'monthly' | 'annual' | 'lifetime' | 'temporary')
+                }
+                className="w-full rounded-xl border border-[#DCDAD1] px-3 py-2 text-xs bg-white"
+              >
+                <option value="monthly">Plano Mensal (30 dias)</option>
+                <option value="annual">Plano Anual (365 dias)</option>
+                <option value="lifetime">Plano Vitalício</option>
+                <option value="temporary">Temporário (7 dias)</option>
+              </select>
+            </div>
+
+            <label className="flex items-center gap-2 text-xs text-[#31424B] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={grantActivateNow}
+                onChange={(e) => setGrantActivateNow(e.target.checked)}
+              />
+              <span>Ativar plano imediatamente nesta conta (desmarque para aguardar resgate)</span>
+            </label>
+
+            <label className="flex items-center gap-2 text-xs text-[#31424B] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={grantSendNotice}
+                onChange={(e) => setGrantSendNotice(e.target.checked)}
+              />
+              <span>Enviar recado automático no app com o código</span>
+            </label>
+
+            <input
+              type="text"
+              value={grantNote}
+              onChange={(e) => setGrantNote(e.target.value)}
+              placeholder="Observação opcional (ex.: Cortesia parceiro)..."
+              className="w-full rounded-xl border border-[#DCDAD1] px-3 py-2 text-xs"
+            />
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setGrantTarget(null)}
+                className="px-4 py-2 rounded-xl bg-[#F4F3EE] text-xs font-semibold cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={grantingCode}
+                className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {grantingCode ? 'Gerando...' : 'Gerar & Ceder Código'}
               </button>
             </div>
           </form>

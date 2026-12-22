@@ -406,28 +406,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v2.7.1 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v2.7.2 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has271OrNewer = existingReleases.some((r) => {
+  const has272OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '2.7.1' || v.localeCompare('2.7.1', undefined, { numeric: true }) > 0;
+    return v === '2.7.2' || v.localeCompare('2.7.2', undefined, { numeric: true }) > 0;
   });
-  if (!has271OrNewer) {
-    await putItem('ota_releases', 'rel-2.7.1-github', {
-      releaseId: 'rel-2.7.1-github',
-      version: '2.7.1',
+  if (!has272OrNewer) {
+    await putItem('ota_releases', 'rel-2.7.2-github', {
+      releaseId: 'rel-2.7.2-github',
+      version: '2.7.2',
       notes:
-        'v2.7.1: Correção definitiva do áudio da IA no WhatsApp real (remux nativo puro JS WebM/Opus -> OGG/Opus RFC 7845 com duração e waveform, sem enviar WAV bruto, e formatação inline nos balões do Fluxo CAD) + Estúdio de Cores de Nomes, Mensagens & Balões com preview ao vivo e 6 paletas em 1 clique + Menu de Clique Direito Contextual específico em todas as abas (Conversas, Bots, IA, Equipe/DRE, Configurações, Admin, Estoque, Marca/Preços, Extensões, Planos, Trabalhos/Kanban/Agenda/Fechamento/Dentistas e Barra Lateral).',
-      publishedAt: '2026-12-21T23:53:29.017Z',
+        'v2.7.2: Player de Áudio estilo WhatsApp no Bot Inbox (waveform interativa, 1x/1.5x/2x, selo Opus e download) + Formatação rica (links clicáveis, citações, blocos de código) e Dark Mode no menu de mensagens + Cor exclusiva por contato (clique direito), Seletor de Fonte do Chat (Bot Inbox + Fluxo AI) e Exportar/Importar Tema JSON + Blindagem do clique direito para Conta Flexx sem plano + Gestão completa de Contas Flexx (Recados, Ceder Código FCAD- e planos rápidos) no Admin Web da Landing Page.',
+      publishedAt: '2026-12-22T00:15:32.375Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
       fileCount: 85,
-      sizeBytes: 1937916,
-      sha256: '2fc5cfea21bd86e944ba3a810c67e8884fba58d5cafe78fe8d60a5aaaaad1547',
+      sizeBytes: 1943804,
+      sha256: '4616f2744366aff34f32c7cc92321e61284ab7e80ac329bfff7e415bdddfe22e',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.7.1/fluxo-cad-ota-v2.7.1.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.7.2/fluxo-cad-ota-v2.7.2.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v2.7.1.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v2.7.2.bundle.gz',
     });
   }
 
