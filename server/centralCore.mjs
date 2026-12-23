@@ -406,28 +406,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v2.8.1 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v2.8.2 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has281OrNewer = existingReleases.some((r) => {
+  const has282OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '2.8.1' || v.localeCompare('2.8.1', undefined, { numeric: true }) > 0;
+    return v === '2.8.2' || v.localeCompare('2.8.2', undefined, { numeric: true }) > 0;
   });
-  if (!has281OrNewer) {
-    await putItem('ota_releases', 'rel-2.8.1-github', {
-      releaseId: 'rel-2.8.1-github',
-      version: '2.8.1',
+  if (!has282OrNewer) {
+    await putItem('ota_releases', 'rel-2.8.2-github', {
+      releaseId: 'rel-2.8.2-github',
+      version: '2.8.2',
       notes:
-        'v2.8.1: Barra superior da janela integrada ao tema (Windows 11 DWM em tempo real via OTA eliminando a borda roxa + janela Electron nativa sem moldura titleBarStyle hidden/titleBarOverlay com DesktopTitleBar) + seletor em Aparência (Cor do Fundo, Cor do Tema, Sem Borda e Tela Cheia F11) + sincronização PWA theme-color.',
-      publishedAt: '2026-12-22T17:31:33.392Z',
+        'v2.8.2: Dashboard Completo e Real do WhatsApp & Bots (8 KPIs executivos, fluxo no tempo, horários de pico 24h x 7d, canais WA 1/WA 2/CNPJ/Telegram, Escudo Anti-Ban, mensagens mais recebidas/enviadas, palavras mais faladas, diretório completo de pessoas com CRM FXC e CSV) + Auditoria Contextual IA com Análise Antes & Depois (Fluxo AI, WhatsApp modo dono e painel visual) separando automaticamente pedidos de preço/compra/PIX/prazo em Pendentes, Em Andamento, Aguardando Cliente e Resolvidos.',
+      publishedAt: '2026-12-23T00:55:23.923Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
-      fileCount: 86,
-      sizeBytes: 2000352,
-      sha256: '7fa4bb368fb968041eff4299937b48003f1194787c8a7747798467a47b1e84b7',
+      fileCount: 87,
+      sizeBytes: 2056921,
+      sha256: 'f6ca0543c2a27c2ec9118f63084bb7766a8f8ccbe22533fa642e057a55393e53',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.8.1/fluxo-cad-ota-v2.8.1.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.8.2/fluxo-cad-ota-v2.8.2.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v2.8.1.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v2.8.2.bundle.gz',
     });
   }
 
