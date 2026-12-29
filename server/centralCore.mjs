@@ -406,28 +406,28 @@ export async function initCentralCloud() {
     });
   }
 
-  // Garante release OTA oficial v2.8.2 hospedada na CDN do GitHub Releases (GitOps)
+  // Garante release OTA oficial v2.9.0 hospedada na CDN do GitHub Releases (GitOps)
   const existingReleases = listOtaReleases();
-  const has282OrNewer = existingReleases.some((r) => {
+  const has290OrNewer = existingReleases.some((r) => {
     const v = String(r.version || '').replace(/^v/, '');
-    return v === '2.8.2' || v.localeCompare('2.8.2', undefined, { numeric: true }) > 0;
+    return v === '2.9.0' || v.localeCompare('2.9.0', undefined, { numeric: true }) > 0;
   });
-  if (!has282OrNewer) {
-    await putItem('ota_releases', 'rel-2.8.2-github', {
-      releaseId: 'rel-2.8.2-github',
-      version: '2.8.2',
+  if (!has290OrNewer) {
+    await putItem('ota_releases', 'rel-2.9.0-github', {
+      releaseId: 'rel-2.9.0-github',
+      version: '2.9.0',
       notes:
-        'v2.8.2: Dashboard Completo e Real do WhatsApp & Bots (8 KPIs executivos, fluxo no tempo, horários de pico 24h x 7d, canais WA 1/WA 2/CNPJ/Telegram, Escudo Anti-Ban, mensagens mais recebidas/enviadas, palavras mais faladas, diretório completo de pessoas com CRM FXC e CSV) + Auditoria Contextual IA com Análise Antes & Depois (Fluxo AI, WhatsApp modo dono e painel visual) separando automaticamente pedidos de preço/compra/PIX/prazo em Pendentes, Em Andamento, Aguardando Cliente e Resolvidos.',
-      publishedAt: '2026-12-23T00:55:23.923Z',
+        'v2.9.0: Evolução Cognitiva Completa — Visão 2.0 (auto-roteamento vision-auto, Timeline Visual contínua com app/alerta e OCR fiel em prints), Audição STT (vocabulário dinâmico com nomes das IAs/clientes/termos CAD, Auto-Gain suave, filtro PT-BR anti-alucinação e WakeWord anti-eco com barge-in), Cérebro Unificado (Memória SQLite com Modo Muse corrigido, Recall Semântico, Auto-Aprendizado, Consolidação em 1 clique e Memória Persistente da IA do WhatsApp com isolamento de privacidade), Contexto 360°, 6 novas habilidades e Painel de Saúde Cognitiva.',
+      publishedAt: '2026-12-29T15:38:53.913Z',
       publishedBy: 'Fluxo CAD Release Pipeline',
       centralHostname: 'Fluxo CAD Cloud (Render)',
-      fileCount: 87,
-      sizeBytes: 2056921,
-      sha256: 'f6ca0543c2a27c2ec9118f63084bb7766a8f8ccbe22533fa642e057a55393e53',
+      fileCount: 88,
+      sizeBytes: 2089043,
+      sha256: '7f91b5bc57de2a998f433de26d3d32e1c2b684895347b5eb3bca429aa2a32cc2',
       downloadUrl:
-        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.8.2/fluxo-cad-ota-v2.8.2.bundle.gz',
+        'https://github.com/euefrai/fluxo-cad-landing/releases/download/v2.9.0/fluxo-cad-ota-v2.9.0.bundle.gz',
       storedLocally: false,
-      bundleFilename: 'fluxo-cad-ota-v2.8.2.bundle.gz',
+      bundleFilename: 'fluxo-cad-ota-v2.9.0.bundle.gz',
     });
   }
 
